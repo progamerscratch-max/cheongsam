@@ -533,9 +533,10 @@ garmentTex.colorSpace=THREE.SRGBColorSpace;garmentTex.anisotropy=8;
 const garmentMat=new THREE.MeshPhysicalMaterial({map:garmentTex,side:THREE.DoubleSide,roughness:.4,sheen:.6,sheenColor:new THREE.Color(0xffe9c9)});
 let garmentMesh=new THREE.Mesh(new THREE.BufferGeometry(),garmentMat);
 garmentMesh.castShadow=true;garmentMesh.frustumCulled=false;figure.add(garmentMesh);
-const liningMat=new THREE.MeshStandardMaterial({color:0xf5ead6,side:THREE.BackSide,roughness:.8});
+const liningMat=new THREE.MeshStandardMaterial({color:0xf5ead6,side:THREE.BackSide,roughness:.8,
+ polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
 let liningMesh=new THREE.Mesh(new THREE.BufferGeometry(),liningMat);
-liningMesh.scale.set(.982,1,.982);liningMesh.frustumCulled=false;figure.add(liningMesh);
+liningMesh.frustumCulled=false;figure.add(liningMesh);
 const skinMat=new THREE.MeshStandardMaterial({color:0xd9b08c,roughness:.65});
 const hairMat=new THREE.MeshStandardMaterial({color:0x241a14,roughness:.8});
 let mannequin=new THREE.Group(),accessories=new THREE.Group(),chair=new THREE.Group();
@@ -557,7 +558,34 @@ function circAt(y){const yy=Y(),fitAdj=S.fit==='loose'?5:S.fit==='tight'?-2.5:0,
  return keys[keys.length-1][1];}
 function radiiAt(y){const r=circAt(y)/(2*Math.PI)/100;return[ r*1.17, r*.87 ];}
 const isSitting=()=>['sit','sitSlant','cross'].includes(S.pose);
-function posePoint(p){let[x,y,z]=p;const yy=Y();
+/* Sitting drape: instead of rotating the whole lower garment as a rigid hoop
+   (which left the back panel hanging under the chair and the hem piping as a
+   tilted ellipse over the thigh), the front panel is laid over the lap/thighs
+   and falls down the shins when long, while side/back panels fall beside and
+   behind the seat. Triangles that end up underneath the seat footprint are
+   clipped in buildGarmentGeometry, so cloth disappears under the seat the way
+   a sat-on skirt does instead of hanging as a stiff flap. */
+function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
+ if(isSitting()&&theta!==undefined&&y<yy.hip+.02){
+  const d=Math.max(0,yy.hip-y),f=Math.cos(theta);
+  const t=smooth(yy.hip+.02,yy.hip-.14,y);
+  if(t>0){
+   const frontY=d<.40?yy.hip+.088-.035*(d/.40):yy.hip+.053-(d-.40)*.96;
+   const frontZ=d<.40?.09+d*.82:.418+.05*smooth(.40,.55,d);
+   const sideY=yy.hip+.02-d*.82,sideZ=.02+d*.18;
+   const backY=yy.hip+.01-d*.90,backZ=z-.02*smooth(0,.25,d);
+   let ty,tz;
+   if(f>=0){const w=Math.pow(f,1.4);ty=sideY+(frontY-sideY)*w;tz=sideZ+(frontZ-sideZ)*w;}
+   else{const w=Math.pow(-f,1.4);ty=sideY+(backY-sideY)*w;tz=sideZ+(backZ-sideZ)*w;}
+   y=y+(ty-y)*t;z=z+(tz-z)*t;
+   x*=1+.05*t*Math.abs(Math.sin(theta)); /* side panels ease outward over seat edge */
+  }
+  if(S.pose==='sitSlant'&&p[1]<yy.hip){const tt=smooth(yy.hip,yy.knee,p[1]),ang=.55*tt;
+   const nx=x*Math.cos(ang)+z*Math.sin(ang)+.10*tt,nz=-x*Math.sin(ang)+z*Math.cos(ang);x=nx;z=nz;}
+  if(S.pose==='cross'&&p[1]<yy.hip){const tt=smooth(yy.hip,yy.knee,p[1]);
+   z+=.05*tt*Math.max(0,f);x+=.03*tt;y+=.02*tt*Math.max(0,f);}
+  return[x,y,z];
+ }
  if(isSitting()){
   const a=-1.32*smooth(yy.hip+.02,yy.hip-.20,y);
   if(a){const dy=y-yy.hip,dz=z;y=yy.hip+dy*Math.cos(a)-dz*Math.sin(a);z=dy*Math.sin(a)+dz*Math.cos(a);}
@@ -569,10 +597,13 @@ function posePoint(p){let[x,y,z]=p;const yy=Y();
   if(S.pose==='cross'&&p[1]<yy.hip){const t=smooth(yy.hip,yy.knee,p[1]);z+=.05*t*Math.max(0,Math.cos(Math.atan2(x,z||.001)));x+=.03*t;}
  }
  return[x,y,z];}
+/* True when a posed point sits underneath the chair seat footprint; such
+   cloth is clipped so no lining/garment flap hangs under the chair. */
+function underSeat(p){return isSitting()&&p[1]<Y().hip-.025&&p[2]<.17&&Math.abs(p[0])<.27;}
 function surf(theta,y,off=0){const[rx,rz]=radiiAt(y);
  let x=(rx+off)*Math.sin(theta),z=(rz+off)*Math.cos(theta);
  const yy=Y();if(y>yy.bust){const t=smooth(yy.bust,yy.shoulder,y);x=clamp(x,-(S.shoulder/200+.02),(S.shoulder/200+.02));z*=1-.18*t;}
- return posePoint([x,y,z]);}
+ return posePoint([x,y,z],theta);}
 function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY(),rows=56,cols=72;
  const pos=[],uv=[],idx=[];pinnedIndices=[];
  for(let r=0;r<=rows;r++){const f=r/rows;let y=top+(bot-top)*f;
@@ -592,7 +623,12 @@ function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY(),row
    const depth=clamp((slitTop-y)/Math.max(.01,S.slit/100),0,1);
    const half=S.slitShape==='curved'?.10+.30*depth:.15;
    if(sideEnabled(th).dist<half)continue;}
-  const a=r*(cols+1)+c,b=a+1,d=a+cols+1,e=d+1;idx.push(a,d,b,b,d,e);}
+  const a=r*(cols+1)+c,b=a+1,d=a+cols+1,e=d+1;
+  /* Clip cloth trapped under the seat (garment + shared lining geometry),
+     so no white lining flap hangs beneath the chair in sitting poses. */
+  const cen=[(pos[a*3]+pos[e*3])/2,(pos[a*3+1]+pos[e*3+1])/2,(pos[a*3+2]+pos[e*3+2])/2];
+  if(underSeat(cen))continue;
+  idx.push(a,d,b,b,d,e);}
  const g=new THREE.BufferGeometry();
  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
  g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
@@ -836,6 +872,18 @@ function tube(points,radius,mat,closed=false){if(points.length<2)return null;
  const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)),closed);
  const m=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(16,points.length*8),radius,8,closed),mat);
  m.castShadow=true;return m;}
+/* Piping that follows the drape and stops where cloth is clipped under the
+   seat, instead of closing into a rigid hoop floating over the thigh. */
+function pipingRuns(pts,radius,mat,closed=false){
+ const keep=pts.map(p=>!underSeat(p));
+ if(keep.every(Boolean)){const t=tube(pts,radius,mat,closed);return t?[t]:[];}
+ const runs=[];let cur=[];
+ const n=pts.length,total=closed?n*2:n;
+ for(let i=0;i<total;i++){const idx=i%n;
+  if(keep[idx]){cur.push(pts[idx]);if(cur.length>n)break;}
+  else{if(cur.length>=2)runs.push(cur);cur=[];if(closed&&i>=n)break;}}
+ if(cur.length>=2&&cur.length<=n)runs.push(cur);
+ return runs.map(r=>tube(r,radius,mat,false)).filter(Boolean);}
 function placketPath(){const yy=Y(),n=yy.neck-.01,b=yy.bust,w=yy.waist,h=yy.hip;
  switch(S.placket){
  case 'slant':return[[0,n],[.28,n-.03],[.62,b+.05],[.95,b-.02],[1.28,w+.04],[1.45,w-.12]];
@@ -900,30 +948,75 @@ function buildAccessories(){accessories.clear();const yy=Y();
   const collar=new THREE.Mesh(g,clothMat);collar.castShadow=true;accessories.add(collar);
   if(S.collarPiping){const pts=[];for(let c=0;c<cols;c++){const i=c*2+1;pts.push([pos[i*3],pos[i*3+1],pos[i*3+2]]);}
    const t=tube(pts,pipeR*.9,pipeMat,true);if(t)accessories.add(t);}}
- /* sleeves */
+ /* sleeves: lofted profile along the arm centreline (shoulder→elbow→wrist)
+    with elliptical sections, so the shoulder cap blends into the sleeve with
+    no intersecting sphere+cylinder groove / mushroom dome. */
  const j=jointPositions();
+ const sleeveProfile=(type,len)=>{
+  const keys=[[-.05,.048],[0,.072],[.055,.082],[.12,.074]];
+  const cuff={cross:.059,short:.063,cap:.070,long:.040,threequarter:.050,flare:.112,puff:.047}[type]||.06;
+  if(type==='puff')keys.push([.10,.096],[len*.55,.100],[len*.85,.068]);
+  else if(type==='flare')keys.push([.16,.064],[len*.75,.084]);
+  else if(type==='long')keys.push([.28,.054],[.42,.047]);
+  else if(type==='threequarter')keys.push([.28,.056]);
+  else keys.push([len*.6,.068]);
+  const ks=keys.filter(([s])=>s<len-.015);ks.push([len,cuff]);
+  return s=>{for(let i=0;i<ks.length-1;i++){const[s1,r1]=ks[i],[s2,r2]=ks[i+1];
+    if(s<=s2){const t=smooth(s1,s2,s);return r1+(r2-r1)*t;}}
+   return ks[ks.length-1][1];};};
  if(S.sleeve!=='sleeveless'){for(const side of[-1,1]){
-  const sh=[side*S.shoulder/200,yy.shoulder-.01,0];
-  const dir=new THREE.Vector3(side*.42,-1,0).normalize();
-  const len=clamp(S.sleeveLen/100,.06,.68),w=S.sleeveW/100;
-  let rTop=.075*w,rBot=.062*w;
-  if(S.sleeve==='cross'){rTop=.105*w;rBot=.09*w;}
-  if(S.sleeve==='flare')rBot=.13*w;
-  if(S.sleeve==='cap'){rTop=.09*w;rBot=.085*w;}
-  const geo=new THREE.CylinderGeometry(rBot,rTop,len,28,1,true);
-  const m=new THREE.Mesh(geo,clothMat);m.castShadow=true;
-  const mid=new THREE.Vector3(...sh).add(dir.clone().multiplyScalar(len/2-.02));
-  m.position.copy(mid);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.clone().negate());
-  accessories.add(m);
-  if(S.sleeve==='puff'){const p=new THREE.Mesh(new THREE.SphereGeometry(.105*w,24,18),clothMat);
-   p.position.set(sh[0]+side*.05,yy.shoulder-.05,0);p.scale.set(1,1.15,1);accessories.add(p);}
-  if(S.sleeve==='cross'){const p=new THREE.Mesh(new THREE.SphereGeometry(.11*w,24,18),clothMat);
-   p.position.set(sh[0],yy.shoulder-.03,0);p.scale.set(1.25,.75,1);accessories.add(p);}
-  if(S.cuffPiping){const end=new THREE.Vector3(...sh).add(dir.clone().multiplyScalar(len-.02));
-   const ring=new THREE.Mesh(new THREE.TorusGeometry(rBot,pipeR,8,36),pipeMat);
-   ring.position.copy(end);ring.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),dir);accessories.add(ring);}}}
- else for(const side of[-1,1]){const ring=new THREE.Mesh(new THREE.TorusGeometry(.085,pipeR,8,36),pipeMat);
-  ring.position.set(side*S.shoulder/200,yy.shoulder-.04,0);ring.rotation.y=Math.PI/2;ring.rotation.x=.35;accessories.add(ring);}
+  const sh=new THREE.Vector3(side*S.shoulder/200,yy.shoulder-.005,0);
+  const el=new THREE.Vector3(...(side<0?j.elL:j.elR));
+  const wr=new THREE.Vector3(...(side<0?j.wrL:j.wrR));
+  const start=new THREE.Vector3(side*(S.shoulder/200-.055),yy.shoulder+.02,0);
+  const ext=wr.clone().add(wr.clone().sub(el).normalize().multiplyScalar(.15));
+  const line=[start,sh,el,wr,ext],segLen=[];let total=0;
+  for(let i=0;i<line.length-1;i++){const l=line[i].distanceTo(line[i+1]);segLen.push(l);total+=l;}
+  const startOff=segLen[0];
+  const sample=s=>{let d=clamp(s+startOff,0,total-.0001);
+   for(let i=0;i<segLen.length;i++){if(d<=segLen[i]||i===segLen.length-1){
+     const t=clamp(d/segLen[i],0,1);
+     return{pos:line[i].clone().lerp(line[i+1],t),
+      tan:line[i+1].clone().sub(line[i]).normalize()};}
+    d-=segLen[i];}};
+  let len=clamp(S.sleeveLen/100,.06,.68);
+  if(S.sleeve==='cap')len=Math.min(len,.13);
+  const w=S.sleeveW/100,prof=sleeveProfile(S.sleeve,len);
+  const rowsS=24,colsS=32,posS=[],uvS=[],idxS=[];
+  let endInfo=null;
+  for(let r=0;r<=rowsS;r++){const s=-.05+(len+.05)*r/rowsS;
+   const{pos:cen,tan}=sample(s);
+   let lat=new THREE.Vector3().crossVectors(tan,new THREE.Vector3(0,0,1));
+   if(lat.lengthSq()<1e-6)lat.set(1,0,0);lat.normalize();
+   const fwd=new THREE.Vector3().crossVectors(tan,lat).normalize();
+   const rad=Math.min(.115,prof(s)*w);
+   const rLat=rad*(S.sleeve==='puff'?1:1.07),rFB=rad*(S.sleeve==='puff'?1:.93);
+   if(r===rowsS)endInfo={cen,tan,rLat,rFB};
+   for(let c=0;c<=colsS;c++){const ph=c/colsS*Math.PI*2;
+    const p=cen.clone().add(lat.clone().multiplyScalar(Math.cos(ph)*rLat))
+     .add(fwd.clone().multiplyScalar(Math.sin(ph)*rFB));
+    posS.push(p.x,p.y,p.z);uvS.push(c/colsS*2,s*3);}}
+  for(let r=0;r<rowsS;r++)for(let c=0;c<colsS;c++){
+   const a=r*(colsS+1)+c,b=a+1,d=a+colsS+1,e=d+1;idxS.push(a,d,b,b,d,e);}
+  const gS=new THREE.BufferGeometry();
+  gS.setAttribute('position',new THREE.Float32BufferAttribute(posS,3));
+  gS.setAttribute('uv',new THREE.Float32BufferAttribute(uvS,2));
+  gS.setIndex(idxS);gS.computeVertexNormals();
+  const m=new THREE.Mesh(gS,clothMat);m.castShadow=true;accessories.add(m);
+  if(S.cuffPiping&&endInfo){
+   const ring=new THREE.Mesh(new THREE.TorusGeometry(1,pipeR/Math.max(.03,(endInfo.rLat+endInfo.rFB)/2),8,40),pipeMat);
+   ring.position.copy(endInfo.cen);ring.scale.set(endInfo.rLat,endInfo.rFB,1);
+   ring.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),endInfo.tan);
+   accessories.add(ring);}}}
+ else for(const side of[-1,1]){
+  const sh=new THREE.Vector3(side*S.shoulder/200,yy.shoulder-.005,0);
+  const el=new THREE.Vector3(...(side<0?j.elL:j.elR));
+  const dir=el.clone().sub(sh).normalize();
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(1,pipeR*1.2/.064,8,40),pipeMat);
+  ring.position.copy(sh.clone().add(dir.clone().multiplyScalar(.02)));
+  ring.scale.set(.070,.061,1);
+  ring.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),dir);
+  accessories.add(ring);}
  /* placket piping */
  const path=placketPath();
  const rows=+S.pipingRows;
@@ -935,14 +1028,14 @@ function buildAccessories(){accessories.clear();const yy=Y();
     const lt=tube(v.map(([tt,y])=>surf(tt+.07*(tt>=0?1:-1),y,.008)),pipeR*2.2,laceMat);if(lt)accessories.add(lt);}}}
  /* hem + slit piping */
  {const pts=[];for(let c=0;c<72;c++)pts.push(surf(c/72*Math.PI*2,hemY()+.004,.004));
-  const t=tube(pts,pipeR,pipeMat,true);if(t&&rows>0)accessories.add(t);}
+  if(rows>0)for(const t of pipingRuns(pts,pipeR,pipeMat,true))accessories.add(t);}
  if(S.slitPiping&&S.slit>0&&S.slitSides!=='none'){
   const sides=S.slitSides==='both'?[Math.PI/2,-Math.PI/2]:[S.slitSides==='right'?Math.PI/2:-Math.PI/2];
   for(const side of sides)for(const sgn of[-1,1]){const pts=[];
    for(let i=0;i<=10;i++){const f=i/10,y=hemY()+S.slit/100*(1-f);
     const half=S.slitShape==='curved'?.10+.30*f:.15;
     pts.push(surf(side+sgn*half,y,.005));}
-   const t=tube(pts,pipeR,pipeMat);if(t)accessories.add(t);}
+   for(const t of pipingRuns(pts,pipeR,pipeMat,false))accessories.add(t);}
   if(S.slitReinforce)for(const side of sides){const p=surf(side,hemY()+S.slit/100,.01);
    const tri=new THREE.Mesh(new THREE.ConeGeometry(.018,.035,3),pipeMat);
    tri.position.set(...p);tri.rotation.x=Math.PI;accessories.add(tri);}}

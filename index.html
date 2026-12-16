@@ -583,7 +583,10 @@ const sitOffset=()=>seatTopY()+.092*(H()/1.63)-Y().hip;
    ON the seat top or drape beside/behind the chair but never pass
    through any chair part. Legs are boxes around the cylinders
    (conservative). */
-function chairBoxes(){const st=seatTopY(),off=sitOffset(),ly=wy=>wy-off;
+let chairBoxesCache=null,chairBoxesKey='';
+function chairBoxes(){const st=seatTopY(),off=sitOffset(),key=st+'/'+off;
+ if(chairBoxesCache&&chairBoxesKey===key)return chairBoxesCache;
+ const ly=wy=>wy-off;
  const boxes=[{n:'seat',x:[-.24,.24],y:[ly(st-.04),ly(st)],z:[-.25,.21]}];
  for(const cx of[-.21,.21])for(const cz of[-.2,.17])
   boxes.push({n:'leg',x:[cx-.02,cx+.02],y:[ly(0),ly(st-.04)],z:[cz-.02,cz+.02]});
@@ -591,9 +594,9 @@ function chairBoxes(){const st=seatTopY(),off=sitOffset(),ly=wy=>wy-off;
   boxes.push({n:'post',x:[cx-.0175,cx+.0175],y:[ly(st),ly(st+.55)],z:[-.2625,-.2275]});
  for(const[ry,rh]of[[st+.52,.07],[st+.33,.055]])
   boxes.push({n:'rail',x:[-.2275,.2275],y:[ly(ry-rh/2),ly(ry+rh/2)],z:[-.26,-.23]});
- return boxes;}
+ chairBoxesCache=boxes;chairBoxesKey=key;return boxes;}
 function resolveChair(p,theta){if(!isSitting())return p;
- let[x,y,z]=p;const c=.004,boxes=chairBoxes();
+ let[x,y,z]=p;const c=.006,boxes=chairBoxes();
  const f=theta===undefined?0:Math.cos(theta),u=theta===undefined?0:Math.sin(theta);
  for(let pass=0;pass<4;pass++){let moved=false;
   for(const b of boxes){
@@ -606,7 +609,7 @@ function resolveChair(p,theta){if(!isSitting())return p;
    if(b.n==='seat'){
     if(f<-.25&&(z<-.225||(S.backHem==='nosweep'&&z<-.10)))z=b.z[0]-c;
     else if(Math.abs(u)>.55&&Math.abs(x)>.16)x=(x<0?b.x[0]-c:b.x[1]+c);
-    else y=b.y[1]+c;
+    else y=b.y[1]+.012; /* rest clearly above seat top: interpolation sag between vertices otherwise dips into slab and leaf-dropping speckles holes */
    }else{
     const pens=[[x-(b.x[0]-c),0,-1],[(b.x[1]+c)-x,0,1],
      [y-(b.y[0]-c),1,-1],[(b.y[1]+c)-y,1,1],
@@ -683,7 +686,7 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
        back edge (raised, not hanging to the floor behind), while the
        side-back sectors drape down beside the seat edges. */
     backY=yy.hip+(.010-.95*.16*sp((dn-.16)/.13))*bs
-      +.30*bs*Math.exp(-Math.pow(u/.42,2))*smooth(.14,.45,dn);
+      +.17*bs*Math.exp(-Math.pow(u/.58,2))*smooth(.14,.45,dn);
     backZ=-(.120+.150*Math.tanh(dn/.18))*bs*(.72+.28*Math.abs(u));
    }
    backY=floorY+.030*sp((backY-floorY)/.030);
@@ -762,7 +765,11 @@ function surf(theta,y,off=0){const[rx,rz]=radiiAt(y);
     if(w>0){z+=Math.sign(Math.cos(theta)||1)*.015*w;
      x+=Math.sign(Math.sin(theta)||1)*.007*w;}}}}
  return posePoint([x,y,z],theta);}
-function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY(),rows=56,cols=72;
+function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY();
+ /* Finer mesh when sitting so cloth wrapping the seat edge/legs and the
+    under-seat contact contour are smooth curves, not a coarse torn
+    staircase (user screenshots: jagged spikes beside the chair). */
+ const rows=isSitting()?72:56,cols=isSitting()?90:72;
  const pos=[],uv=[],idx=[],thOf=[];pinnedIndices=[];
  for(let r=0;r<=rows;r++){const f=r/rows;let y=top+(bot-top)*f;
   for(let c=0;c<=cols;c++){const th=c/cols*Math.PI*2;let yy2=y;
@@ -788,10 +795,10 @@ function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY(),row
     :(S.slitShape==='curved'?.13+.33*depth:.19);
    if(sideEnabled(th).dist<half)continue;}
   const a=r*(cols+1)+c,b=a+1,d=a+cols+1,e=d+1;
-  /* Clip cloth trapped under the seat (garment + shared lining geometry),
-     so no white lining flap hangs beneath the chair in sitting poses. */
-  const cen=[(pos[a*3]+pos[e*3])/2,(pos[a*3+1]+pos[e*3+1])/2,(pos[a*3+2]+pos[e*3+2])/2];
-  if(underSeat(cen))continue;
+  /* No coarse under-seat centroid clip here — that dropped whole 2cm
+     cells and left the torn staircase edge beside the chair. The
+     subdivision below refines the under-seat contact contour to
+     sub-millimetre scale before dropping trapped cloth. */
   tris.push([a,d,b],[b,d,e]);}
  /* Chair non-penetration at triangle level: resolved vertices alone
     still let triangle edges cut through seat/leg corners. Any triangle
@@ -801,15 +808,21 @@ function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY(),row
  if(isSitting()){
   const boxes=chairBoxes(),midCache=new Map();
   const P=i=>[pos[i*3],pos[i*3+1],pos[i*3+2]];
-  const insideBox=p=>boxes.some(b=>p[0]>b.x[0]-.0015&&p[0]<b.x[1]+.0015&&p[1]>b.y[0]-.0015&&p[1]<b.y[1]+.0015&&p[2]>b.z[0]-.0015&&p[2]<b.z[1]+.0015);
-  const triHits=t=>{const[a,b,c]=t.map(P),N=10;
+  const insideBox=p=>boxes.some(b=>p[0]>b.x[0]-.0008&&p[0]<b.x[1]+.0008&&p[1]>b.y[0]-.0008&&p[1]<b.y[1]+.0008&&p[2]>b.z[0]-.0008&&p[2]<b.z[1]+.0008);
+  const triHits=t=>{const[a,b,c]=t.map(P),N=7;
    const mn=[Math.min(a[0],b[0],c[0]),Math.min(a[1],b[1],c[1]),Math.min(a[2],b[2],c[2])];
    const mx=[Math.max(a[0],b[0],c[0]),Math.max(a[1],b[1],c[1]),Math.max(a[2],b[2],c[2])];
    if(!boxes.some(bx=>mn[0]<bx.x[1]+.0015&&mx[0]>bx.x[0]-.0015&&mn[1]<bx.y[1]+.0015&&mx[1]>bx.y[0]-.0015&&mn[2]<bx.z[1]+.0015&&mx[2]>bx.z[0]-.0015))return false;
    for(let i=0;i<=N;i++)for(let j=0;j<=N-i;j++){const u=i/N,v=j/N,w=1-u-v;
     if(insideBox([a[0]*u+b[0]*v+c[0]*w,a[1]*u+b[1]*v+c[1]*w,a[2]*u+b[2]*v+c[2]*w]))return true;}
    return false;};
-  const mid=(i,j)=>{const k=i<j?i+'_'+j:j+'_'+i;
+  /* True when a triangle straddles the under-seat contact boundary:
+     subdivide it so the cloth edge where it disappears under the seat
+     is a smooth contour, not jagged torn spikes. */
+  const underY=yy.hip-.092*(H()/1.63);
+  const isUnder=i=>pos[i*3+1]<underY&&pos[i*3+2]<.21&&pos[i*3+2]>-.235&&Math.abs(pos[i*3])<.25;
+  const crossesUnder=t=>{let n=0;for(const i of t)if(isUnder(i))n++;return n>0&&n<3;};
+  const mid=(i,j)=>{const k=i<j?i*1000000+j:j*1000000+i;
    if(midCache.has(k))return midCache.get(k);
    const a=P(i),b=P(j);
    const p=resolveChair([(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2],(thOf[i]+thOf[j])/2);
@@ -817,7 +830,8 @@ function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY(),row
    thOf.push((thOf[i]+thOf[j])/2);
    const id=thOf.length-1;midCache.set(k,id);return id;};
   const subdivide=(t,depth)=>{
-   if(depth<5&&triHits(t)){
+   const hit=triHits(t);
+   if((depth<6&&hit)||(depth<5&&crossesUnder(t))){
     const[a,b,c]=t,ab=mid(a,b),bc=mid(b,c),ca=mid(c,a);
     subdivide([a,ab,ca],depth+1);subdivide([ab,b,bc],depth+1);
     subdivide([ca,bc,c],depth+1);subdivide([ab,bc,ca],depth+1);return;}
@@ -825,9 +839,10 @@ function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY(),row
       under the buttocks crossing the seat slab) is dropped — cloth ends
       at the contact surface instead of penetrating. Same for cloth
       underneath the seat footprint. */
-   if(triHits(t))return;
+   if(hit)return;
    const[a,b,c]=t.map(P);
-   if(underSeat([(a[0]+b[0]+c[0])/3,(a[1]+b[1]+c[1])/3,(a[2]+b[2]+c[2])/3]))return;
+   const cx=(a[0]+b[0]+c[0])/3,cy=(a[1]+b[1]+c[1])/3,cz=(a[2]+b[2]+c[2])/3;
+   if(cy<underY&&cz<.21&&cz>-.235&&Math.abs(cx)<.25)return;
    idx.push(...t);};
   for(const t of tris)subdivide(t,0);
  }else for(const t of tris)idx.push(...t);
@@ -1217,11 +1232,12 @@ function tube(points,radius,mat,closed=false){if(points.length<2)return null;
  const curve=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)),closed,'catmullrom',.08);
  const m=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(16,points.length*8),radius,8,closed),mat);
  m.castShadow=true;return m;}
-/* Piping that follows the drape and stops where cloth is clipped under the
-   seat, instead of closing into a rigid hoop floating over the thigh. */
+/* Piping follows the drape; only piping pooled flat ON the seat surface
+   is omitted (back-hem piping behind the edge and hem piping hanging
+   beside the chair are kept, so no ragged gaps in the piping). */
 function pipingRuns(pts,radius,mat,closed=false,keepMask=null){
- const keep=pts.map((p,i)=>!underSeat(p)&&(!keepMask||keepMask[i])
-  &&!(isSitting()&&p[1]<Y().hip-.089&&p[2]<.12&&p[2]>-.20)); /* no piping ring pooled on seat; back-hem piping behind edge kept */
+ const keep=pts.map((p,i)=>(!keepMask||keepMask[i])&&!(underSeat(p)&&Math.abs(p[0])<.22)
+  &&!(isSitting()&&p[1]<Y().hip-.089&&p[1]>Y().hip-.17&&p[2]<.12&&p[2]>-.20&&Math.abs(p[0])<.22));
  if(keep.every(Boolean)){const t=tube(pts,radius,mat,closed);return t?[t]:[];}
  const runs=[];let cur=[];
  const n=pts.length,total=closed?n*2:n;

@@ -98,6 +98,13 @@ footer a{color:var(--gold)}
 <button data-pose="sitSlant">斜放雙腿 Side-slant</button>
 <button data-pose="cross">翹二郎腿（風險示範）</button>
 </div>
+<div class="toolbar" role="group" aria-label="坐姿後襬">
+<label>坐姿後襬 Back hem
+<select data-k="backHem">
+<option value="sweep" selected>掃裙（順襬至椅邊垂下）</option>
+<option value="nosweep">不掃裙（後襬垂椅後）</option>
+</select></label>
+</div>
 <div class="toolbar">
 <button id="btnNedo" aria-pressed="false">啟動 NeDO 布料模擬</button>
 <button id="btnShot">下載預覽 PNG</button>
@@ -382,7 +389,7 @@ placket:'slant',pipingRows:1,pipingW:6,pipingColor:'#c9a45c',laceTrim:false,embr
 closure:'frog',frogStyle:'bar',frogCount:5,frogSize:100,frogColor:'#c9a45c',frogMaterial:'cord',frogPos:'placket',
 belt:false,beltColor:'#2b231c',pockets:false,safetyShorts:false,
 patScale:4,patRot:0,patOX:0,patOY:0,patOpacity:85,patBlend:'source-over',patMode:'tile',
-pose:'stand',patternName:'牡丹 Peony'};
+pose:'stand',backHem:'sweep',patternName:'牡丹 Peony'};
 const FABRICS={
 silk:{zh:'真絲',sheen:70,stiff:25,elas:5,rough:.35,preset:'silk',density:.12,triKe:8,triKa:16,edgeKe:1e-4,friction:.35,damping:.2,note:'真絲光澤柔和、垂墜佳，但無彈性、抗撕裂較低，衩頭必須加固並加內襯。'},
 brocade:{zh:'織錦緞',sheen:60,stiff:55,elas:3,rough:.45,preset:'silk',density:.22,triKe:14,triKa:28,edgeKe:6e-4,friction:.45,damping:.3,note:'織錦緞挺括華貴，婚嫁常用；無彈性，坐姿須特別順襬。'},
@@ -404,7 +411,8 @@ closure:{frog:'傳統花鈕（盤扣）',hiddenFrog:'隱藏花鈕',metal:'金屬
 frogStyle:{bar:'一字扣',leaf:'枝葉型',endless:'盤長結',huiwen:'回紋／方形',ruyi:'如意結',gourd:'葫蘆',butterfly:'蝴蝶',plum:'梅花',shou:'壽字',doublejoy:'雙喜'},
 frogMaterial:{cord:'布繩盤結',satin:'緞面繩',metal:'金屬',jade:'玉石珠',pearl:'珍珠'},
 frogPos:{placket:'領口＋襟',collar:'只領口',waist:'腰側',slit:'衩口',all:'領口＋襟＋衩口'},
-embroideryPos:{chest:'胸前',hem:'下襬',collar:'領口',all:'全身散點'}};
+embroideryPos:{chest:'胸前',hem:'下襬',collar:'領口',all:'全身散點'},
+backHem:{sweep:'掃裙（順襬至椅邊垂下）',nosweep:'不掃裙（後襬垂椅後）'}};
 
 /* ---------- pattern canvas ---------- */
 const drawC=$('#draw'), dctx=drawC.getContext('2d');
@@ -604,14 +612,31 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
    /* Side/back panels fall in a catenary-like soft curve, not a line. */
    const sideY=yy.hip+(.012-.85*.14*sp((dn-.10)/.14))*bs;
    const sideZ=(.020+.10*Math.tanh(dn/.20))*bs;
-   const backY=yy.hip+(.005-.90*.15*sp((dn-.09)/.15))*bs;
-   const backZ=z-.03*bs*smooth(0,.25,dn);
+   /* 後襬 back hem, two sitting behaviours (user-selectable):
+      掃裙 sweep (default, elegant): back cloth is swept over the seat
+      surface to the seat's back edge, then drapes softly down just
+      behind that edge — not trapped under the buttocks.
+      不掃裙 nosweep: back hem falls behind the chair, hanging down
+      behind the seat/back legs.
+      Both are smooth tanh/softplus curves (no 90° bend, no chair
+      clipping: cloth crosses the seat-edge plane only at/below seat
+      level, under the backrest). */
+   let backY,backZ;
+   if(S.backHem==='nosweep'){
+    backY=yy.hip+(.005-.95*.17*sp((dn-.07)/.14))*bs;
+    backZ=-(.130+.200*Math.tanh(dn/.22))*bs;
+   }else{
+    backY=yy.hip+(.010-.95*.16*sp((dn-.16)/.13))*bs;
+    backZ=-(.120+.150*Math.tanh(dn/.18))*bs;
+   }
+   backY=floorY+.030*sp((backY-floorY)/.030);
    let ty,tz;
    if(f>=-.25){const w=smooth(-.05,.65,f);ty=sideY+(frontY-sideY)*w;tz=sideZ+(frontZ-sideZ)*w;}
    else{const w=Math.pow(-f,1.4);ty=sideY+(backY-sideY)*w;tz=sideZ+(backZ-sideZ)*w;}
-   /* Side/back cloth rests ON the seat surface (softly, no hard shelf
-      edge) instead of clipping through it in ragged triangles. */
-   if(f<.35){const seatY=yy.hip-.090*bs;ty=seatY+.020*sp((ty-seatY)/.020);}
+   /* Side cloth rests ON the seat surface (softly, no hard shelf edge)
+      instead of clipping through it; the back sector is exempt so the
+      後襬 can drape down at/behind the seat edge. */
+   if(f>=-.25&&f<.35){const seatY=yy.hip-.090*bs;ty=seatY+.020*sp((ty-seatY)/.020);}
    y=y+(ty-y)*t;z=z+(tz-z)*t;
    /* Widen over/beside the thighs so side panels wrap the thigh instead
       of intersecting it; front panel spreads to cover both thighs. */
@@ -636,7 +661,9 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
  return[x,y,z];}
 /* True when a posed point sits underneath the chair seat footprint; such
    cloth is clipped so no lining/garment flap hangs under the chair. */
-function underSeat(p){return isSitting()&&p[1]<Y().hip-.092*(H()/1.63)&&p[2]<.21&&p[2]>-.27&&Math.abs(p[0])<.25;}
+function underSeat(p){/* Cloth behind the seat back edge (z<-.235: 掃裙 drape
+   at the edge / 不掃裙 behind the chair) hangs freely, not clipped. */
+ return isSitting()&&p[1]<Y().hip-.092*(H()/1.63)&&p[2]<.21&&p[2]>-.235&&Math.abs(p[0])<.25;}
 function surf(theta,y,off=0){const[rx,rz]=radiiAt(y);
  let x=(rx+off)*Math.sin(theta),z=(rz+off)*Math.cos(theta);
  const yy=Y();if(y>yy.bust){const t=smooth(yy.bust,yy.shoulder,y);z*=1-.26*t;
@@ -645,7 +672,7 @@ function surf(theta,y,off=0){const[rx,rz]=radiiAt(y);
      gap. Near the top rows, widen toward the shoulder point and slope
      down at the sides so neck->shoulder->sleeve is one continuous line. */
   const cap=smooth(yy.shoulder-.16,yy.shoulder+.015,y)*Math.pow(Math.abs(Math.sin(theta)),3);
-  x*=1+.30*cap;y-=.058*cap;
+  x*=1+.24*cap;y-=.050*cap;
   /* Lower the front/back top edge so it doesn't form pointed wing peaks
      beside the collar (top-down view); shoulder seam slopes neck->point. */
   y-=.040*smooth(yy.shoulder-.11,yy.shoulder+.015,y)*Math.pow(Math.abs(Math.cos(theta)),2.5);}
@@ -1075,7 +1102,7 @@ function tube(points,radius,mat,closed=false){if(points.length<2)return null;
    seat, instead of closing into a rigid hoop floating over the thigh. */
 function pipingRuns(pts,radius,mat,closed=false,keepMask=null){
  const keep=pts.map((p,i)=>!underSeat(p)&&(!keepMask||keepMask[i])
-  &&!(isSitting()&&p[1]<Y().hip-.089&&p[2]<.12)); /* no piping ring pooled on seat */
+  &&!(isSitting()&&p[1]<Y().hip-.089&&p[2]<.12&&p[2]>-.20)); /* no piping ring pooled on seat; back-hem piping behind edge kept */
  if(keep.every(Boolean)){const t=tube(pts,radius,mat,closed);return t?[t]:[];}
  const runs=[];let cur=[];
  const n=pts.length,total=closed?n*2:n;
@@ -1144,6 +1171,7 @@ function buildAccessories(){accessories.clear();const yy=Y();
     const w=Math.exp(-ad*ad/.035);y-=.060*w;r*=1+.28*w;}
    else if(S.collar==='low')y=yy.neck-.058;
    else if(S.collar==='square')r*=1+.16*Math.pow(Math.abs(Math.cos(2*th)),3);
+   if(front<0)r*=.90; /* back ring hugs neck, no hollow opening */
    return[r*1.14*Math.sin(th),y,r*.9*Math.cos(th)];};
   const rowsY=7,posY=[],uvY=[],idxY=[];
   for(let rI=0;rI<=rowsY;rI++){const t=rI/rowsY;
@@ -1174,6 +1202,7 @@ function buildAccessories(){accessories.clear();const yy=Y();
    if(S.collar==='yuanbao')h*=0.75+0.55*Math.max(0,front);
    if(S.collar==='v')h*=clamp(1-Math.max(0,front)*1.6,.04,1);
    if(S.collar==='drop')h*=clamp(1-Math.exp(-Math.pow(th<Math.PI?th:th-2*Math.PI,2)/.02)*.75,.2,1);
+   if(front<0)r*=.94;
    const x=r*1.14*Math.sin(th),z=r*.9*Math.cos(th);
    /* Base overlaps the yoke inner ring (neck-.045) so no seam gap;
       V/drop bases descend at the front with the yoke opening. */
@@ -1195,7 +1224,7 @@ function buildAccessories(){accessories.clear();const yy=Y();
     no intersecting sphere+cylinder groove / mushroom dome. */
  const j=jointPositions();
  const sleeveProfile=(type,len)=>{
-  const keys=[[-.09,.030],[-.04,.043],[0,.053],[.06,.056],[.13,.053]];
+  const keys=[[-.09,.034],[-.04,.049],[0,.059],[.06,.061],[.13,.056]];
   const cuff={cross:.047,short:.050,cap:.053,long:.037,threequarter:.045,flare:.100,puff:.044}[type]||.050;
   if(type==='puff')keys.push([.10,.084],[len*.55,.088],[len*.85,.060]);
   else if(type==='flare')keys.push([.16,.058],[len*.75,.076]);
@@ -1221,9 +1250,14 @@ function buildAccessories(){accessories.clear();const yy=Y();
   {const yokeGeo=new THREE.SphereGeometry(1,28,20);
    const yuv=yokeGeo.attributes.uv;for(let i=0;i<yuv.count;i++)yuv.setXY(i,yuv.getX(i)*.30,yuv.getY(i)*.30);
    const yoke=new THREE.Mesh(yokeGeo,clothMat);
-   yoke.position.set(side*(S.shoulder/200-.038),yy.shoulder-.052,0);
-   yoke.scale.set(.082,.034,.074);yoke.rotation.z=side*-.38;
-   yoke.castShadow=true;accessories.add(yoke);}
+   /* Tucked well inside the shoulder slope: the previous larger, higher
+      ellipsoid stuck out as wing/ear flaps from the back with skin bits
+      showing underneath. */
+   /* Gusset sits BELOW the shoulder slope filling the armhole gap
+      (skin patches showed there from behind), flush with garment back. */
+   yoke.position.set(side*(S.shoulder/200-.055),yy.shoulder-.098,-.015);
+   yoke.scale.set(.065,.040,.060);yoke.rotation.set(.10,0,side*-.25);
+   yoke.castShadow=true;/* gusset ellipsoid read as wing/knob from back; sleeve profile now covers armhole */}
   const line=[start,sh,el,wr,ext],segLen=[];let total=0;
   for(let i=0;i<line.length-1;i++){const l=line[i].distanceTo(line[i+1]);segLen.push(l);total+=l;}
   const startOff=segLen[0];
@@ -1252,7 +1286,7 @@ function buildAccessories(){accessories.clear();const yy=Y();
    if(lat.lengthSq()<1e-6)lat.set(1,0,0);lat.normalize();
    const fwd=new THREE.Vector3().crossVectors(tan,lat).normalize();
    const rad=Math.min(.105,prof(s)*w);
-   const rLat=rad*(S.sleeve==='puff'?1:1.07),rFB=rad*(S.sleeve==='puff'?1:.93);
+   const rLat=rad*(S.sleeve==='puff'?1:1.05),rFB=rad*(S.sleeve==='puff'?1:.98);
    if(r===rowsS)endInfo={cen,tan,rLat,rFB};
    for(let c=0;c<=colsS;c++){const ph=c/colsS*Math.PI*2;
     const p=cen.clone().add(lat.clone().multiplyScalar(Math.cos(ph)*rLat))
@@ -1440,7 +1474,7 @@ function specText(){const fab=FABRICS[S.fabric],L=(k,v)=>LABELS[k]?.[v]||v;
 扣合：${L('closure',S.closure)}
 花鈕：${L('frogStyle',S.frogStyle)}｜數量 ${S.frogCount}｜大小 ${S.frogSize}%｜顏色 ${S.frogColor}｜材質 ${L('frogMaterial',S.frogMaterial)}｜位置 ${L('frogPos',S.frogPos)}
 開衩：${S.slit} cm｜${L('slitSides',S.slitSides)}｜${L('slitShape',S.slitShape)}｜衩邊緄邊 ${S.slitPiping?'有':'無'}｜衩頭三角套結加固 ${S.slitReinforce?'有（必須）':'無（不建議）'}
-其他：${S.belt?'腰帶 '+S.beltColor+'｜':''}${S.pockets?'隱形側袋｜':''}${S.safetyShorts?'配安全褲／底裙｜':''}爆衩相對風險估計 ${riskScore()}/100
+坐姿後襬：${L('backHem',S.backHem)}\n其他：${S.belt?'腰帶 '+S.beltColor+'｜':''}${S.pockets?'隱形側袋｜':''}${S.safetyShorts?'配安全褲／底裙｜':''}爆衩相對風險估計 ${riskScore()}/100
 製作 notes：
 ・歸拔：臀部布料歸攏、衩邊拔長定型（拔衩），靜止貼腿、行走流暢散開；衩線微調 0.5–1 cm 帶弧度（撇衩）。
 ・衩頭內側燙牽條襯，側縫倒針，剪口留 1–2 mm，打三角套結分散應力。

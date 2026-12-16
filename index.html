@@ -829,37 +829,43 @@ function surf(theta,y,off=0){const[rx,rz]=radiiAt(y);
    for(const side of slitSidesList()){
     const dd=Math.atan2(Math.sin(theta-side),Math.cos(theta-side));
     const half=slitHalfAt(depth);
-    const w=smooth(half+.55,half,Math.abs(dd));
+    const w=smooth(half+.40,half,Math.abs(dd));
     if(w<=0)continue;
     const front=Math.cos(theta)>=0,sgn=Math.sign(Math.sin(theta)||1);
     const dP=Math.pow(depth,.85);
-    /* 衩頭 (depth 0): both edges meet at hip side, above seat level. */
-    const top=[sgn*.205*bs,yy.hip+.052*bs,.005*bs];
+    /* 衩頭 (depth 0): both edges meet at hip side, above seat level.
+       Edge x stays ON the thigh surface (outer thigh |x|≈.174): the old
+       .205 anchor floated ~3cm in air beside the leg, so piping read as
+       straight tent-pole rods detached from the folded cloth behind.
+       Edge paths are CURVED (eased components), never straight chords. */
+    const top=[sgn*.188*bs,yy.hip+.052*bs,.005*bs];
     let tgt;
     if(front){
      /* Front edge: along thigh top-side to hem corner near knee;
         longer garments continue down the shin front-side. */
      const hemZ=(.24+.14*lenF)*bs;
-     tgt=[sgn*(.205+.012*depth)*bs,
-          yy.hip+(.052-.030*depth-.16*lenF*depth*depth)*bs,
-          (.005+(hemZ-.005)*dP)];
+     tgt=[sgn*(.188+.010*Math.sin(Math.PI*depth)-.006*depth)*bs,
+          yy.hip+(.052-(.030+.16*lenF)*Math.pow(depth,1.55))*bs,
+          (.005+(hemZ-.005)*(1-Math.pow(1-depth,1.35)))] ;
     }else{
      /* Back edge: down beside the seat to the hanging flap hem;
         不掃裙 routes further back and lower behind the chair;
         壓在腿下 dives under the thigh and runs forward trapped
-        between thigh underside and seat top, hem under the leg. */
+        between thigh underside and seat top, hem under the leg.
+        Sweep path is a rounded L: down first, then forward under the
+        thigh (z eased late), not a straight diagonal rod. */
      const ns=S.backHem==='nosweep',un=S.backHem==='sweep';
-     tgt=un?[sgn*(.205-.030*dP)*bs,
-          yy.hip+(.052-.134*dP)*bs,
-          (.005+(.105+.075*lenF)*dP)*bs]
-        :[sgn*(.205+.065*dP)*bs,
-          yy.hip+(.052-(.24+.10*lenF+(ns?.08:0))*dP)*bs,
-          (.005-((ns?.24:.17)+.05*lenF)*dP)*bs];
+     tgt=un?[sgn*(.188-.018*dP)*bs,
+          yy.hip+(.052-.134*Math.pow(dP,1.35))*bs,
+          (.005+(.105+.075*lenF)*Math.pow(dP,2.3))*bs]
+        :[sgn*(.188+.052*dP)*bs,
+          yy.hip+(.052-(.24+.10*lenF+(ns?.08:0))*Math.pow(dP,1.2))*bs,
+          (.005-((ns?.24:.17)+.05*lenF)*Math.pow(dP,.8))*bs];
     }
     const e=[top[0]+(tgt[0]-top[0])*Math.min(1,depth*3),
              top[1]+(tgt[1]-top[1])*Math.min(1,depth*3),
              top[2]+(tgt[2]-top[2])*Math.min(1,depth*3)];
-    const k=w*.94;
+    const k=w*.97;
     p[0]+=(e[0]-p[0])*k;p[1]+=(e[1]-p[1])*k;p[2]+=(e[2]-p[2])*k;}}
   return resolveChair(p,theta);}
  return p;}
@@ -1324,7 +1330,7 @@ function buildMannequin(){mannequin.clear();limbRefs={};const yy=Y(),j=jointPosi
 
 function tube(points,radius,mat,closed=false){if(points.length<2)return null;
  const pts=closed?points:[points[0],...points,points[points.length-1]];
- const curve=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)),closed,'catmullrom',.08);
+ const curve=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)),closed,'centripetal');
  const m=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(16,points.length*8),radius,8,closed),mat);
  m.castShadow=true;return m;}
 /* Piping follows the drape; only piping pooled flat ON the seat surface
@@ -1607,13 +1613,14 @@ function buildAccessories(){accessories.clear();const yy=Y();
  if((S.slitPiping||S.slitReinforce)&&S.slit>0&&S.slitSides!=='none'){
   const sides=slitSidesList();
   if(S.slitPiping)for(const side of sides)for(const sgn of[-1,1]){const pts=[];
-   for(let i=0;i<=36;i++){const f=i/36,y=hemY()+S.slit/100*(1-f)-.004*(1-f);
-    /* Piping just inside the cloth edge (half-.015 rad), following the
-       posed edge separation via surf(); keepAll so the tube is one
-       continuous curve per edge — dropping seat-pooled points left
-       jagged gold fragments pooled on the seat. */
-    const half=Math.max(.03,slitHalfAt(f)-.015);
-    pts.push(surf(side+sgn*half,y,.0012));}
+   for(let i=0;i<=72;i++){const f=i/72,y=hemY()+S.slit/100*(1-f)-.004*(1-f);
+    /* Piping just inside the cloth edge (half-.008 rad), dense points
+       following the posed edge separation via surf() so the tube hugs
+       the exact cloth curve; keepAll so the tube is one continuous
+       curve per edge — dropping seat-pooled points left jagged gold
+       fragments pooled on the seat, sparse points left straight rods. */
+    const half=Math.max(.03,slitHalfAt(f)-.008);
+    pts.push(surf(side+sgn*half,y,.0006));}
    for(const t of pipingRuns(pts,pipeR*.78,pipeMat,false,pts.map(p=>!underSeat(p)),true))accessories.add(t);}
   if(S.slitReinforce)for(const side of sides){
    /* 衩頭三角套結 seated ON the front panel edge just below slit top,

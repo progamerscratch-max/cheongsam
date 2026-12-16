@@ -1,0 +1,20 @@
+# 長衫旗袍設計模擬器 Cheongsam Maker (EdU Space)
+
+> A Traditional Chinese 3D design simulator for changshan （長衫， wider/straighter hem) and cheongsam/qipao （旗袍， clearly narrows below the hips), with detailed educational content on their characteristics, traditional making methods, and elegant sitting posture.
+
+## What it does
+- Parametric Three.js 3D preview driven by bust/waist/hip measurements (cm/inch), garment type, fit, length, hem shape and ease.
+- Full customization: side slit (length, single/both sides, straight vs curved 撇衩， slit-top reinforcement), fabrics （真絲、織錦緞、棉、麻、羊毛呢、絲絨、蕾絲、雪紡、彈力緞、校服棉混紡）, collars （標準立領、圓領、方領、元寶領、低領、高領、V領、水滴領、無領）, sleeves （十字袖、長袖、短袖、四分袖、無袖、蓋袖、喇叭袖、泡泡袖）, plackets （斜襟、方襟、圓襟、直襟、雙襟、琵琶襟、如意襟、無襟）, piping rows, closure systems (hidden frog buttons inside collar/placket folds, metal snap buttons with side invisible zip, front-no-button back zip/back buttons, traditional frog buttons 盤扣） and ten frog styles （一字扣、枝葉型、盤長結、回紋/方形、如意結、葫蘆、蝴蝶、梅花、壽字、雙喜）.
+- Poses: standing, walking, sitting gently, side-slant legs (30–45°), crossed legs (risk demo), with a heuristic slit-burst/exposure risk indicator (estimate, not a statistic).
+- Pattern studio: preset generated patterns （牡丹、雲紋、回紋幾何、竹葉、素色暗紋）, upload an image as pattern, canvas drawing editor, and Gemini AI pattern generation with the visitor's own API key (default model gemini-2.5-flash-image; no key is baked in).
+- Optional NeDO cloth physics via NeDO-Web-Sim (https://github.com/scottstts/NeDO-Web-Sim, Apache-2.0, npm nedo-web-sim) with WebGPU; graceful fallback to the parametric preview.
+- Exports: preview PNG, pattern PNG, design JSON import/export, printable tailoring spec sheet.
+
+## Educational content
+- Characteristics and history of 長衫 vs 旗袍， terminology (cheongsam from Cantonese 長衫）, Hong Kong school changshan.
+- Making methods: measurement, pattern cutting, 歸拔/拔衩/撇衩 (iron stretching of the slit edge), slit-top reinforcement （牽條襯、三角套結）, collar, piping 緄邊， frog buttons, lining and fitting.
+- How to sit gently: gather the front panels （撥攏前片）, press the hem under the hips （壓穩下襬）, legs together or slanted 30–45°, sit on 1/2–2/3 of the chair, rising gracefully, avoid crossed legs.
+- 爆衩/走光 risk factors qualitatively: slit height vs hip-flexion tension point, garment length, fabric elasticity, ease, reinforcement, posture.
+
+## Deployment
+Single self-contained index.html (CDN libraries), ready for GitHub Pages. See README.md for deployment, Gemini key safety, and NeDO notes.

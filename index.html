@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>長衫旗袍設計模擬器 Cheongsam Maker｜EdU Space</title>
+<meta name="description" content="長衫／旗袍 3D 設計模擬器：三圍自動曲線、立領、袖、襟、盤扣、開衩、花紋工作室、Gemini AI 生成花紋、NeDO 布料模擬，以及長衫旗袍製作與優雅坐姿教學。">
+<style>
+:root{--bg:#171310;--panel:#221c17;--panel2:#2b231c;--ink:#f3e9dc;--muted:#c9b8a3;--gold:#c9a45c;--red:#a63d40;--line:#4a3b2c;--accent:#7fb3a3}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:"Noto Serif TC","Songti TC","PMingLiU",serif;background:radial-gradient(1200px 600px at 80% -10%,#3a2a1e,var(--bg));color:var(--ink);line-height:1.65}
+header{padding:2.2rem 1.2rem 1rem;text-align:center}
+header h1{margin:.2rem 0;font-size:clamp(1.8rem,4.5vw,3rem);letter-spacing:.12em;color:var(--gold)}
+header .en{color:var(--muted);letter-spacing:.25em;text-transform:uppercase;font-size:.8rem}
+header p{max-width:820px;margin:.8rem auto;color:var(--muted)}
+nav{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center;padding:.6rem}
+nav a{color:var(--ink);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:.3rem .9rem;background:var(--panel)}
+nav a:hover{border-color:var(--gold)}
+main{max-width:1440px;margin:0 auto;padding:0 1rem 3rem}
+.studio{display:grid;grid-template-columns:minmax(340px,1.15fr) minmax(320px,1fr);gap:1rem;align-items:start}
+@media(max-width:900px){.studio{grid-template-columns:1fr}}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:1rem;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+#viewWrap{position:sticky;top:.6rem}
+@media(max-width:900px){#viewWrap{position:static}}
+#gl{width:100%;height:640px;display:block;border-radius:12px;background:linear-gradient(180deg,#2e2620,#191410);touch-action:none}
+@media(max-width:600px){#gl{height:480px}}
+.toolbar{display:flex;flex-wrap:wrap;gap:.45rem;margin:.6rem 0}
+button,.btn{background:#3a2d21;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:.45rem .8rem;cursor:pointer;font:inherit;font-size:.92rem}
+button:hover,.btn:hover{border-color:var(--gold)}
+button.on{background:var(--red);border-color:var(--gold)}
+button:disabled{opacity:.5;cursor:wait}
+details{border:1px solid var(--line);border-radius:12px;margin:.6rem 0;background:rgba(0,0,0,.15)}
+summary{cursor:pointer;padding:.65rem .9rem;color:var(--gold);font-weight:700;letter-spacing:.06em}
+.sec{padding:.4rem .9rem 1rem}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:.55rem .8rem}
+@media(max-width:520px){.grid{grid-template-columns:1fr}}
+label{display:block;font-size:.9rem;color:var(--muted)}
+label .val{color:var(--gold);float:right}
+input,select,textarea{width:100%;margin-top:.2rem;background:#171310;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:.45rem .55rem;font:inherit}
+input[type=color]{height:2.4rem;padding:.15rem}
+input[type=range]{padding:0}
+input[type=checkbox]{width:auto}
+.check{display:flex;gap:.5rem;align-items:center;color:var(--ink)}
+.note{font-size:.86rem;color:var(--muted)}
+.warn{color:#f0b429}.err{color:#ff9a9a}.ok{color:#9fd8b4}
+#riskBar{height:14px;border-radius:999px;background:#171310;border:1px solid var(--line);overflow:hidden}
+#riskFill{height:100%;width:30%;background:linear-gradient(90deg,#7fb3a3,#e5c15c,#c0392b);transition:width .3s}
+canvas#draw{width:100%;max-width:420px;aspect-ratio:1;background:#fff;border-radius:10px;border:1px solid var(--line);touch-action:none;cursor:crosshair}
+.drop{border:1.5px dashed var(--gold);border-radius:12px;padding:1rem;text-align:center;color:var(--muted);margin-top:.8rem}
+.drop.over{background:rgba(201,164,92,.15);color:var(--ink)}
+section.edu{margin-top:1.4rem}
+.edu h2{color:var(--gold);letter-spacing:.1em;border-bottom:1px solid var(--line);padding-bottom:.4rem}
+.edu h3{color:#e8cf9f;margin-top:1.2rem}
+.edu .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1rem}
+.edu table{width:100%;border-collapse:collapse;font-size:.93rem}
+.edu th,.edu td{border:1px solid var(--line);padding:.45rem .6rem;text-align:left;vertical-align:top}
+.edu th{color:var(--gold);background:rgba(0,0,0,.25)}
+ol.steps li{margin:.5rem 0}
+.callout{border-left:4px solid var(--gold);background:rgba(201,164,92,.08);padding:.7rem 1rem;border-radius:0 10px 10px 0;margin:1rem 0}
+.callout.red{border-color:var(--red);background:rgba(166,61,64,.12)}
+pre#spec{white-space:pre-wrap;background:#120e0b;border:1px solid var(--line);border-radius:12px;padding:1rem;font-family:inherit;max-height:480px;overflow:auto}
+footer{text-align:center;color:var(--muted);padding:2rem 1rem;font-size:.9rem}
+footer a{color:var(--gold)}
+@media print{header,nav,.studio .controls,#viewWrap .toolbar,footer{display:none}body{background:#fff;color:#000}.card{box-shadow:none;border:none}pre#spec{max-height:none}}
+</style>
+<script type="importmap">
+{"imports":{
+"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+"nedo-web-sim":"https://cdn.jsdelivr.net/npm/nedo-web-sim@0.6.1/dist/index.js",
+"nedo-web-sim/three":"https://cdn.jsdelivr.net/npm/nedo-web-sim@0.6.1/dist/three/index.js"
+}}
+</script>
+</head>
+<body>
+<header>
+<div class="en">EdU Space · Cheongsam Maker</div>
+<h1>長衫旗袍設計模擬器</h1>
+<p>製作長衫（下襬較寬、直身）與旗袍（臀部以下明顯收窄）：輸入三圍自動調整曲線，自由配搭立領、袖、襟、盤扣、開衩與布料；上傳或繪製花紋，或以 Gemini AI 生成；並可啟動 NeDO 布料物理模擬。下文附長衫旗袍的特點、製作方法與穿著時優雅坐姿的詳細介紹。</p>
+</header>
+<nav aria-label="頁面導覽">
+<a href="#studio">設計模擬器 Studio</a><a href="#pattern">花紋工作室 Pattern</a><a href="#about">特點與歷史 Characteristics</a><a href="#making">製作方法 Making</a><a href="#sitting">優雅坐姿 Sitting</a><a href="#risk">爆衩與走光風險 Risk</a>
+</nav>
+<main>
+<div class="studio" id="studio">
+<div class="card" id="viewWrap">
+<canvas id="gl" aria-label="3D 長衫旗袍預覽，可拖曳旋轉、滾輪縮放"></canvas>
+<div class="toolbar" role="group" aria-label="視角">
+<button data-view="front">正面 Front</button><button data-view="side">側面 Side</button><button data-view="back">背面 Back</button>
+<button id="btnRotate" aria-pressed="false">自動旋轉</button>
+<button id="btnMannequin" class="on" aria-pressed="true">人台</button>
+<button id="btnWire" aria-pressed="false">線框</button>
+</div>
+<div class="toolbar" role="group" aria-label="姿勢">
+<button data-pose="stand" class="on">站立 Standing</button>
+<button data-pose="walk">行走 Walking</button>
+<button data-pose="sit">優雅坐姿 Sitting gently</button>
+<button data-pose="sitSlant">斜放雙腿 Side-slant</button>
+<button data-pose="cross">翹二郎腿（風險示範）</button>
+</div>
+<div class="toolbar">
+<button id="btnNedo" aria-pressed="false">啟動 NeDO 布料模擬</button>
+<button id="btnShot">下載預覽 PNG</button>
+</div>
+<p class="note" id="nedoStatus">NeDO 布料模擬未啟動；目前為參數化預覽。NeDO 需要 WebGPU（桌面版 Chrome／Edge 最佳）。</p>
+<p class="note" id="fitWarn" role="status"></p>
+<h3 style="color:var(--gold)">爆衩／走光風險估計 <span class="note">Risk estimate（啟發式估算，非統計概率）</span></h3>
+<div id="riskBar"><div id="riskFill"></div></div>
+<p class="note" id="riskText"></p>
+</div>
+
+<div class="controls">
+<div class="card">
+<h2 style="color:var(--gold);margin-top:0">款式預設 Presets</h2>
+<div class="toolbar" id="presets">
+<button data-preset="school">香港校服長衫（粉藍）</button>
+<button data-preset="shanghai">經典海派旗袍</button>
+<button data-preset="wedding">婚嫁紅織錦</button>
+<button data-preset="modern">現代極簡暗扣款</button>
+<button data-preset="summer">夏日棉麻長衫</button>
+</div>
+
+<details open><summary>衣型與尺寸 Garment &amp; Measurements</summary><div class="sec">
+<div class="grid">
+<label>衣型 Type<select data-k="type"><option value="cheongsam">旗袍（臀下明顯收窄）</option><option value="changshan">長衫（下襬較寬、直身）</option></select></label>
+<label>合身度 Fit<select data-k="fit"><option value="loose">寬鬆</option><option value="regular" selected>合身</option><option value="tight">貼身</option></select></label>
+<label>衣長 Length <span class="val" data-val="length"></span><input type="range" data-k="length" min="65" max="145" step="1" value="118"></label>
+<label>衣長預設<select id="lengthPreset"><option value="">自訂</option><option value="80">短款（大腿）</option><option value="100">及膝</option><option value="118">小腿</option><option value="138">及踝</option></select></label>
+<label>下襬形狀 Hem<select data-k="hem"><option value="straight">平直</option><option value="arc">圓弧</option><option value="wave">波浪</option></select></label>
+<label>鬆量 Ease（cm）<span class="val" data-val="ease"></span><input type="range" data-k="ease" min="0" max="14" step="0.5" value="4"></label>
+</div>
+<p class="note">三圍會自動調整胸、腰、臀曲線。單位：
+<button id="unitCm" class="on" type="button">cm</button> <button id="unitIn" type="button">inch</button></p>
+<div class="grid" id="measureGrid">
+<label>身高 Height<input type="number" data-k="height" value="163" min="130" max="200" step="0.1"></label>
+<label>胸圍 Bust<input type="number" data-k="bust" value="86" min="60" max="140" step="0.1"></label>
+<label>腰圍 Waist<input type="number" data-k="waist" value="68" min="45" max="130" step="0.1"></label>
+<label>臀圍 Hip<input type="number" data-k="hip" value="92" min="65" max="150" step="0.1"></label>
+<label>肩寬 Shoulder<input type="number" data-k="shoulder" value="38" min="28" max="55" step="0.1"></label>
+<label>頸圍 Neck<input type="number" data-k="neck" value="34" min="26" max="50" step="0.1"></label>
+</div>
+</div></details>
+
+<details open><summary>開衩 Side Slit</summary><div class="sec"><div class="grid">
+<label>開衩長度 Slit length <span class="val" data-val="slit"></span><input type="range" data-k="slit" min="0" max="70" step="1" value="38"></label>
+<label>開衩預設<select id="slitPreset"><option value="">自訂</option><option value="15">低衩（膝下至膝上）</option><option value="35">中衩（大腿中段）</option><option value="55">高衩（近胯）</option></select></label>
+<label>開衩側 Sides<select data-k="slitSides"><option value="both">雙側</option><option value="left">單側（左）</option><option value="right">單側（右）</option><option value="none">無開衩</option></select></label>
+<label>衩形 Shape<select data-k="slitShape"><option value="curved">弧形撇衩（拔衩效果）</option><option value="straight">直線</option></select></label>
+<label class="check"><input type="checkbox" data-k="slitReinforce" checked>衩頭三角套結加固</label>
+<label class="check"><input type="checkbox" data-k="slitPiping" checked>衩邊緄邊</label>
+</div><p class="note">弧形撇衩模擬傳統「拔衩」：衩邊經熨拔拉長定型，靜止時自然貼腿微撇，行走時流暢散開。</p></div></details>
+
+<details><summary>布料與材質 Fabric</summary><div class="sec"><div class="grid">
+<label>材質 Material<select data-k="fabric">
+<option value="silk">真絲 Silk</option><option value="brocade">織錦緞 Brocade</option><option value="cotton">棉 Cotton</option>
+<option value="linen">麻 Linen</option><option value="wool">羊毛呢 Wool</option><option value="velvet">絲絨 Velvet</option>
+<option value="lace">蕾絲 Lace</option><option value="chiffon">雪紡 Chiffon</option><option value="stretch">彈力緞 Stretch satin</option>
+<option value="school">校服棉混紡 School cotton blend</option></select></label>
+<label>底色 Base colour<input type="color" data-k="baseColor" value="#7a1f2b"></label>
+<label>光澤 Sheen <span class="val" data-val="sheen"></span><input type="range" data-k="sheen" min="0" max="100" value="55"></label>
+<label>垂墜／挺括 Drape–stiffness <span class="val" data-val="stiffness"></span><input type="range" data-k="stiffness" min="0" max="100" value="35"></label>
+<label>彈性 Elasticity <span class="val" data-val="elasticity"></span><input type="range" data-k="elasticity" min="0" max="100" value="10"></label>
+<label class="check"><input type="checkbox" data-k="lining" checked>內襯 Lining</label>
+<label>內襯顏色<input type="color" data-k="liningColor" value="#f5ead6"></label>
+</div><p class="note" id="fabricNote"></p></div></details>
+
+<details><summary>領 Collar（立領）</summary><div class="sec"><div class="grid">
+<label>領型<select data-k="collar">
+<option value="standard">標準立領</option><option value="round">圓領</option><option value="square">方領</option>
+<option value="yuanbao">元寶領</option><option value="low">低領</option><option value="high">高領</option>
+<option value="v">V領</option><option value="drop">水滴領</option><option value="none">無領</option></select></label>
+<label>領高 Collar height <span class="val" data-val="collarH"></span><input type="range" data-k="collarH" min="1" max="9" step="0.5" value="4.5"></label>
+<label>領挺度 Stiffness <span class="val" data-val="collarStiff"></span><input type="range" data-k="collarStiff" min="0" max="100" value="70"></label>
+<label class="check"><input type="checkbox" data-k="collarPiping" checked>領邊緄邊</label>
+</div></div></details>
+
+<details><summary>袖 Sleeves</summary><div class="sec"><div class="grid">
+<label>袖型<select data-k="sleeve">
+<option value="cross">十字袖（連身）</option><option value="long">長袖</option><option value="short">短袖</option>
+<option value="threequarter">四分袖（七分）</option><option value="sleeveless">無袖</option><option value="cap">蓋袖</option>
+<option value="flare">喇叭袖</option><option value="puff">泡泡袖</option></select></label>
+<label>袖長 Sleeve length <span class="val" data-val="sleeveLen"></span><input type="range" data-k="sleeveLen" min="0" max="65" value="22"></label>
+<label>袖寬 Sleeve width <span class="val" data-val="sleeveW"></span><input type="range" data-k="sleeveW" min="50" max="160" value="100"></label>
+<label class="check"><input type="checkbox" data-k="cuffPiping" checked>袖口緄邊</label>
+</div></div></details>
+
+<details><summary>襟與緄邊 Placket &amp; Piping</summary><div class="sec"><div class="grid">
+<label>襟型<select data-k="placket">
+<option value="slant">斜襟</option><option value="square">方襟</option><option value="round">圓襟</option>
+<option value="straight">直襟</option><option value="double">雙襟</option><option value="pipa">琵琶襟</option>
+<option value="ruyi">如意襟</option><option value="none">無襟（背拉鏈）</option></select></label>
+<label>緄邊行數 Piping rows<select data-k="pipingRows"><option value="0">無緄</option><option value="1" selected>單緄</option><option value="2">雙緄</option><option value="3">三緄</option></select></label>
+<label>緄邊寬度 <span class="val" data-val="pipingW"></span><input type="range" data-k="pipingW" min="2" max="14" value="6"></label>
+<label>緄邊顏色<input type="color" data-k="pipingColor" value="#c9a45c"></label>
+<label class="check"><input type="checkbox" data-k="laceTrim">蕾絲花邊飾邊</label>
+<label class="check"><input type="checkbox" data-k="embroidery">刺繡 Embroidery</label>
+<label>刺繡位置<select data-k="embroideryPos"><option value="chest">胸前</option><option value="hem">下襬</option><option value="collar">領口</option><option value="all">全身散點</option></select></label>
+</div></div></details>
+
+<details><summary>扣合系統與花鈕 Closures &amp; Frog Buttons（盤扣）</summary><div class="sec"><div class="grid">
+<label>扣合方式<select data-k="closure">
+<option value="frog">傳統花鈕（盤扣）</option>
+<option value="hiddenFrog">隱藏花鈕（縫於領口／襟體內側暗折、滾邊或雙層布料之間）</option>
+<option value="metal">金屬暗扣（領口及斜襟內部子母扣＋腰側隱形拉鏈）</option>
+<option value="backZip">正面無扣（背部拉鏈）</option>
+<option value="backButtons">正面無扣（背部連衣裙鈕扣）</option></select></label>
+<label>花鈕款式 Frog style<select data-k="frogStyle">
+<option value="bar">一字扣</option><option value="leaf">枝葉型</option><option value="endless">盤長結</option>
+<option value="huiwen">回紋／方形</option><option value="ruyi">如意結</option><option value="gourd">葫蘆</option>
+<option value="butterfly">蝴蝶</option><option value="plum">梅花</option><option value="shou">壽字</option><option value="doublejoy">雙喜</option></select></label>
+<label>花鈕數量 <span class="val" data-val="frogCount"></span><input type="range" data-k="frogCount" min="1" max="12" value="5"></label>
+<label>花鈕大小 <span class="val" data-val="frogSize"></span><input type="range" data-k="frogSize" min="50" max="180" value="100"></label>
+<label>花鈕顏色<input type="color" data-k="frogColor" value="#c9a45c"></label>
+<label>花鈕材質<select data-k="frogMaterial"><option value="cord">布繩盤結</option><option value="satin">緞面繩</option><option value="metal">金屬</option><option value="jade">玉石珠</option><option value="pearl">珍珠</option></select></label>
+<label>花鈕位置<select data-k="frogPos"><option value="placket">領口＋襟</option><option value="collar">只領口</option><option value="waist">腰側</option><option value="slit">衩口</option><option value="all">領口＋襟＋衩口</option></select></label>
+</div><p class="note" id="closureNote"></p></div></details>
+
+<details><summary>其他客製化 Extras</summary><div class="sec"><div class="grid">
+<label class="check"><input type="checkbox" data-k="belt">腰帶／腰封 Belt</label>
+<label>腰帶顏色<input type="color" data-k="beltColor" value="#2b231c"></label>
+<label class="check"><input type="checkbox" data-k="pockets">隱形側袋 Pockets</label>
+<label class="check"><input type="checkbox" data-k="safetyShorts">配安全褲／底裙（防走光建議）</label>
+</div></div></details>
+</div>
+
+<div class="card" id="pattern" style="margin-top:1rem">
+<h2 style="color:var(--gold);margin-top:0">花紋工作室 Pattern Studio</h2>
+<div class="toolbar" id="patternPresets">
+<button data-pattern="peony">牡丹</button><button data-pattern="cloud">雲紋</button><button data-pattern="huiwen">回紋幾何</button>
+<button data-pattern="bamboo">竹葉</button><button data-pattern="damask">素色暗紋</button><button data-pattern="plain">素色（清除花紋）</button>
+</div>
+<div class="grid">
+<label>重複大小 Repeat scale <span class="val" data-val="patScale"></span><input type="range" data-k="patScale" min="1" max="12" step="0.5" value="4"></label>
+<label>旋轉 Rotation <span class="val" data-val="patRot"></span><input type="range" data-k="patRot" min="0" max="180" value="0"></label>
+<label>水平偏移 Offset X <span class="val" data-val="patOX"></span><input type="range" data-k="patOX" min="0" max="100" value="0"></label>
+<label>垂直偏移 Offset Y <span class="val" data-val="patOY"></span><input type="range" data-k="patOY" min="0" max="100" value="0"></label>
+<label>花紋不透明度 Opacity <span class="val" data-val="patOpacity"></span><input type="range" data-k="patOpacity" min="0" max="100" value="85"></label>
+<label>混合模式 Blend<select data-k="patBlend"><option value="source-over">正常</option><option value="multiply">正片疊底</option><option value="screen">濾色</option><option value="overlay">覆蓋</option><option value="soft-light">柔光</option></select></label>
+<label>鋪排方式<select data-k="patMode"><option value="tile">無縫平鋪 Tile</option><option value="single">單幅置中 Single</option></select></label>
+</div>
+<div class="drop" id="dropZone">拖放圖片到這裡，或 <label class="btn" for="uploadImg" style="display:inline-block">上傳圖片製成花紋</label>
+<input type="file" id="uploadImg" accept="image/*" hidden></div>
+<h3 style="color:#e8cf9f">繪製／修改花紋 Draw</h3>
+<canvas id="draw" width="512" height="512" aria-label="花紋繪圖畫布"></canvas>
+<div class="toolbar" role="group" aria-label="繪圖工具">
+<button data-tool="brush" class="on">畫筆</button><button data-tool="eraser">橡皮擦</button><button data-tool="line">直線</button>
+<button data-tool="rect">矩形</button><button data-tool="circle">圓形</button><button id="toolFill">填滿背景</button>
+<button id="toolUndo">復原 Undo</button><button id="toolClear">清除 Clear</button>
+</div>
+<div class="grid">
+<label>筆色<input type="color" id="brushColor" value="#c9a45c"></label>
+<label>筆寬 <span class="val" id="brushSizeVal">8</span><input type="range" id="brushSize" min="1" max="60" value="8"></label>
+<label class="check"><input type="checkbox" id="mirror">鏡像對稱 Mirror</label>
+</div>
+<div class="toolbar"><button id="btnPatternPng">下載花紋 PNG</button></div>
+
+<h3 style="color:#e8cf9f">Gemini AI 生成花紋</h3>
+<p class="note warn">⚠ 安全提示：請勿在公開網站硬編碼或公開你的 API key。建議在 Google AI Studio 為 key 設定 HTTP referrer 限制，或經自己的後端 proxy 呼叫。本頁不會預置任何 key。</p>
+<div class="grid">
+<label>Gemini API Key（稍後填上）<input type="password" id="geminiKey" placeholder="AIza…" autocomplete="off"></label>
+<label>模型 Model<input type="text" id="geminiModel" value="gemini-2.5-flash-image"></label>
+</div>
+<label class="check"><input type="checkbox" id="rememberKey">記住 key 於此瀏覽器（localStorage，預設關閉）</label>
+<label>提示詞 Prompt<textarea id="geminiPrompt" rows="3">seamless tileable pattern of peonies and clouds, traditional Chinese textile, gold line work on deep red silk, flat pattern, no garment, no text</textarea></label>
+<div class="toolbar" id="geminiStyles">
+<button data-gstyle="seamless tileable repeating pattern, flat textile design, no garment, no mockup, no text: ">無縫平鋪</button>
+<button data-gstyle="traditional Chinese brocade motif, gold thread, seamless tile: ">織錦風</button>
+<button data-gstyle="delicate Suzhou embroidery floral motif, soft pastel, seamless tile: ">蘇繡風</button>
+<button data-gstyle="minimal modern geometric huiwen pattern, two colours, seamless tile: ">現代幾何</button>
+</div>
+<label class="check"><input type="checkbox" id="geminiEdit">以目前花紋為底圖由 AI 修改（inline image edit）</label>
+<div class="toolbar"><button id="btnGemini">以 Gemini 生成花紋</button></div>
+<p class="note" id="geminiStatus" role="status"></p>
+</div>
+
+<div class="card" style="margin-top:1rem">
+<h2 style="color:var(--gold);margin-top:0">設計輸出 Export</h2>
+<div class="toolbar">
+<button id="btnJson">匯出設計 JSON</button>
+<label class="btn" for="importJson">匯入 JSON</label><input type="file" id="importJson" accept="application/json" hidden>
+<button id="btnCopySpec">複製裁縫規格表</button>
+<button id="btnPrint">列印規格表</button>
+</div>
+<pre id="spec" aria-label="裁縫規格表"></pre>
+</div>
+</div>
+</div>
+
+<section class="edu card" id="about">
+<h2>長衫與旗袍的特點 Characteristics &amp; History</h2>
+<p>「長衫」與「旗袍」同源於清代旗人女子的長袍，經民國時期上海（海派）、北京（京派）與香港的發展，逐漸演變為今日所見的合身連身長衣。在香港，「長衫」一詞尤其指中式長衫製作技藝所造的女裝長衣，以及多間女校沿用至今的校服長衫（如粉藍色長衫配白色底裙）；「旗袍」則泛指更貼身、曲線分明的款式。本模擬器按剪裁區分兩者：<strong>長衫下襬較寬、身段直身寬鬆；旗袍在臀部以下明顯收窄</strong>，下襬貼近大腿與小腿線條，靠兩側開衩取得步幅。</p>
+<div class="cols">
+<div><h3>共同特點</h3><ul>
+<li><strong>立領</strong>：貼頸的直立領是標誌，領高、領形（圓、方、元寶、水滴等）可變。</li>
+<li><strong>斜襟與盤扣</strong>：前襟由領口斜向右腋下，傳統以手工盤結的花鈕（盤扣）扣合。</li>
+<li><strong>連身剪裁</strong>：傳統以十字袖連身裁剪，少用西式省道，靠「歸拔」熨燙塑形。</li>
+<li><strong>兩側開衩</strong>：衩高隨年代與場合變化，是活動與儀態的關鍵。</li>
+<li><strong>緄邊（滾邊）</strong>：領、襟、袖口、衩邊與下襬以斜裁布條包裹，單緄、雙緄以至三緄。</li>
+</ul></div>
+<div><h3>長衫 vs 旗袍</h3>
+<table><tr><th></th><th>長衫</th><th>旗袍</th></tr>
+<tr><td>下襬</td><td>較寬、直落，活動餘量大</td><td>臀下明顯收窄，貼腿</td></tr>
+<tr><td>腰身</td><td>寬鬆至合身，不強調曲線</td><td>收腰、貼合三圍曲線</td></tr>
+<tr><td>開衩</td><td>中低衩為主，方便日常與校園活動</td><td>衩高多變，高衩較常見於晚裝</td></tr>
+<tr><td>典型場合</td><td>校服、日常、傳統禮服</td><td>婚嫁、晚宴、舞台、日常改良款</td></tr>
+<tr><td>坐姿要求</td><td>仍宜併攏雙腿，但容錯較高</td><td>必須順襬、併攏或斜放，否則易爆衩走光</td></tr>
+</table></div>
+<div><h3>名稱小考</h3><p>英文 <em>cheongsam</em> 源自粵語「長衫」的音譯（coeng4 saam1），<em>qipao</em> 則是「旗袍」的普通話拼音；兩者在英語世界常互換使用。香港中式長衫製作技藝已列入香港非物質文化遺產清單，其核心正是量身、紙樣、歸拔與手工盤扣等工藝。</p></div>
+</div>
+</section>
+
+<section class="edu card" id="making">
+<h2>製作方法 How a Cheongsam Is Made</h2>
+<ol class="steps">
+<li><strong>量身</strong>：量度頸圍、肩寬、胸圍、腰圍、臀圍、衣長、袖長，並記錄體型特徵（溜肩、挺胸、臀高低等）。傳統師傅只留少量鬆量，貼身款臀圍鬆量往往只有約 2–4 cm。</li>
+<li><strong>紙樣與剪裁</strong>：按三圍起草前、後片與袖片；傳統十字袖連身裁剪，現代亦有裝袖。開衩線並非直落：衩頭以下側縫向內或外微調約 0.5–1 cm，並帶極微弧度，使下襬順應腿部曲線、衩口自然微撇（「撇衩」）。</li>
+<li><strong>歸拔（歸縫＋拔衩）</strong>：核心熱塑工藝。用大鐵熨斗的溫度、水分與力道，將臀部周圍布料「歸」攏縮短、將開衩邊緣「拔」長定型（拔衩主要針對前片，一手按布、一手持熨斗向外向下刮拔）。纖維冷卻後固定成微微內收的弧度：靜止時衩口自然貼腿合攏，行走時流暢散開再迅速回復，既防外翻起皺，也分散拉扯、減低爆衩風險。不同布料（絲、棉麻、呢絨）溫度與力度各異，須先試布。</li>
+<li><strong>衩頭加固</strong>：開衩頂端（衩頭／收衩點）受力最大。內側燙上小塊牽條襯或細針織襯穩定形狀；側縫縫至衩頭倒針加固，縫份剪口留 1–2 mm 不剪透；再打三角套結（bar tack）或縫如意雲頭分散應力。沒有加固的量產款最易由此崩線。</li>
+<li><strong>領</strong>：立領須貼頸不勒，領裡加襯定型；圓領、方領、元寶領等在領口弧度與領角上變化。</li>
+<li><strong>緄邊</strong>：以 45° 斜裁緄條包裹領、襟、袖口、衩邊與下襬。緄條略繃緊（不可過緊起皺）可把衩邊「勒」出漂亮弧度，強化撇開效果；或以暗針手縫摺邊（前後片摺邊寬一致，約 1.5–2 cm），保持柔軟。</li>
+<li><strong>花鈕（盤扣）</strong>：以布條或繩手工盤結成一字扣、枝葉、盤長結、回紋、如意結等，縫於領口與襟上，兼具扣合與裝飾。現代款可用隱藏花鈕（縫於領口／襟體內側暗折、滾邊或雙層布料之間）、金屬子母暗扣加腰側隱形拉鏈，或正面無扣的背部拉鏈／背鈕。</li>
+<li><strong>內襯與試身</strong>：真絲、織錦、蕾絲等多加內襯，保護面料並防透。毛坯試身後修腰臀曲線、衩高與衣長，再作最後熨燙——注意切勿在開衩處來回死壓，以免燙平拔衩的立體弧度。</li>
+</ol>
+<div class="callout">現代機器成衣多直接沿直線裁剪包邊，缺乏歸拔工序，坐下或走動時衩口易外翻、無預期張開；傳統手工長衫經反覆濕水、歸拔、冷卻定型，衩口平整貼服。這正是本模擬器「弧形撇衩」選項所模擬的差別。</div>
+</section>
+
+<section class="edu card" id="sitting">
+<h2>穿著長衫旗袍時如何優雅地坐 Sitting Gently</h2>
+<p>由於剪裁貼合、臀部向下收窄、下襬布料緊湊，雙腿分開坐下不但拉扯布料、易損縫線，視覺上亦不雅。保持雙腿併攏或微微斜放，既保護版型，也是傳統東方儀態的一部分。</p>
+<h3>入座三步驟</h3>
+<ol class="steps">
+<li><strong>撥攏前片（順勢撫平）</strong>：走到座位前轉身，雙手自然垂於身側，順勢將兩側開衩的前片布料向大腿內側（中間）輕輕撫平撥攏，避免布料向兩側外翻；長款可先把後片下襬輕輕向下拉順、微提。</li>
+<li><strong>壓穩下襬（壓臀）</strong>：屈膝緩緩落座，將撫平的布料順勢壓在臀部與大腿下方，確保前片服貼腿部、開衩不因坐姿敞開。切忌直接往低矮沙發「垮坐」。</li>
+<li><strong>固定腿姿（併攏／斜放）</strong>：雙膝與腳踝緊密併攏、雙腳平放（正坐）；或雙腿併攏向同一側微微傾斜約 30–45°，腳踝交疊（優雅斜放），視覺上拉長腿部比例。</li>
+</ol>
+<div class="cols">
+<div><h3>入座深度與體態</h3><p>只坐椅面的 1/2 至 2/3（正式場合甚至前 1/3），背部挺直不靠椅背，既維持挺拔體態，也減少腰腹布料皺摺與下襬上縮。矮凳、矮沙發令膝高於臀，布料更易上縮，尤須順襬。</p></div>
+<div><h3>起身動作</h3><p>雙手輕按大腿兩側布料，雙腿保持併攏，以腿部力量緩緩站起，同時順手將下襬撫平，動作連貫優雅。</p></div>
+<div><h3>切忌翹二郎腿</h3><p>翹腿令雙腿交叉向側展開，布料向兩側滑開：走光風險極高，橫向張力亦集中於衩頭，無彈性布料（真絲、織錦緞）極易爆衩。本模擬器的「翹二郎腿」姿勢正是此風險示範。</p></div>
+</div>
+<div class="callout">防護建議：內搭貼身平角安全褲或連身底裙（校服長衫通常配白色底裙）；開衩較高時，可將披肩、手拿包或外套自然垂放大腿上遮擋。穿前先做動態測試：穿鞋試坐低椅、抬腿，若大腿根部明顯拉扯、要硬拉裙襬才坐得下，代表版型或衩位不合。</div>
+</section>
+
+<section class="edu card" id="risk">
+<h2>爆衩與走光風險 Exploding Slits &amp; Exposure Risk</h2>
+<p>「爆衩」指開衩處縫線崩裂、撕裂，或衩口被撐開到失控走光。關鍵不在衩的長短本身，而在<strong>衩頂端（收衩點）是否卡在髖關節屈曲的張力熱點</strong>，以及臀腿圍餘量。以下為定性分析；模擬器內的風險指標是啟發式估算，用作比較不同設計的相對風險，並非統計概率。</p>
+<div class="cols">
+<div><h3>開衩高度</h3><ul>
+<li><strong>低衩</strong>（膝下至膝上約一指）：走光風險最低，但活動受限；衣身偏窄時撐力集中收衩點，易出現橫向拉扯皺摺或崩線。</li>
+<li><strong>中衩</strong>（大腿中段）：行走與坐姿過渡較順；大動作屈髖時布料仍向兩側掀開，無加固易脫線延伸。</li>
+<li><strong>高衩</strong>（近胯／髖部）：較不易被硬撐撕出新破口，但坐下極易大幅張開走光。</li></ul></div>
+<div><h3>衣長與布料</h3><ul>
+<li><strong>長款及踝</strong>：垂墜重、布料行程長，膝前頂或踩襬會向後扯衩角；<strong>中長小腿至過膝</strong>干擾較少；<strong>短款</strong>阻力小，但高衩坐下幾乎等同直接敞開。</li>
+<li><strong>無彈性布料</strong>（真絲、織錦緞、棉麻、校服棉混紡）：張力直達衩頭三角區，易扯斷縫線甚至布料劈絲；真絲與古董蕾絲纖維較弱。</li>
+<li><strong>彈力緞／針織</strong>（含氨綸）：可隨動作拉伸緩衝，風險明顯較低。</li></ul></div>
+<div><h3>剪裁與工藝</h3><ul>
+<li>臀圍、大腿圍<strong>鬆量不足</strong>（甚至零鬆量）是崩線最常見主因，坐下出現橫向皺摺即警號。</li>
+<li><strong>拔衩＋衩頭加固</strong>（牽條襯、三角套結、暗線收邊、內襯緩衝）分散拉扯力，大幅減低爆衩；但尺碼過小或大動作坐下仍可爆開。</li>
+<li>校服長衫無彈性纖維、剪裁合身，長期穿著後衩頭線頭易鬆脫，宜定期檢查、內側貼布補強。</li></ul></div>
+</div>
+<div class="callout red"><strong>降低風險的實用做法</strong>：坐下前順襬撥攏、併攏或斜放雙腿、緩慢落座；選有暗線加固與內襯的款式；日常搭無痕安全褲或底裙；若大腿處繃緊，可請裁縫把開衩向上拆開約 3–5 cm 並重新鎖邊加固。清洗熨燙時勿在衩口來回平壓，以免破壞拔衩弧度。</div>
+</section>
+</main>
+<footer>
+<p>長衫旗袍設計模擬器 · EdU Space<br>
+布料物理模擬由 <a href="https://github.com/scottstts/NeDO-Web-Sim" target="_blank" rel="noopener">NeDO-Web-Sim</a>（Apache-2.0）提供；3D 由 Three.js 渲染。花紋 AI 生成經使用者自備的 Gemini API key 直接呼叫 Google API。<br>
+本頁為設計與教學工具，尺寸與風險指標僅供參考，訂製前請與裁縫師傅確認。</p>
+</footer>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const S={type:'cheongsam',fit:'regular',length:118,hem:'straight',ease:4,
+height:163,bust:86,waist:68,hip:92,shoulder:38,neck:34,
+slit:38,slitSides:'both',slitShape:'curved',slitReinforce:true,slitPiping:true,
+fabric:'silk',baseColor:'#7a1f2b',sheen:55,stiffness:35,elasticity:10,lining:true,liningColor:'#f5ead6',
+collar:'standard',collarH:4.5,collarStiff:70,collarPiping:true,
+sleeve:'cross',sleeveLen:22,sleeveW:100,cuffPiping:true,
+placket:'slant',pipingRows:1,pipingW:6,pipingColor:'#c9a45c',laceTrim:false,embroidery:false,embroideryPos:'chest',
+closure:'frog',frogStyle:'bar',frogCount:5,frogSize:100,frogColor:'#c9a45c',frogMaterial:'cord',frogPos:'placket',
+belt:false,beltColor:'#2b231c',pockets:false,safetyShorts:false,
+patScale:4,patRot:0,patOX:0,patOY:0,patOpacity:85,patBlend:'source-over',patMode:'tile',
+pose:'stand',patternName:'牡丹 Peony'};
+const FABRICS={
+silk:{zh:'真絲',sheen:70,stiff:25,elas:5,rough:.35,preset:'silk',density:.12,triKe:8,triKa:16,edgeKe:1e-4,friction:.35,damping:.2,note:'真絲光澤柔和、垂墜佳，但無彈性、抗撕裂較低，衩頭必須加固並加內襯。'},
+brocade:{zh:'織錦緞',sheen:60,stiff:55,elas:3,rough:.45,preset:'silk',density:.22,triKe:14,triKa:28,edgeKe:6e-4,friction:.45,damping:.3,note:'織錦緞挺括華貴，婚嫁常用；無彈性，坐姿須特別順襬。'},
+cotton:{zh:'棉',sheen:15,stiff:45,elas:8,rough:.8,preset:'cotton',density:.20,triKe:10,triKa:20,edgeKe:3e-4,friction:.6,damping:.2,note:'棉透氣易打理，歸拔效果好；無彈性，鬆量要足。'},
+linen:{zh:'麻',sheen:10,stiff:60,elas:5,rough:.9,preset:'cotton',density:.18,triKe:12,triKa:24,edgeKe:5e-4,friction:.65,damping:.25,note:'麻涼爽挺括、易皺，夏日長衫首選；衩邊宜緄邊定型。'},
+wool:{zh:'羊毛呢',sheen:20,stiff:70,elas:15,rough:.85,preset:'denim',density:.38,triKe:22,triKa:44,edgeKe:1.4e-3,friction:.7,damping:.4,note:'羊毛呢保暖挺括，歸拔塑形佳，適合秋冬長款。'},
+velvet:{zh:'絲絨',sheen:85,stiff:40,elas:12,rough:.6,preset:'cotton',density:.30,triKe:12,triKa:24,edgeKe:8e-4,friction:.55,damping:.35,note:'絲絨光澤深邃，裁剪須順毛向；熨燙要墊布防倒毛。'},
+lace:{zh:'蕾絲',sheen:30,stiff:30,elas:20,rough:.7,preset:'silk',density:.08,triKe:6,triKa:12,edgeKe:8e-5,friction:.4,damping:.2,note:'蕾絲通透，必須配內襯；纖維較弱，衩頭加固不可少。'},
+chiffon:{zh:'雪紡',sheen:40,stiff:12,elas:10,rough:.55,preset:'silk',density:.06,triKe:5,triKa:10,edgeKe:5e-5,friction:.3,damping:.15,note:'雪紡輕盈飄逸，下襬易飛揚，宜加內襯與底裙。'},
+stretch:{zh:'彈力緞',sheen:65,stiff:30,elas:65,rough:.4,preset:'silk',density:.18,triKe:4,triKa:8,edgeKe:1.5e-4,friction:.4,damping:.25,note:'彈力緞含氨綸，活動容錯高，爆衩風險明顯較低。'},
+school:{zh:'校服棉混紡',sheen:12,stiff:50,elas:6,rough:.85,preset:'cotton',density:.22,triKe:11,triKa:22,edgeKe:4e-4,friction:.62,damping:.22,note:'校服棉混紡耐洗耐穿、無彈性纖維；配白色底裙與安全褲防走光。'}};
+const LABELS={type:{cheongsam:'旗袍',changshan:'長衫'},fit:{loose:'寬鬆',regular:'合身',tight:'貼身'},
+hem:{straight:'平直',arc:'圓弧',wave:'波浪'},slitSides:{both:'雙側',left:'單側（左）',right:'單側（右）',none:'無開衩'},
+slitShape:{curved:'弧形撇衩',straight:'直線'},
+collar:{standard:'標準立領',round:'圓領',square:'方領',yuanbao:'元寶領',low:'低領',high:'高領',v:'V領',drop:'水滴領',none:'無領'},
+sleeve:{cross:'十字袖',long:'長袖',short:'短袖',threequarter:'四分袖',sleeveless:'無袖',cap:'蓋袖',flare:'喇叭袖',puff:'泡泡袖'},
+placket:{slant:'斜襟',square:'方襟',round:'圓襟',straight:'直襟',double:'雙襟',pipa:'琵琶襟',ruyi:'如意襟',none:'無襟（背拉鏈）'},
+closure:{frog:'傳統花鈕（盤扣）',hiddenFrog:'隱藏花鈕',metal:'金屬暗扣＋腰側隱形拉鏈',backZip:'正面無扣（背部拉鏈）',backButtons:'正面無扣（背部鈕扣）'},
+frogStyle:{bar:'一字扣',leaf:'枝葉型',endless:'盤長結',huiwen:'回紋／方形',ruyi:'如意結',gourd:'葫蘆',butterfly:'蝴蝶',plum:'梅花',shou:'壽字',doublejoy:'雙喜'},
+frogMaterial:{cord:'布繩盤結',satin:'緞面繩',metal:'金屬',jade:'玉石珠',pearl:'珍珠'},
+frogPos:{placket:'領口＋襟',collar:'只領口',waist:'腰側',slit:'衩口',all:'領口＋襟＋衩口'},
+embroideryPos:{chest:'胸前',hem:'下襬',collar:'領口',all:'全身散點'}};
+
+/* ---------- pattern canvas ---------- */
+const drawC=$('#draw'), dctx=drawC.getContext('2d');
+const tileC=document.createElement('canvas'); tileC.width=tileC.height=512;
+const texC=document.createElement('canvas'); texC.width=texC.height=512;
+let undoStack=[];
+function pushUndo(){undoStack.push(drawC.toDataURL()); if(undoStack.length>30)undoStack.shift();}
+function flower(x,y,r,petal,center){dctx.save();dctx.translate(x,y);
+ for(let i=0;i<6;i++){dctx.rotate(Math.PI/3);dctx.beginPath();dctx.ellipse(0,-r*.62,r*.42,r*.68,0,0,7);dctx.fillStyle=petal;dctx.globalAlpha=.85;dctx.fill();}
+ dctx.globalAlpha=1;dctx.beginPath();dctx.arc(0,0,r*.3,0,7);dctx.fillStyle=center;dctx.fill();dctx.restore();}
+function cloudMotif(x,y,r,col){dctx.save();dctx.translate(x,y);dctx.strokeStyle=col;dctx.lineWidth=5;dctx.lineCap='round';
+ for(const[dx,dy,rr]of[[0,0,r],[r*.9,r*.25,r*.65],[-r*.9,r*.25,r*.65]]){dctx.beginPath();dctx.arc(dx,dy,rr,Math.PI*.15,Math.PI*1.55);dctx.stroke();
+ dctx.beginPath();dctx.arc(dx,dy,rr*.55,Math.PI*1.5,Math.PI*.4,true);dctx.stroke();}dctx.restore();}
+function presetPattern(name){pushUndo();const c=dctx;c.clearRect(0,0,512,512);S.patternName=name;
+ if(name==='peony'){S.patternName='牡丹 Peony';for(let y=0;y<3;y++)for(let x=0;x<3;x++){const ox=(y%2)*85;
+   flower(85+x*170+ox-40,85+y*170,52,'#e8a7b8','#c9a45c');cloudMotif(170+x*170+ox-40,170+y*170,26,'rgba(201,164,92,.8)');}}
+ else if(name==='cloud'){S.patternName='雲紋 Clouds';for(let y=0;y<4;y++)for(let x=0;x<4;x++)cloudMotif(64+x*128+(y%2)*40,64+y*128,34,'rgba(232,207,159,.9)');}
+ else if(name==='huiwen'){S.patternName='回紋幾何 Huiwen';c.strokeStyle='rgba(201,164,92,.95)';c.lineWidth=7;
+   for(let y=0;y<4;y++)for(let x=0;x<4;x++){const cx=64+x*128,cy=64+y*128;c.strokeRect(cx-42,cy-42,84,84);c.strokeRect(cx-24,cy-24,48,48);
+   c.beginPath();c.moveTo(cx-42,cy);c.lineTo(cx-24,cy);c.moveTo(cx,cy-24);c.lineTo(cx,cy+24);c.stroke();}}
+ else if(name==='bamboo'){S.patternName='竹葉 Bamboo';c.fillStyle='rgba(127,179,163,.9)';
+   for(let i=0;i<26;i++){const x=(i*97)%512,y=(i*173)%512;c.save();c.translate(x,y);c.rotate(i*1.3);
+   c.beginPath();c.ellipse(0,0,10,44,0,0,7);c.fill();c.restore();}
+   c.strokeStyle='rgba(90,140,110,.8)';c.lineWidth=6;for(const x of[90,300,470]){c.beginPath();c.moveTo(x,512);c.lineTo(x+30,0);c.stroke();}}
+ else if(name==='damask'){S.patternName='素色暗紋 Damask';for(let y=0;y<4;y++)for(let x=0;x<4;x++)
+   flower(64+x*128+(y%2)*64,64+y*128,40,'rgba(255,255,255,.20)','rgba(255,255,255,.25)');}
+ else S.patternName='素色 Plain';
+ refreshTexture();}
+let garmentTex=null;
+function refreshTexture(){const t=tileC.getContext('2d');t.clearRect(0,0,512,512);
+ t.fillStyle=S.baseColor;t.fillRect(0,0,512,512);
+ t.save();t.globalAlpha=S.patOpacity/100;t.globalCompositeOperation=S.patBlend;
+ if(S.patMode==='single'){t.drawImage(drawC,64,32,384,448);}else t.drawImage(drawC,0,0);
+ t.restore();
+ const x=texC.getContext('2d');x.clearRect(0,0,512,512);x.drawImage(tileC,0,0);
+ if(garmentTex){garmentTex.needsUpdate=true;
+  const rep=S.patMode==='single'?1:S.patScale;
+  garmentTex.repeat.set(rep,rep*1.4);garmentTex.rotation=S.patRot*Math.PI/180;
+  garmentTex.offset.set(S.patOX/100,S.patOY/100);garmentTex.center.set(.5,.5);}
+ updateSpec();}
+/* drawing tools */
+let tool='brush',drawing=false,startPt=null,snapshot=null;
+$$('[data-tool]').forEach(b=>b.onclick=()=>{tool=b.dataset.tool;$$('[data-tool]').forEach(x=>x.classList.toggle('on',x===b));});
+$('#brushSize').oninput=e=>$('#brushSizeVal').textContent=e.target.value;
+function ptOf(e){const r=drawC.getBoundingClientRect();return[(e.clientX-r.left)*512/r.width,(e.clientY-r.top)*512/r.height];}
+function strokeTo(x,y){const c=dctx;c.lineCap='round';c.lineJoin='round';c.lineWidth=+$('#brushSize').value;
+ c.strokeStyle=$('#brushColor').value;c.globalCompositeOperation=tool==='eraser'?'destination-out':'source-over';
+ const draw=(a,b)=>{c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke();};
+ draw(startPt,[x,y]); if($('#mirror').checked)draw([512-startPt[0],startPt[1]],[512-x,y]);
+ c.globalCompositeOperation='source-over';startPt=[x,y];}
+drawC.addEventListener('pointerdown',e=>{pushUndo();drawing=true;drawC.setPointerCapture(e.pointerId);
+ startPt=ptOf(e);snapshot=drawC.toDataURL();
+ if(tool==='brush'||tool==='eraser')strokeTo(startPt[0]+.1,startPt[1]+.1);});
+drawC.addEventListener('pointermove',e=>{if(!drawing)return;const[x,y]=ptOf(e);
+ if(tool==='brush'||tool==='eraser'){strokeTo(x,y);refreshTexture();return;}
+ const img=new Image();img.onload=()=>{dctx.clearRect(0,0,512,512);dctx.drawImage(img,0,0);
+  dctx.strokeStyle=$('#brushColor').value;dctx.lineWidth=+$('#brushSize').value;
+  const shape=(sx)=>{dctx.beginPath();
+   if(tool==='line'){dctx.moveTo(sx,startPt[1]);dctx.lineTo(sx===startPt[0]?x:512-x,y);}
+   else if(tool==='rect')dctx.rect(Math.min(sx,sx===startPt[0]?x:512-x),Math.min(startPt[1],y),Math.abs(x-startPt[0]),Math.abs(y-startPt[1]));
+   else dctx.arc(sx,startPt[1],Math.hypot(x-startPt[0],y-startPt[1]),0,7);
+   dctx.stroke();};
+  shape(startPt[0]);if($('#mirror').checked)shape(512-startPt[0]);refreshTexture();};
+ img.src=snapshot;});
+drawC.addEventListener('pointerup',()=>{drawing=false;refreshTexture();});
+$('#toolFill').onclick=()=>{pushUndo();dctx.fillStyle=$('#brushColor').value;dctx.fillRect(0,0,512,512);refreshTexture();};
+$('#toolClear').onclick=()=>{pushUndo();dctx.clearRect(0,0,512,512);S.patternName='自繪 Custom';refreshTexture();};
+$('#toolUndo').onclick=()=>{const prev=undoStack.pop();if(!prev)return;const img=new Image();
+ img.onload=()=>{dctx.clearRect(0,0,512,512);dctx.drawImage(img,0,0);refreshTexture();};img.src=prev;};
+function loadPatternImage(file){if(!file)return;const img=new Image();
+ img.onload=()=>{pushUndo();dctx.clearRect(0,0,512,512);
+  const sc=Math.max(512/img.width,512/img.height),w=img.width*sc,h=img.height*sc;
+  dctx.drawImage(img,(512-w)/2,(512-h)/2,w,h);S.patternName='上傳圖片 Uploaded image';
+  URL.revokeObjectURL(img.src);refreshTexture();};
+ img.src=URL.createObjectURL(file);}
+$('#uploadImg').onchange=e=>loadPatternImage(e.target.files[0]);
+const dz=$('#dropZone');
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('over');});
+dz.addEventListener('dragleave',()=>dz.classList.remove('over'));
+dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('over');loadPatternImage(e.dataTransfer.files[0]);});
+$$('#patternPresets button').forEach(b=>b.onclick=()=>presetPattern(b.dataset.pattern));
+/* Gemini */
+if(localStorage.getItem('cheongsamGeminiKey')){$('#geminiKey').value=localStorage.getItem('cheongsamGeminiKey');$('#rememberKey').checked=true;}
+$$('#geminiStyles button').forEach(b=>b.onclick=()=>{$('#geminiPrompt').value=b.dataset.gstyle+$('#geminiPrompt').value.replace(/^[^:]*: /,'');});
+$('#btnGemini').onclick=async()=>{const key=$('#geminiKey').value.trim(),model=$('#geminiModel').value.trim()||'gemini-2.5-flash-image';
+ const st=$('#geminiStatus');
+ if(!key){st.className='note err';st.textContent='請先填上 Gemini API key（稍後填上亦可）；本頁不會預置 key。';return;}
+ if($('#rememberKey').checked)localStorage.setItem('cheongsamGeminiKey',key);else localStorage.removeItem('cheongsamGeminiKey');
+ const parts=[{text:$('#geminiPrompt').value}];
+ if($('#geminiEdit').checked)parts.push({inline_data:{mime_type:'image/png',data:tileC.toDataURL('image/png').split(',')[1]}});
+ st.className='note';st.textContent='Gemini 生成中… Generating…';$('#btnGemini').disabled=true;
+ try{const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+  {method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
+   body:JSON.stringify({contents:[{parts}],generationConfig:{responseModalities:['TEXT','IMAGE']}})});
+  const data=await res.json().catch(()=>({}));
+  if(!res.ok)throw new Error(data?.error?.message||('HTTP '+res.status));
+  const ps=data?.candidates?.[0]?.content?.parts||[];
+  const imgPart=ps.find(p=>p.inlineData?.data||p.inline_data?.data);
+  if(!imgPart)throw new Error('回應中沒有圖片：'+(ps.find(p=>p.text)?.text||'請調整提示詞再試。'));
+  const inline=imgPart.inlineData||imgPart.inline_data;
+  const img=new Image();
+  img.onload=()=>{pushUndo();dctx.clearRect(0,0,512,512);
+   const sc=Math.max(512/img.width,512/img.height),w=img.width*sc,h=img.height*sc;
+   dctx.drawImage(img,(512-w)/2,(512-h)/2,w,h);S.patternName='Gemini AI 生成';
+   refreshTexture();st.className='note ok';st.textContent='已生成並套用到衣身花紋，可再用繪圖工具修改。';};
+  img.src=`data:${inline.mimeType||inline.mime_type||'image/png'};base64,${inline.data}`;
+ }catch(err){st.className='note err';st.textContent='生成失敗：'+err.message+'（請檢查 key、模型名稱與配額）';}
+ finally{$('#btnGemini').disabled=false;}};
+
+/* ---------- Three.js scene ---------- */
+const canvas=$('#gl');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;
+const scene=new THREE.Scene();scene.fog=new THREE.Fog(0x191410,6,14);
+const camera=new THREE.PerspectiveCamera(38,1,.1,50);camera.position.set(1.6,1.35,3.4);
+const controls=new OrbitControls(camera,canvas);controls.target.set(0,.85,0);
+controls.enableDamping=true;controls.minDistance=1.2;controls.maxDistance=7;controls.maxPolarAngle=1.65;
+scene.add(new THREE.HemisphereLight(0xfff2df,0x33261c,1.15));
+const key=new THREE.DirectionalLight(0xffe6c4,2.2);key.position.set(2.5,3.5,2.5);key.castShadow=true;scene.add(key);
+const rim=new THREE.DirectionalLight(0x9fd8ff,.8);rim.position.set(-3,2,-2.5);scene.add(rim);
+const ground=new THREE.Mesh(new THREE.CircleGeometry(2.2,64),new THREE.MeshStandardMaterial({color:0x2b2119,roughness:.95}));
+ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const figure=new THREE.Group();scene.add(figure);
+garmentTex=new THREE.CanvasTexture(texC);garmentTex.wrapS=garmentTex.wrapT=THREE.RepeatWrapping;
+garmentTex.colorSpace=THREE.SRGBColorSpace;garmentTex.anisotropy=8;
+const garmentMat=new THREE.MeshPhysicalMaterial({map:garmentTex,side:THREE.DoubleSide,roughness:.4,sheen:.6,sheenColor:new THREE.Color(0xffe9c9)});
+let garmentMesh=new THREE.Mesh(new THREE.BufferGeometry(),garmentMat);
+garmentMesh.castShadow=true;garmentMesh.frustumCulled=false;figure.add(garmentMesh);
+const liningMat=new THREE.MeshStandardMaterial({color:0xf5ead6,side:THREE.BackSide,roughness:.8});
+let liningMesh=new THREE.Mesh(new THREE.BufferGeometry(),liningMat);
+liningMesh.scale.set(.982,1,.982);liningMesh.frustumCulled=false;figure.add(liningMesh);
+const skinMat=new THREE.MeshStandardMaterial({color:0xd9b08c,roughness:.65});
+const hairMat=new THREE.MeshStandardMaterial({color:0x241a14,roughness:.8});
+let mannequin=new THREE.Group(),accessories=new THREE.Group(),chair=new THREE.Group();
+figure.add(mannequin,accessories);scene.add(chair);
+let limbRefs={},pinnedIndices=[],bodyGeomData=null,showMannequin=true,wire=false;
+
+const H=()=>S.height/100;
+const Y=()=>{const h=H();return{neck:.845*h,shoulder:.815*h,bust:.72*h,waist:.605*h,hip:.515*h,knee:.285*h,ankle:.07*h,head:.925*h};};
+const hemY=()=>Y().shoulder-S.length/100;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
+function circAt(y){const yy=Y(),fitAdj=S.fit==='loose'?5:S.fit==='tight'?-2.5:0,add=S.ease+fitAdj;
+ const hemCirc=S.type==='changshan'?S.hip*1.05+add:S.hip*(S.length<90?.84:.72)+add*.5;
+ const keys=[[yy.shoulder+.02,S.bust*.84+add*.6],[yy.bust,S.bust+add],[yy.waist,S.waist+add*.75],
+  [yy.hip,S.hip+add],[yy.knee,hemCirc+(S.hip-hemCirc)*.32],[Math.max(hemY(),.02),hemCirc],[0,hemCirc]]
+  .sort((a,b)=>b[0]-a[0]);
+ for(let i=0;i<keys.length-1;i++){const[y1,c1]=keys[i],[y2,c2]=keys[i+1];
+  if(y<=y1&&y>=y2){const t=(y1-y)/Math.max(1e-6,y1-y2);return c1+(c2-c1)*(t*t*(3-2*t));}}
+ return keys[keys.length-1][1];}
+function radiiAt(y){const r=circAt(y)/(2*Math.PI)/100;return[ r*1.17, r*.87 ];}
+const isSitting=()=>['sit','sitSlant','cross'].includes(S.pose);
+function posePoint(p){let[x,y,z]=p;const yy=Y();
+ if(isSitting()){
+  const a=-1.32*smooth(yy.hip+.02,yy.hip-.20,y);
+  if(a){const dy=y-yy.hip,dz=z;y=yy.hip+dy*Math.cos(a)-dz*Math.sin(a);z=dy*Math.sin(a)+dz*Math.cos(a);}
+  const kneeY2=yy.hip-(yy.hip-yy.knee)*Math.cos(1.32),kneeZ=(yy.hip-yy.knee)*Math.sin(1.32);
+  const a2=1.22*smooth(yy.knee+.04,yy.knee-.16,p[1]);
+  if(a2){const dy=y-kneeY2,dz=z-kneeZ;y=kneeY2+dy*Math.cos(a2)-dz*Math.sin(a2);z=kneeZ+dy*Math.sin(a2)+dz*Math.cos(a2);}
+  if(S.pose==='sitSlant'&&p[1]<yy.hip){const t=smooth(yy.hip,yy.knee,p[1]),ang=.55*t;
+   const nx=x*Math.cos(ang)+z*Math.sin(ang)+.10*t,nz=-x*Math.sin(ang)+z*Math.cos(ang);x=nx;z=nz;}
+  if(S.pose==='cross'&&p[1]<yy.hip){const t=smooth(yy.hip,yy.knee,p[1]);z+=.05*t*Math.max(0,Math.cos(Math.atan2(x,z||.001)));x+=.03*t;}
+ }
+ return[x,y,z];}
+function surf(theta,y,off=0){const[rx,rz]=radiiAt(y);
+ let x=(rx+off)*Math.sin(theta),z=(rz+off)*Math.cos(theta);
+ const yy=Y();if(y>yy.bust){const t=smooth(yy.bust,yy.shoulder,y);x=clamp(x,-(S.shoulder/200+.02),(S.shoulder/200+.02));z*=1-.18*t;}
+ return posePoint([x,y,z]);}
+function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY(),rows=56,cols=72;
+ const pos=[],uv=[],idx=[];pinnedIndices=[];
+ for(let r=0;r<=rows;r++){const f=r/rows;let y=top+(bot-top)*f;
+  for(let c=0;c<=cols;c++){const th=c/cols*Math.PI*2;let yy2=y;
+   if(f>.82){const hf=(f-.82)/.18;
+    if(S.hem==='arc')yy2+=.035*hf*Math.abs(Math.cos(th));
+    if(S.hem==='wave')yy2+=.022*hf*Math.sin(th*6);}
+   const p=surf(th,yy2);pos.push(...p);uv.push(c/cols,1-f);
+   if(r<2&&c<cols)pinnedIndices.push(r*(cols+1)+c);}}
+ const slitTop=bot+S.slit/100;
+ const sideEnabled=th=>{const dR=Math.abs(Math.atan2(Math.sin(th-Math.PI/2),Math.cos(th-Math.PI/2)));
+  const dL=Math.abs(Math.atan2(Math.sin(th+Math.PI/2),Math.cos(th+Math.PI/2)));
+  return{dist:Math.min(S.slitSides==='both'||S.slitSides==='right'?dR:9,S.slitSides==='both'||S.slitSides==='left'?dL:9)};};
+ for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+  const th=(c+.5)/cols*Math.PI*2,y=top+(bot-top)*((r+.5)/rows);
+  if(S.slit>0&&S.slitSides!=='none'&&y<slitTop){
+   const depth=clamp((slitTop-y)/Math.max(.01,S.slit/100),0,1);
+   const half=S.slitShape==='curved'?.10+.30*depth:.15;
+   if(sideEnabled(th).dist<half)continue;}
+  const a=r*(cols+1)+c,b=a+1,d=a+cols+1,e=d+1;idx.push(a,d,b,b,d,e);}
+ const g=new THREE.BufferGeometry();
+ g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+ g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+ g.setIndex(idx);g.computeVertexNormals();
+ bodyGeomData={positions:new Float32Array(pos),triangles:new Uint32Array(idx)};
+ return g;}
+function limbMesh(r,mat){const m=new THREE.Mesh(new THREE.CapsuleGeometry(r,1,6,14),mat||skinMat);
+ m.castShadow=true;return m;}
+function setLimb(m,a,b){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b);
+ const mid=A.clone().add(B).multiplyScalar(.5),dir=B.clone().sub(A),len=dir.length();
+ m.position.copy(mid);m.scale.set(1,Math.max(.05,len),1);
+ m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());}
+function jointPositions(t=0){const yy=Y(),lower=isSitting()?(0.46-yy.hip):0,ly=g=>g-lower;
+ const hipL=[-.09,yy.hip,0],hipR=[.09,yy.hip,0];let kneeL,kneeR,ankL,ankR;
+ if(isSitting()){kneeL=[-.085,yy.hip-.02,.42];kneeR=[.085,yy.hip-.02,.42];
+  ankL=[-.08,ly(.07),.40];ankR=[.08,ly(.07),.40];
+  if(S.pose==='sitSlant'){kneeL=[.06,yy.hip-.02,.42];kneeR=[.20,yy.hip-.03,.40];ankL=[.20,ly(.07),.38];ankR=[.30,ly(.07),.34];}
+  if(S.pose==='cross'){kneeL=[.10,yy.hip+.02,.44];ankL=[.30,ly(.30),.34];kneeR=[.02,yy.hip-.05,.40];ankR=[-.04,ly(.07),.42];}}
+ else{const sw=S.pose==='walk'?Math.sin(t*3.2)*.20:0;
+  kneeL=[-.085,yy.knee,sw*.6];kneeR=[.085,yy.knee,-sw*.6];
+  ankL=[-.08,yy.ankle,sw];ankR=[.08,yy.ankle,-sw];}
+ const swA=S.pose==='walk'?Math.sin(t*3.2)*.12:0;
+ return{hipL,hipR,kneeL,kneeR,ankL,ankR,
+  shL:[-S.shoulder/200,yy.shoulder,0],shR:[S.shoulder/200,yy.shoulder,0],
+  elL:[-S.shoulder/200-.07,yy.waist+.06,-swA],elR:[S.shoulder/200+.07,yy.waist+.06,swA],
+  wrL:[-S.shoulder/200-.09,yy.hip-.02,swA],wrR:[S.shoulder/200+.09,yy.hip-.02,-swA]};}
+function buildMannequin(){mannequin.clear();limbRefs={};const yy=Y(),j=jointPositions();
+ const add=m=>{mannequin.add(m);return m;};
+ const head=add(new THREE.Mesh(new THREE.SphereGeometry(.105,32,24),skinMat));
+ head.position.set(0,yy.head,0);head.scale.set(.88,1.12,.94);head.castShadow=true;
+ const hair=add(new THREE.Mesh(new THREE.SphereGeometry(.112,32,24,0,Math.PI*2,0,Math.PI*.62),hairMat));
+ hair.position.set(0,yy.head+.012,-.012);hair.scale.set(.9,1.1,.96);hair.rotation.x=-.25;
+ const bun=add(new THREE.Mesh(new THREE.SphereGeometry(.045,20,16),hairMat));bun.position.set(0,yy.head+.09,-.085);
+ const neck=add(limbMesh(S.neck/100/(2*Math.PI)*.9));setLimb(neck,[0,yy.shoulder-.03,0],[0,yy.head-.08,0]);
+ const torso=add(new THREE.Mesh(new THREE.SphereGeometry(1,36,28),skinMat));
+ const[trx,trz]=radiiAt(yy.bust);torso.scale.set(trx*.94,(yy.shoulder-yy.hip)*.62,trz*.94);
+ torso.position.set(0,(yy.shoulder+yy.hip)/2,0);
+ const hips=add(new THREE.Mesh(new THREE.SphereGeometry(1,32,24),skinMat));
+ const[hrx,hrz]=radiiAt(yy.hip);hips.scale.set(hrx*.95,.13,hrz*.95);hips.position.set(0,yy.hip,0);
+ for(const[side,sh,el,wr]of[['L',j.shL,j.elL,j.wrL],['R',j.shR,j.elR,j.wrR]]){
+  limbRefs['upperArm'+side]=add(limbMesh(.042));setLimb(limbRefs['upperArm'+side],sh,el);
+  limbRefs['foreArm'+side]=add(limbMesh(.034));setLimb(limbRefs['foreArm'+side],el,wr);
+  const hand=add(new THREE.Mesh(new THREE.SphereGeometry(.04,18,14),skinMat));
+  hand.position.set(...wr);hand.scale.set(.7,1.25,.45);}
+ for(const[side,hip,knee,ank]of[['L',j.hipL,j.kneeL,j.ankL],['R',j.hipR,j.kneeR,j.ankR]]){
+  limbRefs['thigh'+side]=add(limbMesh(.072));setLimb(limbRefs['thigh'+side],hip,knee);
+  limbRefs['shin'+side]=add(limbMesh(.05));setLimb(limbRefs['shin'+side],knee,ank);
+  const foot=add(new THREE.Mesh(new THREE.BoxGeometry(.07,.035,.20),skinMat));
+  foot.position.set(ank[0],ank[1]-.035,ank[2]+.05);}
+ if(S.safetyShorts){const sm=new THREE.MeshStandardMaterial({color:S.liningColor,roughness:.85});
+  for(const[hip,knee]of[[j.hipL,j.kneeL],[j.hipR,j.kneeR]]){
+   const mid=hip.map((v,i)=>v+(knee[i]-v)*.45);const m=add(limbMesh(.082,sm));setLimb(m,hip,mid);}}
+ mannequin.visible=showMannequin;
+ chair.clear();
+ if(isSitting()){const wood=new THREE.MeshStandardMaterial({color:0x5a4030,roughness:.8});
+  const seat=new THREE.Mesh(new THREE.BoxGeometry(.48,.04,.46),wood);seat.position.set(0,.44,-.02);seat.castShadow=true;chair.add(seat);
+  for(const[x,z]of[[-.21,-.2],[.21,-.2],[-.21,.17],[.21,.17]]){
+   const leg=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,.44,10),wood);leg.position.set(x,.22,z);chair.add(leg);}
+  const back=new THREE.Mesh(new THREE.BoxGeometry(.46,.55,.035),wood);back.position.set(0,.76,-.245);chair.add(back);}}
+
+function tube(points,radius,mat,closed=false){if(points.length<2)return null;
+ const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)),closed);
+ const m=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(16,points.length*8),radius,8,closed),mat);
+ m.castShadow=true;return m;}
+function placketPath(){const yy=Y(),n=yy.neck-.01,b=yy.bust,w=yy.waist,h=yy.hip;
+ switch(S.placket){
+ case 'slant':return[[0,n],[.28,n-.03],[.62,b+.05],[.95,b-.02],[1.28,w+.04],[1.45,w-.12]];
+ case 'square':return[[0,n],[.55,n-.01],[.58,b+.02],[.95,b-.06],[1.35,w]];
+ case 'round':return[[0,n],[.35,n-.05],[.62,b+.03],[.8,b-.08],[1.25,w]];
+ case 'straight':return[[.16,n],[.16,b],[.16,w],[.16,h]];
+ case 'double':return[[0,n],[.3,n-.03],[.65,b+.04],[.95,b-.03],[1.3,w]];
+ case 'pipa':return[[0,n],[.42,n-.06],[.78,b+.02],[.72,b-.12],[1.05,w+.02],[1.4,w-.1]];
+ case 'ruyi':return[[0,n],[.3,n-.02],[.55,b+.06],[.42,b-.02],[.7,b-.1],[1.05,w+.03],[1.4,w-.08]];
+ default:return[];}}
+function frogMesh(){const g=new THREE.Group(),s=S.frogSize/100;
+ const mats={cord:new THREE.MeshStandardMaterial({color:S.frogColor,roughness:.75}),
+  satin:new THREE.MeshStandardMaterial({color:S.frogColor,roughness:.3}),
+  metal:new THREE.MeshStandardMaterial({color:S.frogColor,roughness:.25,metalness:.9}),
+  jade:new THREE.MeshPhysicalMaterial({color:S.frogColor,roughness:.2,clearcoat:.7}),
+  pearl:new THREE.MeshPhysicalMaterial({color:S.frogColor,roughness:.25,iridescence:.6})};
+ const mat=mats[S.frogMaterial]||mats.cord;
+ const add=(geo,x=0,y=0,z=0,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1)=>{const m=new THREE.Mesh(geo,mat);
+  m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.scale.set(sx,sy,sz);m.castShadow=true;g.add(m);return m;};
+ const tor=(r,t,arc)=>new THREE.TorusGeometry(r,t,8,28,arc||Math.PI*2);
+ switch(S.frogStyle){
+ case 'leaf':add(new THREE.SphereGeometry(.02,16,12),-.025,0,0,0,0,.7,1.7,.55,.4);
+  add(new THREE.SphereGeometry(.02,16,12),.025,.008,0,0,0,-.7,1.7,.55,.4);add(tor(.012,.004),0,0,.006);break;
+ case 'endless':add(new THREE.TorusKnotGeometry(.02,.0055,64,8,2,3));break;
+ case 'huiwen':add(tor(.026,.005),0,0,0,0,0,Math.PI/4);add(new THREE.BoxGeometry(.02,.02,.008));break;
+ case 'ruyi':add(tor(.024,.0055,Math.PI*1.5),0,.006,0,0,0,2.4);add(new THREE.SphereGeometry(.011,16,12),0,-.02,.004);break;
+ case 'gourd':add(new THREE.SphereGeometry(.015,18,14),0,.016,0);add(new THREE.SphereGeometry(.022,18,14),0,-.016,0);break;
+ case 'butterfly':for(const[dx,dy,rz]of[[-.024,.014,.6],[.024,.014,-.6],[-.02,-.016,-.5],[.02,-.016,.5]])
+  add(new THREE.SphereGeometry(.02,16,12),dx,dy,0,0,0,rz,1.5,.7,.35);
+  add(new THREE.CapsuleGeometry(.005,.035,4,8),0,0,.006);break;
+ case 'plum':for(let i=0;i<5;i++){const a=i/5*Math.PI*2;
+   add(new THREE.SphereGeometry(.014,14,10),Math.cos(a)*.02,Math.sin(a)*.02,0,0,0,0,1,1,.45);}
+  add(new THREE.SphereGeometry(.009,14,10),0,0,.008);break;
+ case 'shou':case 'doublejoy':add(new THREE.BoxGeometry(.045,.045,.01));
+  add(tor(.014,.004),0,0,.008);add(new THREE.BoxGeometry(.03,.006,.012),0,.012,.006);
+  if(S.frogStyle==='doublejoy')add(new THREE.BoxGeometry(.006,.03,.012),0,0,.006);break;
+ default:add(new THREE.CapsuleGeometry(.006,.05,4,10),0,0,0,0,0,Math.PI/2);
+  add(tor(.013,.0045),-.04,0,0);add(new THREE.SphereGeometry(.01,16,12),.04,0,.004);}
+ g.scale.setScalar(s);return g;}
+function placeFrog(theta,y,off=.012){const p=surf(theta,y,off),f=frogMesh();
+ f.position.set(...p);f.lookAt(p[0]+Math.sin(theta),p[1],p[2]+Math.cos(theta));accessories.add(f);}
+function buildAccessories(){accessories.clear();const yy=Y();
+ const pipeMat=new THREE.MeshStandardMaterial({color:S.pipingColor,roughness:.55});
+ const pipeR=.0011*S.pipingW;
+ const clothMat=new THREE.MeshPhysicalMaterial({map:garmentTex,side:THREE.DoubleSide,roughness:garmentMat.roughness,sheen:garmentMat.sheen});
+ /* collar */
+ if(S.collar!=='none'){const cols=64,pos=[],idx=[],neckR=S.neck/100/(2*Math.PI);
+  const hBase=S.collarH/100*(S.collar==='low'?.55:S.collar==='high'?1.55:1)*(0.75+S.collarStiff/200);
+  for(let c=0;c<=cols;c++){const th=c/cols*Math.PI*2;let r=neckR*1.12+.012,h=hBase;
+   const front=Math.cos(th);
+   if(S.collar==='round')h*=0.55+0.45*Math.abs(Math.sin(th));
+   if(S.collar==='square')r*=1+.16*Math.pow(Math.abs(Math.cos(2*th)),3);
+   if(S.collar==='yuanbao')h*=0.75+0.55*Math.max(0,front);
+   if(S.collar==='v')h*=clamp(1-Math.max(0,front)*1.6,.04,1);
+   if(S.collar==='drop')h*=clamp(1-Math.exp(-Math.pow(th<Math.PI?th:th-2*Math.PI,2)/.02)*.75,.2,1);
+   const x=r*1.14*Math.sin(th),z=r*.9*Math.cos(th);
+   pos.push(x,yy.neck-.035,z,x,yy.neck-.035+h,z);}
+  for(let c=0;c<cols;c++){const a=c*2;idx.push(a,a+2,a+1,a+1,a+2,a+3);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  const uv=[];for(let c=0;c<=cols;c++)uv.push(c/cols,0,c/cols,.12);
+  g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
+  const collar=new THREE.Mesh(g,clothMat);collar.castShadow=true;accessories.add(collar);
+  if(S.collarPiping){const pts=[];for(let c=0;c<cols;c++){const i=c*2+1;pts.push([pos[i*3],pos[i*3+1],pos[i*3+2]]);}
+   const t=tube(pts,pipeR*.9,pipeMat,true);if(t)accessories.add(t);}}
+ /* sleeves */
+ const j=jointPositions();
+ if(S.sleeve!=='sleeveless'){for(const side of[-1,1]){
+  const sh=[side*S.shoulder/200,yy.shoulder-.01,0];
+  const dir=new THREE.Vector3(side*.42,-1,0).normalize();
+  const len=clamp(S.sleeveLen/100,.06,.68),w=S.sleeveW/100;
+  let rTop=.075*w,rBot=.062*w;
+  if(S.sleeve==='cross'){rTop=.105*w;rBot=.09*w;}
+  if(S.sleeve==='flare')rBot=.13*w;
+  if(S.sleeve==='cap'){rTop=.09*w;rBot=.085*w;}
+  const geo=new THREE.CylinderGeometry(rBot,rTop,len,28,1,true);
+  const m=new THREE.Mesh(geo,clothMat);m.castShadow=true;
+  const mid=new THREE.Vector3(...sh).add(dir.clone().multiplyScalar(len/2-.02));
+  m.position.copy(mid);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.clone().negate());
+  accessories.add(m);
+  if(S.sleeve==='puff'){const p=new THREE.Mesh(new THREE.SphereGeometry(.105*w,24,18),clothMat);
+   p.position.set(sh[0]+side*.05,yy.shoulder-.05,0);p.scale.set(1,1.15,1);accessories.add(p);}
+  if(S.sleeve==='cross'){const p=new THREE.Mesh(new THREE.SphereGeometry(.11*w,24,18),clothMat);
+   p.position.set(sh[0],yy.shoulder-.03,0);p.scale.set(1.25,.75,1);accessories.add(p);}
+  if(S.cuffPiping){const end=new THREE.Vector3(...sh).add(dir.clone().multiplyScalar(len-.02));
+   const ring=new THREE.Mesh(new THREE.TorusGeometry(rBot,pipeR,8,36),pipeMat);
+   ring.position.copy(end);ring.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),dir);accessories.add(ring);}}}
+ else for(const side of[-1,1]){const ring=new THREE.Mesh(new THREE.TorusGeometry(.085,pipeR,8,36),pipeMat);
+  ring.position.set(side*S.shoulder/200,yy.shoulder-.04,0);ring.rotation.y=Math.PI/2;ring.rotation.x=.35;accessories.add(ring);}
+ /* placket piping */
+ const path=placketPath();
+ const rows=+S.pipingRows;
+ if(path.length&&rows>0){const variants=S.placket==='double'?[path,path.map(([t,y])=>[-t,y])]:[path];
+  for(const v of variants)for(let r=0;r<rows;r++){const off=(r-(rows-1)/2)*.045;
+   const pts=v.map(([t,y])=>surf(t+off*(t>=0?1:-1),y,.006+r*.002));
+   const t=tube(pts,pipeR,pipeMat);if(t)accessories.add(t);
+   if(S.laceTrim){const laceMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.9,transparent:true,opacity:.75});
+    const lt=tube(v.map(([tt,y])=>surf(tt+.07*(tt>=0?1:-1),y,.008)),pipeR*2.2,laceMat);if(lt)accessories.add(lt);}}}
+ /* hem + slit piping */
+ {const pts=[];for(let c=0;c<72;c++)pts.push(surf(c/72*Math.PI*2,hemY()+.004,.004));
+  const t=tube(pts,pipeR,pipeMat,true);if(t&&rows>0)accessories.add(t);}
+ if(S.slitPiping&&S.slit>0&&S.slitSides!=='none'){
+  const sides=S.slitSides==='both'?[Math.PI/2,-Math.PI/2]:[S.slitSides==='right'?Math.PI/2:-Math.PI/2];
+  for(const side of sides)for(const sgn of[-1,1]){const pts=[];
+   for(let i=0;i<=10;i++){const f=i/10,y=hemY()+S.slit/100*(1-f);
+    const half=S.slitShape==='curved'?.10+.30*f:.15;
+    pts.push(surf(side+sgn*half,y,.005));}
+   const t=tube(pts,pipeR,pipeMat);if(t)accessories.add(t);}
+  if(S.slitReinforce)for(const side of sides){const p=surf(side,hemY()+S.slit/100,.01);
+   const tri=new THREE.Mesh(new THREE.ConeGeometry(.018,.035,3),pipeMat);
+   tri.position.set(...p);tri.rotation.x=Math.PI;accessories.add(tri);}}
+ /* closures + frogs */
+ const showFrogs=S.closure==='frog';
+ if(showFrogs){
+  if(S.frogPos==='placket'||S.frogPos==='all'){
+   if(path.length){const curve=new THREE.CatmullRomCurve3(path.map(([t,y])=>new THREE.Vector3(t,y,0)));
+    for(let i=0;i<S.frogCount;i++){const p=curve.getPoint(S.frogCount===1?0:i/(S.frogCount-1)*.96);
+     placeFrog(p.x,p.y);}}
+   else for(let i=0;i<S.frogCount;i++)placeFrog(0,yy.neck-.03-i*.09);}
+  if(S.frogPos==='collar')placeFrog(0,yy.neck-.01,.02);
+  if(S.frogPos==='waist')for(let i=0;i<Math.min(3,S.frogCount);i++)placeFrog(Math.PI/2,yy.waist+.05-i*.09);
+  if(S.frogPos==='slit'||S.frogPos==='all')for(const side of[Math.PI/2,-Math.PI/2])
+   placeFrog(side,hemY()+S.slit/100+.03);}
+ if(S.closure==='hiddenFrog'||S.closure==='metal'){
+  const dotMat=new THREE.MeshStandardMaterial({color:S.closure==='metal'?0xb8b8c0:S.frogColor,metalness:S.closure==='metal'?.9:0,roughness:.35});
+  const pts=path.length?path:[[0,yy.neck],[.4,yy.bust],[1.2,yy.waist]];
+  for(let i=0;i<Math.max(3,S.frogCount);i++){const f=i/(Math.max(3,S.frogCount)-1);
+   const seg=Math.min(pts.length-2,Math.floor(f*(pts.length-1))),lf=f*(pts.length-1)-seg;
+   const th=pts[seg][0]+(pts[seg+1][0]-pts[seg][0])*lf,y=pts[seg][1]+(pts[seg+1][1]-pts[seg][1])*lf;
+   const d=new THREE.Mesh(new THREE.SphereGeometry(.009,14,10),dotMat);
+   d.position.set(...surf(th-.06,y,.004));accessories.add(d);}
+  if(S.closure==='metal'){const pts2=[];for(let i=0;i<=8;i++)pts2.push(surf(Math.PI/2,yy.waist+.08-i*.025,.006));
+   const t=tube(pts2,.0035,dotMat);if(t)accessories.add(t);}}
+ if(S.closure==='backZip'||S.placket==='none'){
+  const zipMat=new THREE.MeshStandardMaterial({color:0x444444,roughness:.4,metalness:.6});
+  const pts=[];for(let i=0;i<=10;i++)pts.push(surf(Math.PI,yy.neck-.02-i*(yy.neck-yy.hip)/10,.006));
+  const t=tube(pts,.004,zipMat);if(t)accessories.add(t);}
+ if(S.closure==='backButtons'){const bm=new THREE.MeshStandardMaterial({color:S.frogColor,roughness:.35});
+  for(let i=0;i<9;i++){const b=new THREE.Mesh(new THREE.SphereGeometry(.011,16,12),bm);
+   b.position.set(...surf(Math.PI,yy.neck-.03-i*.075,.012));accessories.add(b);}}
+ /* belt, pockets, embroidery */
+ if(S.belt){const[rx,rz]=radiiAt(yy.waist);
+  const belt=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.07,48,1,true),
+   new THREE.MeshStandardMaterial({color:S.beltColor,roughness:.6,side:THREE.DoubleSide}));
+  belt.scale.set(rx+.012,1,rz+.012);belt.position.y=yy.waist;accessories.add(belt);
+  const buckle=new THREE.Mesh(new THREE.TorusGeometry(.028,.006,8,4),
+   new THREE.MeshStandardMaterial({color:0xc9a45c,metalness:.8,roughness:.3}));
+  buckle.position.set(0,yy.waist,rz+.02);buckle.rotation.z=Math.PI/4;accessories.add(buckle);}
+ if(S.pockets)for(const side of[Math.PI/2,-Math.PI/2]){
+  const pts=[surf(side-.35,yy.hip+.02,.008),surf(side-.3,yy.hip-.12,.008)];
+  const t=tube(pts,.004,pipeMat);if(t)accessories.add(t);}
+ if(S.embroidery){const em=new THREE.MeshStandardMaterial({color:S.pipingColor,roughness:.4,metalness:.35});
+  const spots=S.embroideryPos==='chest'?[[.45,yy.bust+.04]]:S.embroideryPos==='hem'?[[0,hemY()+.14],[.8,hemY()+.1],[-.8,hemY()+.1]]
+   :S.embroideryPos==='collar'?[[.3,yy.neck-.06],[-.3,yy.neck-.06]]
+   :[[.5,yy.bust],[-.6,yy.waist+.1],[.3,yy.hip-.15],[-.4,hemY()+.2],[2.8,yy.bust]];
+  for(const[th,y]of spots){const ring=new THREE.Mesh(new THREE.TorusGeometry(.035,.005,8,32),em);
+   ring.position.set(...surf(th,y,.012));
+   ring.lookAt(ring.position.x+Math.sin(th),ring.position.y,ring.position.z+Math.cos(th));accessories.add(ring);
+   const dot=new THREE.Mesh(new THREE.SphereGeometry(.012,14,10),em);
+   dot.position.set(...surf(th,y,.016));accessories.add(dot);}}}
+
+function riskScore(){const fab=FABRICS[S.fabric];
+ let score=18;
+ score+=(100-S.elasticity)*.22;                 // inelastic fabric
+ score+=clamp((S.slit-30),-20,40)*.55;          // high slit -> exposure
+ if(S.slit<18&&S.length>105)score+=14;          // low slit + long -> tension at slit top
+ score+=clamp(6-S.ease,-6,6)*2.4;               // little ease
+ score+=S.fit==='tight'?10:S.fit==='loose'?-7:0;
+ score+=S.type==='cheongsam'?7:-4;
+ score+=S.length>130?6:S.length<85?5:0;
+ score+=S.pose==='cross'?30:S.pose==='sit'?2:S.pose==='sitSlant'?-3:S.pose==='walk'?4:0;
+ if(S.slitReinforce)score-=8;
+ if(S.lining)score-=4;
+ if(S.safetyShorts)score-=10;
+ return clamp(Math.round(score),2,98);}
+function updateRisk(){const r=riskScore();$('#riskFill').style.width=r+'%';
+ const level=r<30?'低 Low':r<55?'中 Medium':r<75?'高 High':'極高 Very high';
+ const tips=[];
+ if(S.elasticity<25)tips.push('布料彈性低：加大臀圍鬆量、衩頭三角套結加固');
+ if(S.slit>45)tips.push('高衩：坐下易張開，配安全褲／底裙，入座先撥攏前片');
+ if(S.slit<18&&S.length>105)tips.push('長款低衩：張力集中衩頭，可考慮把衩提高 3–5 cm');
+ if(S.ease<3)tips.push('鬆量偏少：坐下橫向皺摺是崩線警號');
+ if(S.pose==='cross')tips.push('翹二郎腿：強烈不建議，改雙腿併攏斜放 30–45°');
+ if(!S.slitReinforce)tips.push('未開衩頭加固：建議打三角套結');
+ $('#riskText').textContent=`相對風險：${level}（${r}/100，啟發式估算）。`+(tips.length?'建議：'+tips.join('；')+'。':'設計與姿勢組合相對穩妥，入座仍記得順襬。');}
+function fitWarnings(){const w=[];
+ if(S.waist>=S.bust-4)w.push('腰圍接近胸圍，收腰曲線不明顯');
+ if(S.hip<S.waist+6)w.push('臀腰差偏小，旗袍收窄效果有限，可選長衫直身');
+ if(S.ease<2&&S.elasticity<25)w.push('無彈性布料＋鬆量少於 2 cm，爆衩風險高');
+ if(S.length> S.height*.88)w.push('衣長接近身高，留意拖地與踩襬');
+ if(S.slit>S.length-25)w.push('開衩接近腰部，屬極高衩');
+ $('#fitWarn').innerHTML=w.length?'<span class="warn">版型提示：'+w.join('；')+'。</span>':'版型比例正常。';}
+function specText(){const fab=FABRICS[S.fabric],L=(k,v)=>LABELS[k]?.[v]||v;
+ return `長衫旗袍裁縫規格表 Tailoring Spec Sheet
+————————————————
+衣型：${L('type',S.type)}（${S.type==='changshan'?'下襬較寬、直身':'臀部以下明顯收窄'}）｜合身度：${L('fit',S.fit)}｜衣長：${S.length} cm｜下襬：${L('hem',S.hem)}｜鬆量：${S.ease} cm
+身高 ${S.height} cm｜胸圍 ${S.bust}｜腰圍 ${S.waist}｜臀圍 ${S.hip}｜肩寬 ${S.shoulder}｜頸圍 ${S.neck}（cm）
+布料：${fab.zh}｜底色 ${S.baseColor}｜光澤 ${S.sheen}%｜挺括 ${S.stiffness}%｜彈性 ${S.elasticity}%
+花紋：${S.patternName}｜平鋪倍率 ${S.patScale}｜旋轉 ${S.patRot}°｜不透明度 ${S.patOpacity}%｜${S.patMode==='tile'?'無縫平鋪':'單幅置中'}
+內襯：${S.lining?'有，顏色 '+S.liningColor:'無'}
+領：${L('collar',S.collar)}｜領高 ${S.collarH} cm｜領挺度 ${S.collarStiff}%｜領邊緄邊 ${S.collarPiping?'有':'無'}
+袖：${L('sleeve',S.sleeve)}｜袖長 ${S.sleeveLen} cm｜袖寬 ${S.sleeveW}%｜袖口緄邊 ${S.cuffPiping?'有':'無'}
+襟：${L('placket',S.placket)}｜緄邊 ${S.pipingRows} 行，寬 ${S.pipingW} mm，顏色 ${S.pipingColor}${S.laceTrim?'｜蕾絲飾邊':''}${S.embroidery?'｜刺繡（'+L('embroideryPos',S.embroideryPos)+'）':''}
+扣合：${L('closure',S.closure)}
+花鈕：${L('frogStyle',S.frogStyle)}｜數量 ${S.frogCount}｜大小 ${S.frogSize}%｜顏色 ${S.frogColor}｜材質 ${L('frogMaterial',S.frogMaterial)}｜位置 ${L('frogPos',S.frogPos)}
+開衩：${S.slit} cm｜${L('slitSides',S.slitSides)}｜${L('slitShape',S.slitShape)}｜衩邊緄邊 ${S.slitPiping?'有':'無'}｜衩頭三角套結加固 ${S.slitReinforce?'有（必須）':'無（不建議）'}
+其他：${S.belt?'腰帶 '+S.beltColor+'｜':''}${S.pockets?'隱形側袋｜':''}${S.safetyShorts?'配安全褲／底裙｜':''}爆衩相對風險估計 ${riskScore()}/100
+製作 notes：
+・歸拔：臀部布料歸攏、衩邊拔長定型（拔衩），靜止貼腿、行走流暢散開；衩線微調 0.5–1 cm 帶弧度（撇衩）。
+・衩頭內側燙牽條襯，側縫倒針，剪口留 1–2 mm，打三角套結分散應力。
+・緄條 45° 斜裁，略繃緊勒出衩邊弧度；摺邊寬前後一致約 1.5–2 cm。
+・試身做動態測試（試坐低椅、抬腿）；熨燙勿在衩口來回平壓，以免破壞拔衩弧度。`;}
+function updateSpec(){$('#spec').textContent=specText();}
+let nedo={on:false,world:null,binding:null,timer:null,loading:false};
+function rebuild(){const fab=FABRICS[S.fabric];
+ garmentMat.roughness=clamp(fab.rough-(S.sheen-50)/250,.08,.95);
+ garmentMat.sheen=S.sheen/100;garmentMat.wireframe=wire;
+ liningMat.color.set(S.liningColor);
+ const g=buildGarmentGeometry();
+ garmentMesh.geometry.dispose();garmentMesh.geometry=g;
+ liningMesh.geometry=g;liningMesh.visible=S.lining;
+ figure.position.y=isSitting()?(0.46-Y().hip):0;
+ buildMannequin();buildAccessories();refreshTexture();updateRisk();fitWarnings();
+ $('#fabricNote').textContent=fab.note;
+ $('#closureNote').textContent={frog:'傳統花鈕兼具扣合與裝飾，手工盤結。',
+  hiddenFrog:'隱藏花鈕縫製在領口或襟體內側的暗折、滾邊或雙層布料之間，正面只見緄邊線條。',
+  metal:'領口及斜襟內部以暗金屬子母扣扣合，腰側另設隱藏式拉鏈，穿脫方便。',
+  backZip:'正面無扣無襟線，背部隱形拉鏈開合。',
+  backButtons:'正面無扣，背部以連衣裙鈕扣逐粒扣合。'}[S.closure];
+ if(nedo.on){clearTimeout(nedo.timer);nedo.timer=setTimeout(()=>startNedo(true),900);}}
+/* UI binding */
+const MEASURE_KEYS=['height','bust','waist','hip','shoulder','neck'];
+let unit='cm';
+function syncInputs(){$$('[data-k]').forEach(el=>{const k=el.dataset.k;if(!(k in S))return;
+  if(el.type==='checkbox')el.checked=!!S[k];
+  else if(MEASURE_KEYS.includes(k)&&unit==='in')el.value=(S[k]/2.54).toFixed(1);
+  else el.value=S[k];});
+ $$('[data-val]').forEach(el=>{const k=el.dataset.val;
+  el.textContent=k==='length'||k==='slit'||k==='sleeveLen'?S[k]+' cm':
+   k==='ease'||k==='collarH'?S[k]+' cm':k==='pipingW'?S[k]+' mm':
+   k==='patRot'?S[k]+'°':k==='patScale'||k==='frogCount'?S[k]:S[k]+'%';});}
+$$('[data-k]').forEach(el=>{el.addEventListener('input',()=>{const k=el.dataset.k;
+  if(el.type==='checkbox')S[k]=el.checked;
+  else if(el.type==='range'||el.type==='number'){let v=parseFloat(el.value);
+   if(MEASURE_KEYS.includes(k)&&unit==='in')v*=2.54;S[k]=v;}
+  else S[k]=el.value;
+  if(k==='fabric'){const f=FABRICS[S.fabric];S.sheen=f.sheen;S.stiffness=f.stiff;S.elasticity=f.elas;syncInputs();}
+  syncValsOnly();rebuild();});});
+function syncValsOnly(){$$('[data-val]').forEach(el=>{const k=el.dataset.val;
+  el.textContent=k==='length'||k==='slit'||k==='sleeveLen'?S[k]+' cm':
+   k==='ease'||k==='collarH'?S[k]+' cm':k==='pipingW'?S[k]+' mm':
+   k==='patRot'?S[k]+'°':k==='patScale'||k==='frogCount'?S[k]:S[k]+'%';});}
+$('#lengthPreset').onchange=e=>{if(e.target.value){S.length=+e.target.value;syncInputs();rebuild();}};
+$('#slitPreset').onchange=e=>{if(e.target.value){S.slit=+e.target.value;syncInputs();rebuild();}};
+$('#unitCm').onclick=()=>{unit='cm';$('#unitCm').classList.add('on');$('#unitIn').classList.remove('on');syncInputs();};
+$('#unitIn').onclick=()=>{unit='in';$('#unitIn').classList.add('on');$('#unitCm').classList.remove('on');syncInputs();};
+const PRESETS={
+ school:{type:'changshan',fit:'regular',length:118,hem:'straight',ease:6,slit:34,slitSides:'both',slitShape:'curved',
+  fabric:'school',baseColor:'#a8c8e8',pipingColor:'#ffffff',pipingRows:1,collar:'standard',collarH:4,sleeve:'cross',sleeveLen:24,
+  placket:'slant',closure:'frog',frogStyle:'bar',frogCount:5,frogColor:'#7fa8c9',lining:true,liningColor:'#ffffff',safetyShorts:true,pattern:'plain'},
+ shanghai:{type:'cheongsam',fit:'tight',length:128,hem:'straight',ease:2.5,slit:48,fabric:'silk',baseColor:'#14532d',
+  pipingColor:'#c9a45c',pipingRows:2,collar:'high',collarH:5.5,sleeve:'short',sleeveLen:16,placket:'slant',
+  closure:'frog',frogStyle:'ruyi',frogCount:6,frogColor:'#c9a45c',pattern:'peony'},
+ wedding:{type:'cheongsam',fit:'regular',length:138,hem:'arc',ease:3,slit:42,fabric:'brocade',baseColor:'#a31621',
+  pipingColor:'#e5c15c',pipingRows:3,collar:'yuanbao',collarH:5,sleeve:'threequarter',sleeveLen:42,placket:'double',
+  closure:'frog',frogStyle:'doublejoy',frogCount:7,frogColor:'#e5c15c',embroidery:true,embroideryPos:'chest',pattern:'cloud'},
+ modern:{type:'cheongsam',fit:'regular',length:112,hem:'straight',ease:4,slit:36,fabric:'stretch',baseColor:'#22242a',
+  pipingColor:'#22242a',pipingRows:0,collar:'low',collarH:3,sleeve:'sleeveless',sleeveLen:0,placket:'none',
+  closure:'metal',frogCount:4,pattern:'plain'},
+ summer:{type:'changshan',fit:'loose',length:115,hem:'arc',ease:9,slit:32,fabric:'linen',baseColor:'#e8e0cc',
+  pipingColor:'#7fb3a3',pipingRows:1,collar:'round',collarH:3.5,sleeve:'cross',sleeveLen:26,placket:'round',
+  closure:'hiddenFrog',frogStyle:'leaf',frogCount:4,frogColor:'#7fb3a3',lining:false,pattern:'bamboo'}};
+$$('#presets button').forEach(b=>b.onclick=()=>{const p={...PRESETS[b.dataset.preset]};
+  const pat=p.pattern;delete p.pattern;Object.assign(S,p);
+  const f=FABRICS[S.fabric];S.sheen=f.sheen;S.stiffness=f.stiff;S.elasticity=f.elas;
+  syncInputs();presetPattern(pat);rebuild();});
+/* view / pose controls */
+$$('[data-view]').forEach(b=>b.onclick=()=>{const v=b.dataset.view;
+ camera.position.set(v==='side'?3.6:0,1.3,v==='front'?3.6:v==='back'?-3.6:0);controls.target.set(0,.85,0);});
+$('#btnRotate').onclick=e=>{controls.autoRotate=!controls.autoRotate;
+ e.currentTarget.classList.toggle('on',controls.autoRotate);e.currentTarget.setAttribute('aria-pressed',controls.autoRotate);};
+$('#btnMannequin').onclick=e=>{showMannequin=!showMannequin;mannequin.visible=showMannequin;
+ e.currentTarget.classList.toggle('on',showMannequin);};
+$('#btnWire').onclick=e=>{wire=!wire;garmentMat.wireframe=wire;e.currentTarget.classList.toggle('on',wire);};
+$$('[data-pose]').forEach(b=>b.onclick=()=>{S.pose=b.dataset.pose;
+ $$('[data-pose]').forEach(x=>x.classList.toggle('on',x===b));rebuild();});
+function download(name,href){const a=document.createElement('a');a.href=href;a.download=name;a.click();}
+$('#btnShot').onclick=()=>{renderer.render(scene,camera);download('cheongsam-preview.png',canvas.toDataURL('image/png'));};
+$('#btnPatternPng').onclick=()=>download('cheongsam-pattern.png',tileC.toDataURL('image/png'));
+$('#btnJson').onclick=()=>download('cheongsam-design.json',
+ URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'})));
+$('#importJson').onchange=async e=>{try{const data=JSON.parse(await e.target.files[0].text());
+  Object.assign(S,data);syncInputs();rebuild();}catch(err){alert('JSON 匯入失敗：'+err.message);}};
+$('#btnCopySpec').onclick=async()=>{try{await navigator.clipboard.writeText(specText());
+ $('#btnCopySpec').textContent='已複製';setTimeout(()=>$('#btnCopySpec').textContent='複製裁縫規格表',1500);}
+ catch{alert('瀏覽器不允許複製，請手動選取規格表文字。');}};
+$('#btnPrint').onclick=()=>window.print();
+/* ---------- NeDO cloth simulation ---------- */
+async function startNedo(rebuildOnly=false){const st=$('#nedoStatus');
+ if(nedo.loading)return;nedo.loading=true;
+ st.className='note';st.textContent='NeDO 載入中…（首次載入需下載模擬權重）';
+ try{
+  if(!navigator.gpu)throw new Error('此瀏覽器不支援 WebGPU');
+  const core=await import('nedo-web-sim');
+  const three=await import('nedo-web-sim/three');
+  if(nedo.world){try{nedo.world.dispose?.();}catch{}nedo.world=null;nedo.binding=null;}
+  const world=await core.createWorld({fixedDt:1/300,solverIterations:5,precision:'auto',
+   contact:{refreshMode:'dat-exact',analyticSurfaceContact:true}});
+  try{await world.warmPipelines?.(['cloth','selfContact','skinning','analyticSurface']);}catch{}
+  const fab=FABRICS[S.fabric],base=core.ClothPresets?.[fab.preset]||{};
+  const stiffF=.6+S.stiffness/100,elasF=1-S.elasticity/160;
+  const cloth=world.addCloth({positions:bodyGeomData.positions,triangles:bodyGeomData.triangles,
+   pinnedVertices:new Uint32Array(pinnedIndices),preserveRestCurvature:true,
+   material:{...base,density:fab.density,triKe:fab.triKe*stiffF*elasF,triKa:fab.triKa*stiffF*elasF,
+    edgeKe:fab.edgeKe*stiffF,friction:fab.friction,dampingRate:fab.damping,strainDamping:.001}});
+  const yy=Y(),[brx]=radiiAt(yy.bust),[hrx]=radiiAt(yy.hip);
+  const colliders=[
+   {type:'capsule',a:[0,yy.waist,0],b:[0,yy.shoulder,0],radius:brx*.82},
+   {type:'capsule',a:[0,yy.hip-.08,0],b:[0,yy.waist,0],radius:hrx*.85},
+   {type:'capsule',a:[-.09,yy.knee,0],b:[-.09,yy.hip,0],radius:.068},
+   {type:'capsule',a:[.09,yy.knee,0],b:[.09,yy.hip,0],radius:.068},
+   {type:'capsule',a:[-.08,yy.ankle,0],b:[-.085,yy.knee,0],radius:.046},
+   {type:'capsule',a:[.08,yy.ankle,0],b:[.085,yy.knee,0],radius:.046},
+   {type:'plane',normal:[0,1,0],offset:0}];
+  for(const c of colliders)world.addCollider(c);
+  const binding=three.createThreeBinding({renderer,world,body:cloth,mesh:garmentMesh});
+  nedo.world=world;nedo.binding=binding;nedo.on=true;
+  $('#btnNedo').textContent='停止 NeDO 布料模擬';$('#btnNedo').classList.add('on');
+  st.className='note ok';
+  st.textContent=`NeDO 布料模擬運行中（${fab.zh}，WebGPU）。改動款式會自動重建布料；姿勢建議用站立／行走。`;
+ }catch(err){nedo.on=false;nedo.world=null;nedo.binding=null;
+  $('#btnNedo').textContent='啟動 NeDO 布料模擬';$('#btnNedo').classList.remove('on');
+  st.className='note err';
+  st.textContent='NeDO 未能啟動（'+err.message+'）。參數化預覽不受影響；請以桌面版 Chrome／Edge 開啟並確認 WebGPU 已啟用。';
+  rebuild();}
+ finally{nedo.loading=false;}}
+$('#btnNedo').onclick=()=>{if(nedo.on){nedo.on=false;
+  try{nedo.world?.dispose?.();}catch{}nedo.world=null;nedo.binding=null;
+  $('#btnNedo').textContent='啟動 NeDO 布料模擬';$('#btnNedo').classList.remove('on');
+  $('#nedoStatus').className='note';$('#nedoStatus').textContent='NeDO 已停止，回到參數化預覽。';rebuild();}
+ else startNedo();};
+/* ---------- loop / resize / init ---------- */
+function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;
+ renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+new ResizeObserver(resize).observe(canvas);resize();
+let prev=performance.now();
+renderer.setAnimationLoop(now=>{const dt=Math.min(.05,(now-prev)/1000);prev=now;
+ if(S.pose==='walk'){const t=now/1000,j=jointPositions(t);
+  figure.rotation.z=Math.sin(t*3.2)*.025;figure.position.x=Math.sin(t*3.2)*.015;
+  if(limbRefs.thighL){setLimb(limbRefs.thighL,j.hipL,j.kneeL);setLimb(limbRefs.shinL,j.kneeL,j.ankL);
+   setLimb(limbRefs.thighR,j.hipR,j.kneeR);setLimb(limbRefs.shinR,j.kneeR,j.ankR);
+   setLimb(limbRefs.upperArmL,j.shL,j.elL);setLimb(limbRefs.foreArmL,j.elL,j.wrL);
+   setLimb(limbRefs.upperArmR,j.shR,j.elR);setLimb(limbRefs.foreArmR,j.elR,j.wrR);}}
+ else{figure.rotation.z=0;figure.position.x=0;}
+ if(nedo.on&&nedo.world&&nedo.binding){try{nedo.world.advance(dt);nedo.binding.update();}
+  catch(err){nedo.on=false;$('#nedoStatus').className='note err';
+   $('#nedoStatus').textContent='NeDO 運行中斷：'+err.message+'；已回到參數化預覽。';rebuild();}}
+ controls.update();renderer.render(scene,camera);});
+presetPattern('peony');syncInputs();rebuild();
+</script>
+</body>
+</html>

@@ -523,7 +523,7 @@ const camera=new THREE.PerspectiveCamera(38,1,.1,50);camera.position.set(1.6,1.3
 const controls=new OrbitControls(camera,canvas);controls.target.set(0,.85,0);
 controls.enableDamping=true;controls.minDistance=1.2;controls.maxDistance=7;controls.maxPolarAngle=1.65;
 scene.add(new THREE.HemisphereLight(0xfff4e8,0x3a2e26,1.05));
-const key=new THREE.DirectionalLight(0xfff0dd,2.0);key.position.set(2.5,3.5,2.5);key.castShadow=true;scene.add(key);
+const key=new THREE.DirectionalLight(0xfff0dd,2.0);key.position.set(2.5,3.5,2.5);key.castShadow=true;key.shadow.bias=-0.0004;key.shadow.normalBias=.025;scene.add(key);
 const rim=new THREE.DirectionalLight(0x9fd8ff,.8);rim.position.set(-3,2,-2.5);scene.add(rim);
 const ground=new THREE.Mesh(new THREE.CircleGeometry(2.2,64),new THREE.MeshStandardMaterial({color:0x2b2119,roughness:.95}));
 ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
@@ -567,23 +567,32 @@ const isSitting=()=>['sit','sitSlant','cross'].includes(S.pose);
    a sat-on skirt does instead of hanging as a stiff flap. */
 function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
  if(isSitting()&&theta!==undefined&&y<yy.hip+.02){
-  const d=Math.max(0,yy.hip-y),f=Math.cos(theta);
+  const d=Math.max(0,yy.hip-y),f=Math.cos(theta),u=Math.sin(theta);
   const t=smooth(yy.hip+.10,yy.hip-.02,y);
   if(t>0){
-   const frontY=d<.40?yy.hip+.078-.038*(d/.40):yy.hip+.040-(d-.40)*.96;
-   const frontZ=d<.40?.075+d*1.10:.515+.03*smooth(.40,.55,d);
-   const sideY=yy.hip+.02-d*.82,sideZ=.02+d*.18;
-   const backY=yy.hip+.01-d*.90,backZ=z-.02*smooth(0,.25,d);
+   /* Front panel drapes OVER the thighs: it follows the thigh-top surface
+      (high at the hip crease, sloping down toward the knee, then falling
+      down the shins when long), crowns over each thigh, dips between them,
+      and its outer edges fall down the sides of the thighs. The previous
+      constant-height frontY made a flat horizontal tray / rigid plate. */
+   const along=Math.min(d*1.95,.46); /* cloth travel along thigh top */
+   let frontZ=.045+along;
+   let frontY=yy.hip+.084-.19*along;
+   if(d>.32){const fall=d-.32;frontZ=.505+.02*smooth(.32,.5,d);
+    frontY=yy.hip+.026-fall*.98;}
+   const edgeFall=.095*Math.pow(smooth(.45,1,Math.abs(u)),1.6)*smooth(0,.14,d);
+   const crown=.011*Math.exp(-Math.pow((Math.abs(u)-.48)/.30,2))*smooth(0,.10,d);
+   const valley=.009*Math.exp(-Math.pow(u/.22,2))*smooth(0,.10,d);
+   frontY+=crown-valley-edgeFall;
+   const sideY=yy.hip+.015-d*.88,sideZ=.015+d*.16;
+   const backY=yy.hip+.005-d*.92,backZ=z-.02*smooth(0,.25,d);
    let ty,tz;
-   /* Front panel stays high and flat across the lap well out to the sides
-      (pow<1): with pow 1.4 it sagged into the thighs at |theta|>.5, leaving
-      only a central triangle flap visible and the thighs bare. */
    if(f>=-.25){const w=smooth(-.05,.65,f);ty=sideY+(frontY-sideY)*w;tz=sideZ+(frontZ-sideZ)*w;}
    else{const w=Math.pow(-f,1.4);ty=sideY+(backY-sideY)*w;tz=sideZ+(backZ-sideZ)*w;}
    y=y+(ty-y)*t;z=z+(tz-z)*t;
-   /* Widen the skirt over/beside the thighs (garment rx < thigh outer edge,
-      so unexpanded side panels intersect the thigh and vanish inside it). */
-   x*=1+t*(f>0?.02+.07*Math.abs(Math.sin(theta)):.12*Math.abs(Math.sin(theta)));
+   /* Widen over/beside the thighs so side panels wrap the thigh instead
+      of intersecting it; front panel spreads to cover both thighs. */
+   x*=1+t*(f>0?.04+.10*Math.abs(u):.12*Math.abs(u));
   }
   if(S.pose==='sitSlant'&&p[1]<yy.hip){const tt=smooth(yy.hip,yy.knee,p[1]),ang=.55*tt;
    const nx=x*Math.cos(ang)+z*Math.sin(ang)+.10*tt,nz=-x*Math.sin(ang)+z*Math.cos(ang);x=nx;z=nz;}
@@ -612,8 +621,20 @@ function surf(theta,y,off=0){const[rx,rz]=radiiAt(y);
      shoulder point (.19), leaving the sleeve dome separated by a black
      gap. Near the top rows, widen toward the shoulder point and slope
      down at the sides so neck->shoulder->sleeve is one continuous line. */
-  const cap=smooth(yy.shoulder-.07,yy.shoulder+.015,y)*Math.pow(Math.abs(Math.sin(theta)),3);
-  x*=1+.38*cap;y-=.038*cap;}
+  const cap=smooth(yy.shoulder-.13,yy.shoulder+.015,y)*Math.pow(Math.abs(Math.sin(theta)),2);
+  x*=1+.38*cap;y-=.046*cap;}
+ /* 撇衩: below the slit top, front/back panel edges flare gently away from
+    the side seam so the slit reads as a real opening with the leg/lining
+    visible in the gap, instead of a closed cylinder with piping rods. */
+ if(!isSitting()&&S.slit>0&&S.slitSides!=='none'){
+  const slitTop=hemY()+S.slit/100;
+  if(y<slitTop){const depth=clamp((slitTop-y)/Math.max(.01,S.slit/100),0,1);
+   for(const side of[Math.PI/2,-Math.PI/2]){
+    if(!(S.slitSides==='both'||(side>0)===(S.slitSides==='right')))continue;
+    const dd=Math.atan2(Math.sin(theta-side),Math.cos(theta-side));
+    const w=smooth(.62,.16,Math.abs(dd))*Math.pow(depth,.7);
+    if(w>0){z+=Math.sign(Math.cos(theta)||1)*.015*w;
+     x+=Math.sign(Math.sin(theta)||1)*.007*w;}}}}
  return posePoint([x,y,z],theta);}
 function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY(),rows=56,cols=72;
  const pos=[],uv=[],idx=[];pinnedIndices=[];
@@ -632,7 +653,10 @@ function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY(),row
   const th=(c+.5)/cols*Math.PI*2,y=top+(bot-top)*((r+.5)/rows);
   if(S.slit>0&&S.slitSides!=='none'&&y<slitTop){
    const depth=clamp((slitTop-y)/Math.max(.01,S.slit/100),0,1);
-   const half=(S.slitShape==='curved'?.10+.30*depth:.15)*(isSitting()?.55:1);
+   /* Sitting: slit omission must not eat the lap panel (a 38 cm slit on a
+      65 cm garment otherwise cuts the panel away above the hip). */
+   const half=isSitting()?(S.slitShape==='curved'?.05+.13*depth:.07)
+    :(S.slitShape==='curved'?.13+.33*depth:.19);
    if(sideEnabled(th).dist<half)continue;}
   const a=r*(cols+1)+c,b=a+1,d=a+cols+1,e=d+1;
   /* Clip cloth trapped under the seat (garment + shared lining geometry),
@@ -690,7 +714,7 @@ const LEG_PROFILE=[[0,.084,.080,.094],[.16,.081,.077,.090],[.36,.072,.070,.080],
  [.56,.062,.062,.070],[.76,.053,.055,.060],[.90,.047,.054,.052],[1,.044,.056,.047],
  [1.10,.046,.048,.058],[1.24,.052,.050,.066],[1.42,.046,.046,.057],
  [1.62,.036,.038,.044],[1.80,.028,.031,.035],[1.93,.023,.027,.030],[2,.021,.026,.028],
- [2.07,.020,.024,.027],[2.14,.018,.022,.024]];
+ [2.07,.021,.025,.028],[2.14,.020,.024,.026]];
 const LEG_U=[0,.08,.16,.26,.36,.46,.56,.66,.76,.84,.90,.95,1,1.05,1.10,1.17,1.24,1.33,1.42,1.52,1.62,1.71,1.80,1.87,1.93,1.97,2,2.07,2.14];
 function legProfile(u){for(let i=0;i<LEG_PROFILE.length-1;i++){const a=LEG_PROFILE[i],b=LEG_PROFILE[i+1];
   if(u>=a[0]&&u<=b[0]){const t=(u-a[0])/(b[0]-a[0]),s=t*t*(3-2*t);
@@ -699,10 +723,10 @@ function legProfile(u){for(let i=0;i<LEG_PROFILE.length-1;i++){const a=LEG_PROFI
 function makeLegMesh(sideSign){const cols=24,rows=LEG_U.length;
  const pos=new Float32Array((rows*cols+2)*3),idx=[];
  for(let r=0;r<rows-1;r++)for(let c=0;c<cols;c++){
-  const a=r*cols+c,b=r*cols+(c+1)%cols,d=a+cols,e=b+cols;idx.push(a,d,b,b,d,e);}
+  const a=r*cols+c,b=r*cols+(c+1)%cols,d=a+cols,e=b+cols;idx.push(a,b,d,b,e,d);}
  const topC=rows*cols,botC=rows*cols+1;
- for(let c=0;c<cols;c++){idx.push(topC,(c+1)%cols,c);
-  idx.push(botC,(rows-1)*cols+c,(rows-1)*cols+(c+1)%cols);}
+ for(let c=0;c<cols;c++){idx.push(topC,c,(c+1)%cols);
+  idx.push(botC,(rows-1)*cols+(c+1)%cols,(rows-1)*cols+c);}
  const g=new THREE.BufferGeometry();
  g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setIndex(idx);
  const m=new THREE.Mesh(g,skinMat);m.castShadow=true;m.frustumCulled=false;
@@ -745,11 +769,11 @@ function poseLeg(mesh,hip,knee,ank){const{cols,rows,sideSign}=mesh.userData;
    + thin forearm puppet look). Deltoid rounding at the shoulder, bicep/
    triceps fullness tapering to the elbow, forearm fuller near the elbow
    tapering to a narrow wrist. Profile [u, lateral, front, back] radii. */
-const ARM_PROFILE=[[-.12,.034,.032,.034],[-.04,.040,.037,.040],[0,.043,.040,.043],
- [.10,.044,.042,.046],[.26,.045,.044,.048],[.44,.042,.041,.045],[.62,.038,.037,.041],
+const ARM_PROFILE=[[-.12,.036,.034,.036],[-.04,.045,.042,.045],[0,.049,.046,.049],
+ [.10,.051,.048,.052],[.26,.049,.047,.051],[.44,.044,.042,.046],[.62,.039,.038,.042],
  [.80,.034,.033,.037],[.93,.031,.030,.035],[1,.030,.029,.035],
  [1.10,.036,.034,.036],[1.26,.037,.035,.037],[1.44,.033,.031,.033],
- [1.62,.028,.026,.028],[1.78,.023,.021,.023],[1.92,.019,.017,.019],[2.04,.017,.015,.017]];
+ [1.62,.028,.026,.028],[1.78,.022,.020,.022],[1.92,.0175,.0155,.0175],[2.04,.0145,.013,.0145]];
 const ARM_U=[-.12,-.04,0,.06,.10,.18,.26,.35,.44,.53,.62,.71,.80,.87,.93,1,1.05,1.10,1.18,1.26,1.35,1.44,1.53,1.62,1.70,1.78,1.86,1.92,1.98,2.04];
 function armProfile(u){for(let i=0;i<ARM_PROFILE.length-1;i++){const a=ARM_PROFILE[i],b=ARM_PROFILE[i+1];
   if(u>=a[0]&&u<=b[0]){const t=(u-a[0])/(b[0]-a[0]),s=t*t*(3-2*t);
@@ -757,10 +781,10 @@ function armProfile(u){for(let i=0;i<ARM_PROFILE.length-1;i++){const a=ARM_PROFI
  return ARM_PROFILE[ARM_PROFILE.length-1].slice(1);}
 function makeLoftMesh(cols,rows,mat,sideSign){const pos=new Float32Array((rows*cols+2)*3),idx=[];
  for(let r=0;r<rows-1;r++)for(let c=0;c<cols;c++){
-  const a=r*cols+c,b=r*cols+(c+1)%cols,d=a+cols,e=b+cols;idx.push(a,d,b,b,d,e);}
+  const a=r*cols+c,b=r*cols+(c+1)%cols,d=a+cols,e=b+cols;idx.push(a,b,d,b,e,d);}
  const topC=rows*cols,botC=rows*cols+1;
- for(let c=0;c<cols;c++){idx.push(topC,(c+1)%cols,c);
-  idx.push(botC,(rows-1)*cols+c,(rows-1)*cols+(c+1)%cols);}
+ for(let c=0;c<cols;c++){idx.push(topC,c,(c+1)%cols);
+  idx.push(botC,(rows-1)*cols+(c+1)%cols,(rows-1)*cols+c);}
  const g=new THREE.BufferGeometry();
  g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setIndex(idx);
  const m=new THREE.Mesh(g,mat);m.castShadow=true;m.frustumCulled=false;
@@ -844,10 +868,10 @@ function poseSafety(mesh,hip,knee){const k=bodyScale()*Math.pow(clamp(S.hip/92,.
 /* Foot: lofted stations heel->ball with arch, plus five toes. Local origin
    at the ankle joint, +z forward, sole at y=-.075 (before group scaling). */
 function makeFoot(sideSign){const g=new THREE.Group();
- const st=[[-.064,.015,.040,.012,0],[-.050,.026,.058,.002,0],[-.026,.029,.082,0,0],
-  [0,.030,.100,0,.006],[.032,.030,.074,.012,.020],[.065,.032,.061,.016,.024],
-  [.098,.034,.050,.010,.014],[.125,.036,.043,.002,.005],[.148,.037,.037,0,0],
-  [.163,.037,.032,.002,0],[.172,.030,.026,.006,0]];
+ const st=[[-.058,.014,.038,.012,0],[-.045,.024,.055,.002,0],[-.023,.027,.078,0,0],
+  [0,.028,.088,0,.006],[.028,.028,.070,.012,.019],[.057,.029,.057,.016,.022],
+  [.086,.031,.046,.010,.013],[.110,.032,.040,.002,.005],[.130,.033,.034,0,0],
+  [.143,.032,.029,.002,0],[.151,.026,.023,.006,0]];
  const cols=20,rows=st.length,pos=[],idx=[];
  for(let r=0;r<rows;r++){const[z,rx,top,bot,arch]=st[r];
   const cy=(top+bot)/2-.075,ry=(top-bot)/2;
@@ -858,23 +882,23 @@ function makeFoot(sideSign){const g=new THREE.Group();
    pos.push(rx*co,y,z);}}
  for(let r=0;r<rows-1;r++)for(let c=0;c<cols;c++){
   const a=r*cols+c,b=r*cols+(c+1)%cols,d=a+cols,e=b+cols;idx.push(a,b,d,b,e,d);}
- const heelC=pos.length/3;pos.push(0,.032-.075,-.068);
- const toeC=pos.length/3;pos.push(0,.020-.075,.178);
+ const heelC=pos.length/3;pos.push(0,.030-.075,-.062);
+ const toeC=pos.length/3;pos.push(0,.018-.075,.156);
  for(let c=0;c<cols;c++){idx.push(heelC,c,(c+1)%cols);
   idx.push(toeC,(rows-1)*cols+(c+1)%cols,(rows-1)*cols+c);}
  const geo=new THREE.BufferGeometry();
  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setIndex(idx);
  geo.computeVertexNormals();
  const body=new THREE.Mesh(geo,skinMat);body.castShadow=true;g.add(body);
- ellipsoid(g,skinMat,[0,-.059,-.038],[.028,.016,.026]); /* heel pad */
- ellipsoid(g,skinMat,[sideSign*.027,.002,-.004],[.011,.016,.013]); /* outer ankle bone */
- ellipsoid(g,skinMat,[-sideSign*.026,.008,-.002],[.010,.014,.012]); /* inner ankle bone */
- const toeOff=[.030,.015,.001,-.013,-.025],toeLen=[.042,.037,.032,.027,.021],
-       toeR=[.011,.0088,.0083,.0076,.0068];
+ ellipsoid(g,skinMat,[0,-.059,-.034],[.025,.015,.023]); /* heel pad */
+ ellipsoid(g,skinMat,[sideSign*.0215,-.001,-.004],[.0075,.012,.010]); /* outer ankle bone, subtle */
+ ellipsoid(g,skinMat,[-sideSign*.0205,.005,-.002],[.007,.011,.0095]); /* inner ankle bone, subtle */
+ const toeOff=[.026,.013,.0005,-.0115,-.022],toeLen=[.034,.030,.026,.022,.017],
+       toeR=[.012,.0098,.0092,.0084,.0074];
  for(let i=0;i<5;i++){const bx=-sideSign*toeOff[i],r=toeR[i],L=toeLen[i];
   const splay=sideSign*(i-1)*.0025;
-  const base=[bx,-.058,.158],mid=[bx+splay*.5,-.060,.158+L*.55],
-        tip=[bx+splay,-.063,.158+L];
+  const base=[bx,-.057,.138],mid=[bx+splay*.5,-.059,.138+L*.55],
+        tip=[bx+splay,-.062,.138+L];
   seg(g,base,mid,r);seg(g,mid,tip,r*.90);
   ellipsoid(g,skinMat,tip,[r*.95,r*.88,r*1.0]);
   ellipsoid(g,nailMat,[tip[0],tip[1]+r*.68,tip[2]-r*.4],
@@ -894,23 +918,27 @@ function poseFoot(g,side,ank,knee){const k=bodyScale();g.scale.setScalar(k);
 function makeHand(sideSign){const g=new THREE.Group(),s=sideSign;
  /* Palm ~9 cm wrist->knuckles, ~8.4 cm wide; top stations taper into the
     forearm so the wrist has no puppet-joint step. */
- const st=[[.045,.022,.012],[.02,.026,.0135],[-.01,.033,.0145],[-.04,.038,.014],
-  [-.068,.039,.0125],[-.088,.037,.011],[-.096,.034,.0095]];
+ const st=[[.052,.0185,.011],[.032,.021,.012],[.008,.026,.0135],[-.02,.034,.0145],
+  [-.048,.038,.0135],[-.072,.0385,.012],[-.09,.036,.0105],[-.097,.033,.009]];
  const cols=18,rows=st.length,pos=[],idx=[];
  for(let r=0;r<rows;r++){const[y,rx,rz]=st[r];
   for(let c=0;c<cols;c++){const th=c/cols*Math.PI*2,co=Math.cos(th),si=Math.sin(th);
    pos.push(rx*Math.sign(co)*Math.pow(Math.abs(co),.72),y,
     rz*Math.sign(si)*Math.pow(Math.abs(si),.72));}}
  for(let r=0;r<rows-1;r++)for(let c=0;c<cols;c++){
-  const a=r*cols+c,b=r*cols+(c+1)%cols,d=a+cols,e=b+cols;idx.push(a,d,b,b,d,e);}
- const capC=pos.length/3;pos.push(0,-.100,0);
- for(let c=0;c<cols;c++)idx.push(capC,(rows-1)*cols+c,(rows-1)*cols+(c+1)%cols);
+  const a=r*cols+c,b=r*cols+(c+1)%cols,d=a+cols,e=b+cols;idx.push(a,b,d,b,e,d);}
+ const capC=pos.length/3;pos.push(0,-.101,0);
+ for(let c=0;c<cols;c++)idx.push(capC,(rows-1)*cols+(c+1)%cols,(rows-1)*cols+c);
+ /* Cap the wrist end too: the open rim showed as a dark ring / black
+    triangle where palm met forearm. */
+ const topC=pos.length/3;pos.push(0,.058,0);
+ for(let c=0;c<cols;c++)idx.push(topC,c,(c+1)%cols);
  const geo=new THREE.BufferGeometry();
  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setIndex(idx);
  geo.computeVertexNormals();
  const palm=new THREE.Mesh(geo,skinMat);palm.castShadow=true;g.add(palm);
- ellipsoid(g,skinMat,[s*.021,-.046,.005],[.016,.030,.010],[0,0,s*-.35]); /* thenar mound */
- ellipsoid(g,skinMat,[-s*.024,-.052,.004],[.012,.024,.009],[0,0,s*.2]); /* hypothenar */
+ ellipsoid(g,skinMat,[s*.017,-.046,-.002],[.011,.024,.008],[0,0,s*-.35]); /* thenar mound, embedded */
+ ellipsoid(g,skinMat,[-s*.020,-.052,-.002],[.009,.019,.007],[0,0,s*.2]); /* hypothenar, embedded */
  /* Fingers shorter than palm, smooth tapered lofts (no visibly jointed
     cylinders / claw profile), relaxed curl overlapping in side view. */
  const fingerLoft=(pts,r0)=>{const curve=new THREE.CatmullRomCurve3(
@@ -928,21 +956,21 @@ function makeHand(sideSign){const g=new THREE.Group(),s=sideSign;
      c.z+lat.z*Math.cos(ph)*rr+fwd.z*Math.sin(ph)*rr*.92);}}
   for(let i2=0;i2<rowsF;i2++)for(let c2=0;c2<colsF;c2++){
    const a=i2*colsF+c2,b=i2*colsF+(c2+1)%colsF,d=a+colsF,e=b+colsF;
-   idxF.push(a,d,b,b,d,e);}
+   idxF.push(a,b,d,b,e,d);}
   const gg=new THREE.BufferGeometry();
   gg.setAttribute('position',new THREE.Float32BufferAttribute(posF,3));
   gg.setIndex(idxF);gg.computeVertexNormals();
   const mm=new THREE.Mesh(gg,skinMat);mm.castShadow=true;g.add(mm);};
- const fx=[.0275,.0095,-.0085,-.026],flen=[.052,.059,.055,.041],
-       fr=[.0096,.0100,.0096,.0084],curl=[.22,.42,.62];
- for(let i=0;i<4;i++){let p=[s*fx[i],-.090,.001];const r=fr[i];
+ const fx=[.0275,.0095,-.0085,-.026],flen=[.070,.078,.073,.055],
+       fr=[.0108,.0112,.0108,.0094],curl=[.08,.20,.36];
+ for(let i=0;i<4;i++){let p=[s*fx[i],-.082,.001];const r=fr[i];
   const pts=[p];const segLens=[.42,.33,.25];
   for(let j=0;j<3;j++){const a=curl[j]+(i===3?.10:0),L=flen[i]*segLens[j];
    p=[p[0]+s*(i-1.5)*.0010,p[1]-L*Math.cos(a),p[2]+L*Math.sin(a)];pts.push(p);}
   fingerLoft(pts,r);
   ellipsoid(g,nailMat,[p[0],p[1]+.002,p[2]-r*.70],[r*.56,r*.70,r*.24],[.55,0,0]);}
  const tb=[s*.031,-.034,.007],tm=[s*.049,-.063,.015],tt=[s*.043,-.090,.022];
- fingerLoft([tb,tm,tt],.0105);
+ fingerLoft([tb,tm,tt],.0118);
  ellipsoid(g,nailMat,[tt[0]+s*.002,tt[1]+.003,tt[2]-.004],[.005,.0068,.0026],[.4,0,s*-.3]);
  return g;}
 function poseHand(g,side,el,wr){const k=bodyScale();g.scale.setScalar(k);
@@ -963,12 +991,16 @@ function buildMannequin(){mannequin.clear();limbRefs={};const yy=Y(),j=jointPosi
  // Torso follows the garment profile (scaled inside it) so it never pokes
  // through the narrower waist/abdomen, which showed as a bare band on 長衫.
  const torsoRows=24,torsoCols=40,tPos=[],tIdx=[];
- for(let r=0;r<=torsoRows;r++){const y=yy.hip-.06+(yy.shoulder-yy.hip+.06)*r/torsoRows;
+ for(let r=0;r<=torsoRows;r++){const y=yy.hip-.06+(yy.shoulder-.055-yy.hip+.06)*r/torsoRows;
   const[trx,trz]=radiiAt(Math.min(y,yy.shoulder));
+  /* Stay inside the garment everywhere incl. the neckline: garment front
+     z shrinks toward the shoulder, so torso z must shrink faster, else
+     skin shows as a chest bib above/through the garment top. */
+  const zshrink=.88*(1-.30*smooth(yy.bust,yy.shoulder,y));
   for(let c=0;c<=torsoCols;c++){const th=c/torsoCols*Math.PI*2;
-   tPos.push(trx*.92*Math.sin(th),y,trz*.92*Math.cos(th));}}
+   tPos.push(trx*.88*Math.sin(th),y,trz*zshrink*Math.cos(th));}}
  for(let r=0;r<torsoRows;r++)for(let c=0;c<torsoCols;c++){
-  const a=r*(torsoCols+1)+c,b=a+1,d=a+torsoCols+1,e=d+1;tIdx.push(a,d,b,b,d,e);}
+  const a=r*(torsoCols+1)+c,b=a+1,d=a+torsoCols+1,e=d+1;tIdx.push(a,b,d,b,e,d);}
  const torsoGeom=new THREE.BufferGeometry();
  torsoGeom.setAttribute('position',new THREE.Float32BufferAttribute(tPos,3));
  torsoGeom.setIndex(tIdx);torsoGeom.computeVertexNormals();
@@ -977,6 +1009,8 @@ function buildMannequin(){mannequin.clear();limbRefs={};const yy=Y(),j=jointPosi
  const[hrx,hrz]=radiiAt(yy.hip);hips.scale.set(hrx*.95,.13,hrz*.95);hips.position.set(0,yy.hip,0);
  for(const[side,sh,el,wr]of[['L',j.shL,j.elL,j.wrL],['R',j.shR,j.elR,j.wrR]]){
   const arm=makeArmMesh(side==='R'?1:-1);add(arm);poseArm(arm,sh,el,wr);
+  if(S.sleeve==='sleeveless')ellipsoid(mannequin,skinMat,
+   [sh[0]+(side==='R'?1:-1)*.002,sh[1]+.006,0],[.044,.052,.046]);
   limbRefs['arm'+side]=arm;
   const hand=makeHand(side==='R'?1:-1);add(hand);poseHand(hand,side,el,wr);
   limbRefs['hand'+side]=hand;}
@@ -1083,7 +1117,7 @@ function buildAccessories(){accessories.clear();const yy=Y();
     no intersecting sphere+cylinder groove / mushroom dome. */
  const j=jointPositions();
  const sleeveProfile=(type,len)=>{
-  const keys=[[-.09,.028],[-.04,.039],[0,.047],[.06,.050],[.13,.049]];
+  const keys=[[-.09,.030],[-.04,.043],[0,.053],[.06,.056],[.13,.053]];
   const cuff={cross:.047,short:.050,cap:.053,long:.037,threequarter:.045,flare:.100,puff:.044}[type]||.050;
   if(type==='puff')keys.push([.10,.084],[len*.55,.088],[len*.85,.060]);
   else if(type==='flare')keys.push([.16,.058],[len*.75,.076]);
@@ -1162,14 +1196,14 @@ function buildAccessories(){accessories.clear();const yy=Y();
   const shV=new THREE.Vector3(side*(S.shoulder/200-.005),yy.shoulder-.072,0);
   const elV=new THREE.Vector3(...(side<0?j.elL:j.elR));
   const tan=elV.clone().sub(shV).normalize();
-  const cen=shV.clone().add(new THREE.Vector3(-side*.020,.014,0))
-   .addScaledVector(tan,.012);
+  const cen=shV.clone().add(new THREE.Vector3(-side*.026,.008,0))
+   .addScaledVector(tan,.022);
   let lat=new THREE.Vector3().crossVectors(tan,new THREE.Vector3(0,0,1)).normalize();
   const fwd=new THREE.Vector3().crossVectors(tan,lat).normalize();
   const pts=[];
   for(let i=0;i<44;i++){const ph=i/44*Math.PI*2;
-   const q=cen.clone().addScaledVector(lat,Math.cos(ph)*.049)
-    .addScaledVector(fwd,Math.sin(ph)*.051);
+   const q=cen.clone().addScaledVector(lat,Math.cos(ph)*.048)
+    .addScaledVector(fwd,Math.sin(ph)*.050);
    pts.push([q.x,q.y,q.z]);}
   const t=tube(pts,pipeR*1.05,pipeMat,true);if(t)accessories.add(t);}
  /* placket piping */
@@ -1185,7 +1219,7 @@ function buildAccessories(){accessories.clear();const yy=Y();
  {const pts=[],keepMask=[];
   /* Hem piping must break at the slit openings instead of bridging the gap
      (bridging + vertical slit piping read as a rectangular gold frame). */
-  const hemHalf=(S.slitShape==='curved'?.40:.15)*(isSitting()?.55:1);
+  const hemHalf=isSitting()?(S.slitShape==='curved'?.18:.07):(S.slitShape==='curved'?.46:.19);
   for(let c=0;c<72;c++){const th=c/72*Math.PI*2;pts.push(surf(th,hemY()+.002,.004));
    let keep=true;
    if(S.slit>0&&S.slitSides!=='none')for(const side of[Math.PI/2,-Math.PI/2]){
@@ -1194,17 +1228,17 @@ function buildAccessories(){accessories.clear();const yy=Y();
     if(dd<hemHalf+.03)keep=false;}
    keepMask.push(keep);}
   if(rows>0)for(const t of pipingRuns(pts,pipeR*1.18,pipeMat,true,keepMask))accessories.add(t);}
- if(S.slit>0&&S.slitSides!=='none'&&!isSitting()){
-  /* Slit underlap: recessed lining-colour panel behind the opening so the
+ if(false&&S.slit>0&&S.slitSides!=='none'&&!isSitting()){
+  /* Slit underlap (disabled: it filled the opening as a flat cream trapezoid; leg + lining interior read better): recessed lining-colour panel behind the opening so the
      gap between piping and leg reads as lining, not black void/frame. */
-  const uMat=new THREE.MeshStandardMaterial({color:new THREE.Color(S.liningColor).multiplyScalar(.82),
+  const uMat=new THREE.MeshStandardMaterial({color:new THREE.Color(S.liningColor).multiplyScalar(.52),
    roughness:.85,side:THREE.DoubleSide});
   const uSides=S.slitSides==='both'?[Math.PI/2,-Math.PI/2]:[S.slitSides==='right'?Math.PI/2:-Math.PI/2];
   for(const side of uSides){const rowsU=14,colsU=10,posU=[],idxU=[];
    for(let r=0;r<=rowsU;r++){const f=r/rowsU,y=hemY()+S.slit/100*(1-f);
-    const half=(S.slitShape==='curved'?.10+.30*f:.15)+.05;
+    const half=(S.slitShape==='curved'?.13+.33*f:.19)-.04;
     for(let c=0;c<=colsU;c++){const th=side-half+2*half*c/colsU;
-     posU.push(...surf(th,y,-.014));}}
+     posU.push(...surf(th,y,-.034));}}
    for(let r=0;r<rowsU;r++)for(let c=0;c<colsU;c++){
     const a=r*(colsU+1)+c,b=a+1,d=a+colsU+1,e=d+1;idxU.push(a,d,b,b,d,e);}
    const gU=new THREE.BufferGeometry();
@@ -1219,10 +1253,10 @@ function buildAccessories(){accessories.clear();const yy=Y();
        cell-centred (5° cells), so the exact half-width line floated in the
        omitted gap outside the silhouette as a gold rod. +.045 rad puts it
        on the cloth, embedded with a small surface offset. */
-    const half=(S.slitShape==='curved'?.10+.30*f:.15)*(isSitting()?.55:1)+.030;
-    pts.push(surf(side+sgn*half,y,.0008));}
-   for(const t of pipingRuns(pts,pipeR*.92,pipeMat,false))accessories.add(t);}
-  if(S.slitReinforce)for(const side of sides){const p=surf(side,hemY()+S.slit/100-.006,.003);
+    const half=(isSitting()?(S.slitShape==='curved'?.05+.13*f:.07):(S.slitShape==='curved'?.13+.33*f:.19))+.05;
+    pts.push(surf(side+sgn*half,y,-.0012));}
+   for(const t of pipingRuns(pts,pipeR*.78,pipeMat,false))accessories.add(t);}
+  if(S.slitReinforce)for(const side of sides){const p=surf(side-.15,hemY()+S.slit/100-.010,.002);
    const tri=new THREE.Mesh(new THREE.ConeGeometry(.008,.016,3),pipeMat);
    tri.position.set(...p);tri.rotation.x=Math.PI;accessories.add(tri);}}
  /* closures + frogs */

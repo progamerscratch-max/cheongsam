@@ -716,6 +716,10 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
     xw=1+t*(.12*Math.abs(u)+.62*Math.pow(Math.abs(u),.8)*smooth(.04,.30,dn));
    else /* sweep: side-back sectors spread beside the seat edges */
     xw=1+t*(.12*Math.abs(u)+.55*Math.exp(-Math.pow((Math.abs(u)-.85)/.28,2))*smooth(.04,.30,dn));
+   /* Side/slit sector must fall BESIDE the seat (outside its footprint),
+      otherwise narrow cheongsam side panels are clipped under the seat
+      and only their piping dangles in air beside the chair. */
+   if(f<.45)xw+=t*.42*Math.exp(-Math.pow((Math.abs(u)-.88)/.26,2))*smooth(.08,.28,dn);
    x*=xw;
   }
   if(S.pose==='sitSlant'&&p[1]<yy.hip){const tt=smooth(yy.hip,yy.knee,p[1]),ang=.55*tt;
@@ -740,6 +744,16 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
 function underSeat(p){/* Cloth behind the seat back edge (z<-.235: 掃裙 drape
    at the edge / 不掃裙 behind the chair) hangs freely, not clipped. */
  return isSitting()&&p[1]<Y().hip-.092*(H()/1.63)&&p[2]<.21&&p[2]>-.235&&Math.abs(p[0])<.25;}
+/* Slit omission half-width (radians from side seam) at depth 0=slit top
+   to 1=hem. Sitting needs a much wider opening than the old .05-.18 rad:
+   with panels that close in theta the drape merged them and the slit was
+   unreadable (reference: real sitting changshan slit opens beside the
+   thigh, front edge over the lap, back edge falling beside the leg). */
+function slitHalfAt(depth){
+ if(isSitting())return S.slitShape==='curved'?.14+.26*depth:.20;
+ return S.slitShape==='curved'?.13+.33*depth:.19;}
+function slitSidesList(){return S.slitSides==='both'?[Math.PI/2,-Math.PI/2]
+ :S.slitSides==='right'?[Math.PI/2]:S.slitSides==='left'?[-Math.PI/2]:[];}
 function surf(theta,y,off=0){const[rx,rz]=radiiAt(y);
  let x=(rx+off)*Math.sin(theta),z=(rz+off)*Math.cos(theta);
  const yy=Y();if(y>yy.bust){const t=smooth(yy.bust,yy.shoulder,y);z*=1-.26*t;
@@ -758,18 +772,36 @@ function surf(theta,y,off=0){const[rx,rz]=radiiAt(y);
  if(!isSitting()&&S.slit>0&&S.slitSides!=='none'){
   const slitTop=hemY()+S.slit/100;
   if(y<slitTop){const depth=clamp((slitTop-y)/Math.max(.01,S.slit/100),0,1);
-   for(const side of[Math.PI/2,-Math.PI/2]){
-    if(!(S.slitSides==='both'||(side>0)===(S.slitSides==='right')))continue;
+   if(S.slit>0)for(const side of slitSidesList()){
     const dd=Math.atan2(Math.sin(theta-side),Math.cos(theta-side));
     const w=smooth(.62,.16,Math.abs(dd))*Math.pow(depth,.7);
     if(w>0){z+=Math.sign(Math.cos(theta)||1)*.015*w;
      x+=Math.sign(Math.sin(theta)||1)*.007*w;}}}}
- return posePoint([x,y,z],theta);}
+ const p=posePoint([x,y,z],theta);
+ /* Sitting slit separation in POSED space: front panel edge is pushed
+    forward/up over the thigh, back panel edge backward/down beside the
+    leg/chair, widening with depth below the slit top — the opening
+    beside the thigh in the reference photo. Without this the two edges
+    (close in theta) draped to nearly the same place and merged. */
+ if(isSitting()&&S.slit>0&&S.slitSides!=='none'){
+  const slitTop=hemY()+S.slit/100;
+  if(y<slitTop+.02){const depth=clamp((slitTop-y)/Math.max(.01,S.slit/100),0,1);
+   for(const side of slitSidesList()){
+    const dd=Math.atan2(Math.sin(theta-side),Math.cos(theta-side));
+    const half=slitHalfAt(depth);
+    const w=smooth(half+.38,half,Math.abs(dd))*Math.pow(depth,.65);
+    if(w<=0)continue;
+    const front=Math.cos(theta)>=0,dir=front?1:-1;
+    p[2]+=dir*.042*w;
+    p[1]+=(front?.014:-.022)*w;
+    p[0]+=Math.sign(Math.sin(theta)||1)*.014*w;}}
+  return resolveChair(p,theta);}
+ return p;}
 function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY();
  /* Finer mesh when sitting so cloth wrapping the seat edge/legs and the
     under-seat contact contour are smooth curves, not a coarse torn
     staircase (user screenshots: jagged spikes beside the chair). */
- const rows=isSitting()?72:56,cols=isSitting()?90:72;
+ const rows=isSitting()?72:56,cols=isSitting()?108:72;
  const pos=[],uv=[],idx=[],thOf=[];pinnedIndices=[];
  for(let r=0;r<=rows;r++){const f=r/rows;let y=top+(bot-top)*f;
   for(let c=0;c<=cols;c++){const th=c/cols*Math.PI*2;let yy2=y;
@@ -789,10 +821,7 @@ function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY();
   const th=(c+.5)/cols*Math.PI*2,y=top+(bot-top)*((r+.5)/rows);
   if(S.slit>0&&S.slitSides!=='none'&&y<slitTop){
    const depth=clamp((slitTop-y)/Math.max(.01,S.slit/100),0,1);
-   /* Sitting: slit omission must not eat the lap panel (a 38 cm slit on a
-      65 cm garment otherwise cuts the panel away above the hip). */
-   const half=isSitting()?(S.slitShape==='curved'?.05+.13*depth:.07)
-    :(S.slitShape==='curved'?.13+.33*depth:.19);
+   const half=slitHalfAt(depth);
    if(sideEnabled(th).dist<half)continue;}
   const a=r*(cols+1)+c,b=a+1,d=a+cols+1,e=d+1;
   /* No coarse under-seat centroid clip here — that dropped whole 2cm
@@ -808,11 +837,11 @@ function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY();
  if(isSitting()){
   const boxes=chairBoxes(),midCache=new Map();
   const P=i=>[pos[i*3],pos[i*3+1],pos[i*3+2]];
-  const insideBox=p=>boxes.some(b=>p[0]>b.x[0]-.0008&&p[0]<b.x[1]+.0008&&p[1]>b.y[0]-.0008&&p[1]<b.y[1]+.0008&&p[2]>b.z[0]-.0008&&p[2]<b.z[1]+.0008);
-  const triHits=t=>{const[a,b,c]=t.map(P),N=7;
+  const insideBox=p=>boxes.some(b=>p[0]>b.x[0]-.0025&&p[0]<b.x[1]+.0025&&p[1]>b.y[0]-.0025&&p[1]<b.y[1]+.0025&&p[2]>b.z[0]-.0025&&p[2]<b.z[1]+.0025);
+  const triHits=t=>{const[a,b,c]=t.map(P),N=9;
    const mn=[Math.min(a[0],b[0],c[0]),Math.min(a[1],b[1],c[1]),Math.min(a[2],b[2],c[2])];
    const mx=[Math.max(a[0],b[0],c[0]),Math.max(a[1],b[1],c[1]),Math.max(a[2],b[2],c[2])];
-   if(!boxes.some(bx=>mn[0]<bx.x[1]+.0015&&mx[0]>bx.x[0]-.0015&&mn[1]<bx.y[1]+.0015&&mx[1]>bx.y[0]-.0015&&mn[2]<bx.z[1]+.0015&&mx[2]>bx.z[0]-.0015))return false;
+   if(!boxes.some(bx=>mn[0]<bx.x[1]+.003&&mx[0]>bx.x[0]-.003&&mn[1]<bx.y[1]+.003&&mx[1]>bx.y[0]-.003&&mn[2]<bx.z[1]+.003&&mx[2]>bx.z[0]-.003))return false;
    for(let i=0;i<=N;i++)for(let j=0;j<=N-i;j++){const u=i/N,v=j/N,w=1-u-v;
     if(insideBox([a[0]*u+b[0]*v+c[0]*w,a[1]*u+b[1]*v+c[1]*w,a[2]*u+b[2]*v+c[2]*w]))return true;}
    return false;};
@@ -831,7 +860,7 @@ function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY();
    const id=thOf.length-1;midCache.set(k,id);return id;};
   const subdivide=(t,depth)=>{
    const hit=triHits(t);
-   if((depth<6&&hit)||(depth<5&&crossesUnder(t))){
+   if((depth<7&&hit)||(depth<5&&crossesUnder(t))){
     const[a,b,c]=t,ab=mid(a,b),bc=mid(b,c),ca=mid(c,a);
     subdivide([a,ab,ca],depth+1);subdivide([ab,b,bc],depth+1);
     subdivide([ca,bc,c],depth+1);subdivide([ab,bc,ca],depth+1);return;}
@@ -1235,9 +1264,9 @@ function tube(points,radius,mat,closed=false){if(points.length<2)return null;
 /* Piping follows the drape; only piping pooled flat ON the seat surface
    is omitted (back-hem piping behind the edge and hem piping hanging
    beside the chair are kept, so no ragged gaps in the piping). */
-function pipingRuns(pts,radius,mat,closed=false,keepMask=null){
- const keep=pts.map((p,i)=>(!keepMask||keepMask[i])&&!(underSeat(p)&&Math.abs(p[0])<.22)
-  &&!(isSitting()&&p[1]<Y().hip-.089&&p[1]>Y().hip-.17&&p[2]<.12&&p[2]>-.20&&Math.abs(p[0])<.22));
+function pipingRuns(pts,radius,mat,closed=false,keepMask=null,keepAll=false){
+ const keep=pts.map((p,i)=>(!keepMask||keepMask[i])&&(keepAll||(!(underSeat(p)&&Math.abs(p[0])<.22)
+  &&!(isSitting()&&p[1]<Y().hip-.089&&p[1]>Y().hip-.17&&p[2]<.12&&p[2]>-.20&&Math.abs(p[0])<.22))));
  if(keep.every(Boolean)){const t=tube(pts,radius,mat,closed);return t?[t]:[];}
  const runs=[];let cur=[];
  const n=pts.length,total=closed?n*2:n;
@@ -1285,8 +1314,16 @@ function frogMesh(){const g=new THREE.Group(),s=S.frogSize/100;
  default:add(new THREE.CapsuleGeometry(.006,.05,4,10),0,0,0,0,0,Math.PI/2);
   add(tor(.013,.0045),-.04,0,0);add(new THREE.SphereGeometry(.01,16,12),.04,0,.004);}
  g.scale.setScalar(s);return g;}
-function placeFrog(theta,y,off=.012){const p=surf(theta,y,off),f=frogMesh();
- f.position.set(...p);f.lookAt(p[0]+Math.sin(theta),p[1],p[2]+Math.cos(theta));accessories.add(f);}
+function surfNormal(theta,y,off=0){const p=surf(theta,y,off);
+ const pt=surf(theta+.03,y,off),py=surf(theta,y+.02,off);
+ const a=[pt[0]-p[0],pt[1]-p[1],pt[2]-p[2]],b=[py[0]-p[0],py[1]-p[1],py[2]-p[2]];
+ let n=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+ const l=Math.hypot(...n)||1;n=n.map(v=>v/l);
+ /* Orient outward (away from body axis / posed cloth interior). */
+ if(n[0]*Math.sin(theta)+n[2]*Math.cos(theta)<0)n=n.map(v=>-v);
+ return{p,n};}
+function placeFrog(theta,y,off=.012){const{p,n}=surfNormal(theta,y,off),f=frogMesh();
+ f.position.set(...p);f.lookAt(p[0]+n[0],p[1]+n[1],p[2]+n[2]);accessories.add(f);}
 function buildAccessories(){accessories.clear();const yy=Y();
  const pipeMat=new THREE.MeshStandardMaterial({color:S.pipingColor,roughness:.55});
  const pipeR=.00042*S.pipingW; /* pipingW mm = approx diameter: default 6 -> 2.5mm radius / 5mm dia, not 13mm rod */
@@ -1474,15 +1511,16 @@ function buildAccessories(){accessories.clear();const yy=Y();
  {const pts=[],keepMask=[];
   /* Hem piping must break at the slit openings instead of bridging the gap
      (bridging + vertical slit piping read as a rectangular gold frame). */
-  const hemHalf=isSitting()?(S.slitShape==='curved'?.18:.07):(S.slitShape==='curved'?.46:.19);
+  const hemHalf=slitHalfAt(1);
   for(let c=0;c<144;c++){const th=c/144*Math.PI*2;pts.push(surf(th,hemY()+.002,.004));
    let keep=true;
-   if(S.slit>0&&S.slitSides!=='none')for(const side of[Math.PI/2,-Math.PI/2]){
-    if(!(S.slitSides==='both'||(side>0)===(S.slitSides==='right')))continue;
+   if(S.slit>0)for(const side of slitSidesList()){
     const dd=Math.abs(Math.atan2(Math.sin(th-side),Math.cos(th-side)));
-    if(dd<hemHalf+.03)keep=false;}
-   keepMask.push(keep);}
-  if(rows>0)for(const t of pipingRuns(pts,pipeR*1.18,pipeMat,true,keepMask))accessories.add(t);}
+    if(dd<hemHalf+.02)keep=false;}
+   keepMask.push(keep&&!underSeat(pts[pts.length-1]));}
+  /* keepAll: only the slit gap breaks hem piping; dropping seat-pooled
+     points fragmented it into jagged gold pieces on the seat. */
+  if(rows>0)for(const t of pipingRuns(pts,pipeR*1.18,pipeMat,true,keepMask,true))accessories.add(t);}
  if(false&&S.slit>0&&S.slitSides!=='none'&&!isSitting()){
   /* Slit underlap (disabled: it filled the opening as a flat cream trapezoid; leg + lining interior read better): recessed lining-colour panel behind the opening so the
      gap between piping and leg reads as lining, not black void/frame. */
@@ -1500,20 +1538,27 @@ function buildAccessories(){accessories.clear();const yy=Y();
    gU.setAttribute('position',new THREE.Float32BufferAttribute(posU,3));
    gU.setIndex(idxU);gU.computeVertexNormals();
    const mU=new THREE.Mesh(gU,uMat);accessories.add(mU);}}
- if(S.slitPiping&&S.slit>0&&S.slitSides!=='none'){
-  const sides=S.slitSides==='both'?[Math.PI/2,-Math.PI/2]:[S.slitSides==='right'?Math.PI/2:-Math.PI/2];
-  for(const side of sides)for(const sgn of[-1,1]){const pts=[];
-   for(let i=0;i<=24;i++){const f=i/24,y=hemY()+S.slit/100*(1-f)-.008*(1-f);
-    /* Piping centre sits just inside the cloth edge: geometry omission is
-       cell-centred (5° cells), so the exact half-width line floated in the
-       omitted gap outside the silhouette as a gold rod. +.045 rad puts it
-       on the cloth, embedded with a small surface offset. */
-    const half=(isSitting()?(S.slitShape==='curved'?.05+.13*f:.07):(S.slitShape==='curved'?.13+.33*f:.19))+.05;
-    pts.push(surf(side+sgn*half,y,-.0012));}
-   for(const t of pipingRuns(pts,pipeR*.78,pipeMat,false))accessories.add(t);}
-  if(S.slitReinforce)for(const side of sides){const p=surf(side-.15,hemY()+S.slit/100-.010,.002);
-   const tri=new THREE.Mesh(new THREE.ConeGeometry(.008,.016,3),pipeMat);
-   tri.position.set(...p);tri.rotation.x=Math.PI;accessories.add(tri);}}
+ if((S.slitPiping||S.slitReinforce)&&S.slit>0&&S.slitSides!=='none'){
+  const sides=slitSidesList();
+  if(S.slitPiping)for(const side of sides)for(const sgn of[-1,1]){const pts=[];
+   for(let i=0;i<=36;i++){const f=i/36,y=hemY()+S.slit/100*(1-f)-.004*(1-f);
+    /* Piping just inside the cloth edge (half-.015 rad), following the
+       posed edge separation via surf(); keepAll so the tube is one
+       continuous curve per edge — dropping seat-pooled points left
+       jagged gold fragments pooled on the seat. */
+    const half=Math.max(.03,slitHalfAt(f)-.015);
+    pts.push(surf(side+sgn*half,y,.0012));}
+   for(const t of pipingRuns(pts,pipeR*.78,pipeMat,false,pts.map(p=>!underSeat(p)),true))accessories.add(t);}
+  if(S.slitReinforce)for(const side of sides){
+   /* 衩頭三角套結 seated ON the front panel edge just below slit top,
+      oriented to the cloth normal (was at side-.15 for both sides —
+      on the back panel for the left slit — with arbitrary rotation). */
+   const thF=side-Math.sign(side)*(slitHalfAt(.04)+.035);
+   const{p,n}=surfNormal(thF,hemY()+S.slit/100-.012,.002);
+   const tri=new THREE.Mesh(new THREE.ConeGeometry(.009,.020,3),pipeMat);
+   tri.position.set(...p);tri.scale.set(1,1,.35);
+   tri.lookAt(p[0]+n[0],p[1]+n[1],p[2]+n[2]);tri.rotateX(Math.PI);
+   accessories.add(tri);}}
  /* closures + frogs */
  const showFrogs=S.closure==='frog';
  if(showFrogs){
@@ -1524,8 +1569,12 @@ function buildAccessories(){accessories.clear();const yy=Y();
    else for(let i=0;i<S.frogCount;i++)placeFrog(0,yy.neck-.055-i*.09);}
   if(S.frogPos==='collar')placeFrog(0,yy.neck-.048,.02);
   if(S.frogPos==='waist')for(let i=0;i<Math.min(3,S.frogCount);i++)placeFrog(Math.PI/2,yy.waist+.05-i*.09);
-  if(S.frogPos==='slit'||S.frogPos==='all')for(const side of[Math.PI/2,-Math.PI/2])
-   placeFrog(side,hemY()+S.slit/100+.03);}
+  if((S.frogPos==='slit'||S.frogPos==='all')&&S.slit>0)
+   for(const side of slitSidesList())
+    /* Seated on cloth at the slit top, spanning the front panel edge
+       (was at theta=side above the top with horizontal orientation,
+       floating detached from the draped cloth in sitting pose). */
+    placeFrog(side-Math.sign(side)*slitHalfAt(0)*.45,hemY()+S.slit/100+.004,.004);}
  if(S.closure==='hiddenFrog'||S.closure==='metal'){
   const dotMat=new THREE.MeshStandardMaterial({color:S.closure==='metal'?0xb8b8c0:S.frogColor,metalness:S.closure==='metal'?.9:0,roughness:.35});
   const pts=path.length?path:[[0,yy.neck],[.4,yy.bust],[1.2,yy.waist]];
@@ -1660,7 +1709,7 @@ $('#slitPreset').onchange=e=>{if(e.target.value){S.slit=+e.target.value;syncInpu
 $('#unitCm').onclick=()=>{unit='cm';$('#unitCm').classList.add('on');$('#unitIn').classList.remove('on');syncInputs();};
 $('#unitIn').onclick=()=>{unit='in';$('#unitIn').classList.add('on');$('#unitCm').classList.remove('on');syncInputs();};
 const PRESETS={
- school:{type:'changshan',fit:'regular',length:118,hem:'straight',ease:6,slit:34,slitSides:'both',slitShape:'curved',
+ school:{type:'changshan',fit:'regular',length:108,hem:'straight',ease:6,slit:32,slitSides:'both',slitShape:'curved',
   fabric:'school',baseColor:'#a8c8e8',pipingColor:'#ffffff',pipingRows:1,collar:'standard',collarH:4,sleeve:'cross',sleeveLen:24,
   placket:'slant',closure:'frog',frogStyle:'bar',frogCount:5,frogColor:'#7fa8c9',lining:true,liningColor:'#ffffff',safetyShorts:true,pattern:'plain'},
  shanghai:{type:'cheongsam',fit:'tight',length:128,hem:'straight',ease:2.5,slit:48,fabric:'silk',baseColor:'#14532d',

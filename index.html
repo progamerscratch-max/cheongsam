@@ -101,7 +101,7 @@ footer a{color:var(--gold)}
 <div class="toolbar" role="group" aria-label="坐姿後襬">
 <label>坐姿後襬 Back hem
 <select data-k="backHem">
-<option value="sweep" selected>掃裙（順襬至椅邊垂下）</option>
+<option value="sweep" selected>掃裙（後襬壓在大腿與椅面之間）</option>
 <option value="nosweep">不掃裙（後襬垂椅後）</option>
 </select></label>
 </div>
@@ -412,7 +412,7 @@ frogStyle:{bar:'一字扣',leaf:'枝葉型',endless:'盤長結',huiwen:'回紋�
 frogMaterial:{cord:'布繩盤結',satin:'緞面繩',metal:'金屬',jade:'玉石珠',pearl:'珍珠'},
 frogPos:{placket:'領口＋襟',collar:'只領口',waist:'腰側',slit:'衩口',all:'領口＋襟＋衩口'},
 embroideryPos:{chest:'胸前',hem:'下襬',collar:'領口',all:'全身散點'},
-backHem:{sweep:'掃裙（順襬至椅邊垂下）',nosweep:'不掃裙（後襬垂椅後）'}};
+backHem:{sweep:'掃裙（後襬壓在大腿與椅面之間）',nosweep:'不掃裙（後襬垂椅後）'}};
 
 /* ---------- pattern canvas ---------- */
 const drawC=$('#draw'), dctx=drawC.getContext('2d');
@@ -607,7 +607,10 @@ function resolveChair(p,theta){if(!isSitting())return p;
       falls beside the seat, everything else rests on the seat top
       (contact, not penetration). Other parts: nearest face. */
    if(b.n==='seat'){
-    if(f<-.25&&(z<-.225||(S.backHem==='nosweep'&&z<-.10)))z=b.z[0]-c;
+    /* 壓在腿下： back/side cloth is trapped flat ON the seat top under
+       the thighs — never routed behind or beside the seat. */
+    if(S.backHem==='sweep')y=b.y[1]+.012;
+    else if(f<-.25&&(z<-.225||(S.backHem==='nosweep'&&z<-.10)))z=b.z[0]-c;
     else if(Math.abs(u)>.55&&Math.abs(x)>.16)x=(x<0?b.x[0]-c:b.x[1]+c);
     else y=b.y[1]+.012; /* rest clearly above seat top: interpolation sag between vertices otherwise dips into slab and leaf-dropping speckles holes */
    }else{
@@ -673,18 +676,32 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
       behind the chair. Gather undulation where cloth bunches on seat. */
    const lenF=clamp((S.length-65)/75,0,1);
    const gather=.007*Math.sin(dn*22+Math.sin(theta)*4)*Math.exp(-Math.pow((dn-.34)/.24,2));
+   const under=S.backHem==='sweep'; /* 掃裙 = 後襬壓在大腿與椅面之間 */
+   /* 壓在腿下 under-legs: side/back cloth curves down behind the
+      buttocks then FORWARD, trapped flat between thigh underside and
+      seat top (layer at hip-.080, seat top is hip-.092). Hem ends
+      under the legs; long hems gather flat and may peek at the seat
+      front edge. Nothing hangs beside or behind the chair. */
+   const flatGather=.003*Math.sin(dn*26+u*3)*smooth(.15,.32,dn);
    const sideFall=.070+.170*lenF;
-   const sideY=yy.hip+(.014-sideFall*(1-Math.exp(-dn/.16))+gather)*bs;
-   const sideZ=(.030-.090*Math.tanh(dn/.25))*bs;
+   let sideY=yy.hip+(.014-sideFall*(1-Math.exp(-dn/.16))+gather)*bs;
+   let sideZ=(.030-.090*Math.tanh(dn/.25))*bs;
+   if(under){
+    sideY=yy.hip+(.014-.096*(1-Math.exp(-dn/.10))+flatGather)*bs;
+    sideZ=(-.020-.055*smooth(0,.15,dn)+.36*smooth(.09,.56,dn))*bs;
+   }
    /* 後襬 back hem, two sitting behaviours (user-selectable):
-      掃裙 sweep (default, elegant): back cloth is swept over the seat
-      surface to the seat's back edge, then drapes softly down just
-      behind/beside that edge — not trapped under the buttocks.
+      掃裙 sweep (default): back hem is swept under and pressed flat
+      between the thigh underside and the seat top （壓在大腿與椅面之間）,
+      hem ending under the legs — handled by the `under` routing above.
       不掃裙 nosweep: back hem falls behind the chair as a soft pointed
       flap, longer than sweep but folded/gathered, not a floor sail
       unless the garment is truly floor-length. */
    let backY,backZ;
-   if(S.backHem==='nosweep'){
+   if(under){
+    backY=yy.hip+(.010-.092*(1-Math.exp(-dn/.09))+flatGather)*bs;
+    backZ=(-.140-.045*smooth(0,.16,dn)+.385*smooth(.08,.56,dn))*bs;
+   }else if(S.backHem==='nosweep'){
     const backFall=.10+.30*lenF;
     backY=yy.hip+(.005-backFall*(1-Math.exp(-dn/.22))+gather*.8)*bs;
     backZ=-(.160+.240*Math.tanh(dn/.22))*bs;
@@ -700,7 +717,7 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
    else{const w=Math.pow(-f,.8);ty=sideY+(backY-sideY)*w;tz=sideZ+(backZ-sideZ)*w;}
    /* Short garments: side cloth stays up wrapping the outer thigh
       instead of falling beside the seat and exposing the hip. */
-   if(S.length<90&&f>=-.35&&f<.45){
+   if(S.length<90&&f>=-.35&&f<.45&&!(under&&f<.10)){
     const wrapY=yy.hip+(.045-.50*dn)*bs;
     if(ty<wrapY)ty=ty+(wrapY-ty)*.75;}
    /* Side cloth rests ON the seat surface (softly, no hard shelf edge)
@@ -717,6 +734,9 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
    let xw;
    if(f>0)xw=1+t*(.04+.05*lapBoost*Math.pow(Math.abs(u),.7)-shinTaper*Math.abs(u)
      +(S.length<90?.32*Math.pow(Math.abs(u),.8):0));
+   else if(under)
+    /* trapped under thighs: keep within seat/thigh width, no spread */
+    xw=1+t*.04*Math.abs(u);
    else if(S.backHem==='nosweep')
     xw=1+t*(.12*Math.abs(u)+.45*Math.pow(Math.abs(u),.8)*smooth(.04,.30,dn));
    else /* sweep: side-back sectors spread beside the seat edges */
@@ -726,12 +746,12 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
       and only their piping dangles in air beside the chair. The flap
       then tapers inward toward its hem — a soft pointed flap beside
       the chair (reference), not a wide rigid sail. */
-   if(f<.45)xw+=t*(.35*Math.exp(-Math.pow((Math.abs(u)-.88)/.26,2))*smooth(.08,.28,dn)
+   if(f<.45&&!under)xw+=t*(.35*Math.exp(-Math.pow((Math.abs(u)-.88)/.26,2))*smooth(.08,.28,dn)
      -.10*Math.exp(-Math.pow((Math.abs(u)-.88)/.30,2))*smooth(.35,.65,dn));
    /* Narrow cheongsam side-back cloth must still clear the seat edge
       (|x|>.24) or the under-seat clip eats the hanging flap: widen
       just enough to reach beside the seat, whatever the garment rx. */
-   if(f<.45&&Math.abs(u)>.45&&Math.abs(x)>.02){
+   if(f<.45&&!under&&Math.abs(u)>.45&&Math.abs(x)>.02){
     const want=.275*bs*smooth(.08,.30,dn);
     if(Math.abs(x*xw)<want)xw=Math.min(2.3,want/Math.abs(x));}
    x*=xw;
@@ -825,9 +845,14 @@ function surf(theta,y,off=0){const[rx,rz]=radiiAt(y);
           (.005+(hemZ-.005)*dP)];
     }else{
      /* Back edge: down beside the seat to the hanging flap hem;
-        不掃裙 routes further back and lower behind the chair. */
-     const ns=S.backHem==='nosweep';
-     tgt=[sgn*(.205+.065*dP)*bs,
+        不掃裙 routes further back and lower behind the chair;
+        壓在腿下 dives under the thigh and runs forward trapped
+        between thigh underside and seat top, hem under the leg. */
+     const ns=S.backHem==='nosweep',un=S.backHem==='sweep';
+     tgt=un?[sgn*(.205-.030*dP)*bs,
+          yy.hip+(.052-.134*dP)*bs,
+          (.005+(.105+.075*lenF)*dP)*bs]
+        :[sgn*(.205+.065*dP)*bs,
           yy.hip+(.052-(.24+.10*lenF+(ns?.08:0))*dP)*bs,
           (.005-((ns?.24:.17)+.05*lenF)*dP)*bs];
     }

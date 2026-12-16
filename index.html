@@ -627,9 +627,19 @@ function buildMannequin(){mannequin.clear();limbRefs={};const yy=Y(),j=jointPosi
  hair.position.set(0,yy.head+.012,-.012);hair.scale.set(.9,1.1,.96);hair.rotation.x=-.25;
  const bun=add(new THREE.Mesh(new THREE.SphereGeometry(.045,20,16),hairMat));bun.position.set(0,yy.head+.09,-.085);
  const neck=add(limbMesh(S.neck/100/(2*Math.PI)*.9));setLimb(neck,[0,yy.shoulder-.03,0],[0,yy.head-.08,0]);
- const torso=add(new THREE.Mesh(new THREE.SphereGeometry(1,36,28),skinMat));
- const[trx,trz]=radiiAt(yy.bust);torso.scale.set(trx*.94,(yy.shoulder-yy.hip)*.62,trz*.94);
- torso.position.set(0,(yy.shoulder+yy.hip)/2,0);
+ // Torso follows the garment profile (scaled inside it) so it never pokes
+ // through the narrower waist/abdomen, which showed as a bare band on 長衫.
+ const torsoRows=24,torsoCols=40,tPos=[],tIdx=[];
+ for(let r=0;r<=torsoRows;r++){const y=yy.hip-.06+(yy.shoulder-yy.hip+.06)*r/torsoRows;
+  const[trx,trz]=radiiAt(Math.min(y,yy.shoulder));
+  for(let c=0;c<=torsoCols;c++){const th=c/torsoCols*Math.PI*2;
+   tPos.push(trx*.92*Math.sin(th),y,trz*.92*Math.cos(th));}}
+ for(let r=0;r<torsoRows;r++)for(let c=0;c<torsoCols;c++){
+  const a=r*(torsoCols+1)+c,b=a+1,d=a+torsoCols+1,e=d+1;tIdx.push(a,d,b,b,d,e);}
+ const torsoGeom=new THREE.BufferGeometry();
+ torsoGeom.setAttribute('position',new THREE.Float32BufferAttribute(tPos,3));
+ torsoGeom.setIndex(tIdx);torsoGeom.computeVertexNormals();
+ const torso=add(new THREE.Mesh(torsoGeom,skinMat));torso.castShadow=true;
  const hips=add(new THREE.Mesh(new THREE.SphereGeometry(1,32,24),skinMat));
  const[hrx,hrz]=radiiAt(yy.hip);hips.scale.set(hrx*.95,.13,hrz*.95);hips.position.set(0,yy.hip,0);
  for(const[side,sh,el,wr]of[['L',j.shL,j.elL,j.wrL],['R',j.shR,j.elR,j.wrR]]){

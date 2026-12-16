@@ -574,6 +574,50 @@ const isSitting=()=>['sit','sitSlant','cross'].includes(S.pose);
 const seatTopY=()=>{const yy=Y(),bs=H()/1.63;
  return .07*bs+(yy.knee-yy.ankle)-.047*bs;};
 const sitOffset=()=>seatTopY()+.092*(H()/1.63)-Y().hip;
+/* Chair collision volumes (長衫旗袍不穿透椅子): boxes matching the actual
+   chair meshes in buildMannequin (seat slab, 4 legs, back posts, back
+   rails), converted to figure-local coordinates (world y - sitOffset).
+   Every garment point from posePoint/surf — cloth, lining (shared
+   geometry), hem/slit piping, frogs and other surf-derived accessories —
+   is resolved against these boxes with 4mm clearance, so cloth can rest
+   ON the seat top or drape beside/behind the chair but never pass
+   through any chair part. Legs are boxes around the cylinders
+   (conservative). */
+function chairBoxes(){const st=seatTopY(),off=sitOffset(),ly=wy=>wy-off;
+ const boxes=[{n:'seat',x:[-.24,.24],y:[ly(st-.04),ly(st)],z:[-.25,.21]}];
+ for(const cx of[-.21,.21])for(const cz of[-.2,.17])
+  boxes.push({n:'leg',x:[cx-.02,cx+.02],y:[ly(0),ly(st-.04)],z:[cz-.02,cz+.02]});
+ for(const cx of[-.21,.21])
+  boxes.push({n:'post',x:[cx-.0175,cx+.0175],y:[ly(st),ly(st+.55)],z:[-.2625,-.2275]});
+ for(const[ry,rh]of[[st+.52,.07],[st+.33,.055]])
+  boxes.push({n:'rail',x:[-.2275,.2275],y:[ly(ry-rh/2),ly(ry+rh/2)],z:[-.26,-.23]});
+ return boxes;}
+function resolveChair(p,theta){if(!isSitting())return p;
+ let[x,y,z]=p;const c=.004,boxes=chairBoxes();
+ const f=theta===undefined?0:Math.cos(theta),u=theta===undefined?0:Math.sin(theta);
+ for(let pass=0;pass<4;pass++){let moved=false;
+  for(const b of boxes){
+   if(x<=b.x[0]-c||x>=b.x[1]+c||y<=b.y[0]-c||y>=b.y[1]+c||z<=b.z[0]-c||z>=b.z[1]+c)continue;
+   /* Inside the clearance-expanded box: push out to its surface.
+      Seat: direction depends on sector — back cloth routes behind the
+      seat back edge （不掃裙） or rests on the seat top （掃裙）, side cloth
+      falls beside the seat, everything else rests on the seat top
+      (contact, not penetration). Other parts: nearest face. */
+   if(b.n==='seat'){
+    if(f<-.25&&(z<-.225||(S.backHem==='nosweep'&&z<-.10)))z=b.z[0]-c;
+    else if(Math.abs(u)>.55&&Math.abs(x)>.16)x=(x<0?b.x[0]-c:b.x[1]+c);
+    else y=b.y[1]+c;
+   }else{
+    const pens=[[x-(b.x[0]-c),0,-1],[(b.x[1]+c)-x,0,1],
+     [y-(b.y[0]-c),1,-1],[(b.y[1]+c)-y,1,1],
+     [z-(b.z[0]-c),2,-1],[(b.z[1]+c)-z,2,1]];
+    pens.sort((a,b2)=>a[0]-b2[0]);
+    const[,axis,sgn]=pens[0],lim=sgn<0?0:1;
+    if(axis===0)x=b.x[lim]+sgn*c;else if(axis===1)y=b.y[lim]+sgn*c;else z=b.z[lim]+sgn*c;
+   }
+   moved=true;}
+  if(!moved)break;}
+ return[x,y,z];}
 /* Sitting drape: instead of rotating the whole lower garment as a rigid hoop
    (which left the back panel hanging under the chair and the hem piping as a
    tilted ellipse over the thigh), the front panel is laid over the lap/thighs
@@ -675,7 +719,7 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
    const nx=x*Math.cos(ang)+z*Math.sin(ang)+.10*tt,nz=-x*Math.sin(ang)+z*Math.cos(ang);x=nx;z=nz;}
   if(S.pose==='cross'&&p[1]<yy.hip){const tt=smooth(yy.hip,yy.knee,p[1]);
    z+=.05*tt*Math.max(0,f);x+=.03*tt;y+=.02*tt*Math.max(0,f);}
-  return[x,y,z];
+  return resolveChair([x,y,z],theta);
  }
  if(isSitting()){
   const a=-1.32*smooth(yy.hip+.02,yy.hip-.20,y);
@@ -719,7 +763,7 @@ function surf(theta,y,off=0){const[rx,rz]=radiiAt(y);
      x+=Math.sign(Math.sin(theta)||1)*.007*w;}}}}
  return posePoint([x,y,z],theta);}
 function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY(),rows=56,cols=72;
- const pos=[],uv=[],idx=[];pinnedIndices=[];
+ const pos=[],uv=[],idx=[],thOf=[];pinnedIndices=[];
  for(let r=0;r<=rows;r++){const f=r/rows;let y=top+(bot-top)*f;
   for(let c=0;c<=cols;c++){const th=c/cols*Math.PI*2;let yy2=y;
    if(f>.82){const hf=(f-.82)/.18;
@@ -727,12 +771,13 @@ function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY(),row
     if(S.hem==='wave')yy2+=.022*hf*Math.sin(th*6);
     /* Sitting hem is soft cloth: gentle undulation, not a rigid line. */
     if(isSitting())yy2+=.010*hf*hf*Math.sin(th*5+1.1)+.005*hf*Math.sin(th*9);}
-   const p=surf(th,yy2);pos.push(...p);uv.push(c/cols,1-f);
+   const p=surf(th,yy2);pos.push(...p);uv.push(c/cols,1-f);thOf.push(th);
    if(r<2&&c<cols)pinnedIndices.push(r*(cols+1)+c);}}
  const slitTop=bot+S.slit/100;
  const sideEnabled=th=>{const dR=Math.abs(Math.atan2(Math.sin(th-Math.PI/2),Math.cos(th-Math.PI/2)));
   const dL=Math.abs(Math.atan2(Math.sin(th+Math.PI/2),Math.cos(th+Math.PI/2)));
   return{dist:Math.min(S.slitSides==='both'||S.slitSides==='right'?dR:9,S.slitSides==='both'||S.slitSides==='left'?dL:9)};};
+ const tris=[];
  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
   const th=(c+.5)/cols*Math.PI*2,y=top+(bot-top)*((r+.5)/rows);
   if(S.slit>0&&S.slitSides!=='none'&&y<slitTop){
@@ -747,7 +792,45 @@ function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY(),row
      so no white lining flap hangs beneath the chair in sitting poses. */
   const cen=[(pos[a*3]+pos[e*3])/2,(pos[a*3+1]+pos[e*3+1])/2,(pos[a*3+2]+pos[e*3+2])/2];
   if(underSeat(cen))continue;
-  idx.push(a,d,b,b,d,e);}
+  tris.push([a,d,b],[b,d,e]);}
+ /* Chair non-penetration at triangle level: resolved vertices alone
+    still let triangle edges cut through seat/leg corners. Any triangle
+    whose interior enters a chair volume is midpoint-subdivided and the
+    new vertices resolved against the chair, recursively (depth 4), so
+    cloth wraps around seat edges/legs/posts instead of through them. */
+ if(isSitting()){
+  const boxes=chairBoxes(),midCache=new Map();
+  const P=i=>[pos[i*3],pos[i*3+1],pos[i*3+2]];
+  const insideBox=p=>boxes.some(b=>p[0]>b.x[0]-.0015&&p[0]<b.x[1]+.0015&&p[1]>b.y[0]-.0015&&p[1]<b.y[1]+.0015&&p[2]>b.z[0]-.0015&&p[2]<b.z[1]+.0015);
+  const triHits=t=>{const[a,b,c]=t.map(P),N=10;
+   const mn=[Math.min(a[0],b[0],c[0]),Math.min(a[1],b[1],c[1]),Math.min(a[2],b[2],c[2])];
+   const mx=[Math.max(a[0],b[0],c[0]),Math.max(a[1],b[1],c[1]),Math.max(a[2],b[2],c[2])];
+   if(!boxes.some(bx=>mn[0]<bx.x[1]+.0015&&mx[0]>bx.x[0]-.0015&&mn[1]<bx.y[1]+.0015&&mx[1]>bx.y[0]-.0015&&mn[2]<bx.z[1]+.0015&&mx[2]>bx.z[0]-.0015))return false;
+   for(let i=0;i<=N;i++)for(let j=0;j<=N-i;j++){const u=i/N,v=j/N,w=1-u-v;
+    if(insideBox([a[0]*u+b[0]*v+c[0]*w,a[1]*u+b[1]*v+c[1]*w,a[2]*u+b[2]*v+c[2]*w]))return true;}
+   return false;};
+  const mid=(i,j)=>{const k=i<j?i+'_'+j:j+'_'+i;
+   if(midCache.has(k))return midCache.get(k);
+   const a=P(i),b=P(j);
+   const p=resolveChair([(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2],(thOf[i]+thOf[j])/2);
+   pos.push(...p);uv.push((uv[i*2]+uv[j*2])/2,(uv[i*2+1]+uv[j*2+1])/2);
+   thOf.push((thOf[i]+thOf[j])/2);
+   const id=thOf.length-1;midCache.set(k,id);return id;};
+  const subdivide=(t,depth)=>{
+   if(depth<5&&triHits(t)){
+    const[a,b,c]=t,ab=mid(a,b),bc=mid(b,c),ca=mid(c,a);
+    subdivide([a,ab,ca],depth+1);subdivide([ab,b,bc],depth+1);
+    subdivide([ca,bc,c],depth+1);subdivide([ab,bc,ca],depth+1);return;}
+   /* Leaf: a triangle still entering a chair volume (e.g. cloth trapped
+      under the buttocks crossing the seat slab) is dropped — cloth ends
+      at the contact surface instead of penetrating. Same for cloth
+      underneath the seat footprint. */
+   if(triHits(t))return;
+   const[a,b,c]=t.map(P);
+   if(underSeat([(a[0]+b[0]+c[0])/3,(a[1]+b[1]+c[1])/3,(a[2]+b[2]+c[2])/3]))return;
+   idx.push(...t);};
+  for(const t of tris)subdivide(t,0);
+ }else for(const t of tris)idx.push(...t);
  const g=new THREE.BufferGeometry();
  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
  g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
@@ -1376,7 +1459,7 @@ function buildAccessories(){accessories.clear();const yy=Y();
   /* Hem piping must break at the slit openings instead of bridging the gap
      (bridging + vertical slit piping read as a rectangular gold frame). */
   const hemHalf=isSitting()?(S.slitShape==='curved'?.18:.07):(S.slitShape==='curved'?.46:.19);
-  for(let c=0;c<72;c++){const th=c/72*Math.PI*2;pts.push(surf(th,hemY()+.002,.004));
+  for(let c=0;c<144;c++){const th=c/144*Math.PI*2;pts.push(surf(th,hemY()+.002,.004));
    let keep=true;
    if(S.slit>0&&S.slitSides!=='none')for(const side of[Math.PI/2,-Math.PI/2]){
     if(!(S.slitSides==='both'||(side>0)===(S.slitSides==='right')))continue;
@@ -1404,7 +1487,7 @@ function buildAccessories(){accessories.clear();const yy=Y();
  if(S.slitPiping&&S.slit>0&&S.slitSides!=='none'){
   const sides=S.slitSides==='both'?[Math.PI/2,-Math.PI/2]:[S.slitSides==='right'?Math.PI/2:-Math.PI/2];
   for(const side of sides)for(const sgn of[-1,1]){const pts=[];
-   for(let i=0;i<=12;i++){const f=i/12,y=hemY()+S.slit/100*(1-f)-.008*(1-f);
+   for(let i=0;i<=24;i++){const f=i/24,y=hemY()+S.slit/100*(1-f)-.008*(1-f);
     /* Piping centre sits just inside the cloth edge: geometry omission is
        cell-centred (5° cells), so the exact half-width line floated in the
        omitted gap outside the silhouette as a gold rod. +.045 rad puts it

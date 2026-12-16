@@ -574,32 +574,44 @@ const sitOffset=()=>seatTopY()+.092*(H()/1.63)-Y().hip;
    clipped in buildGarmentGeometry, so cloth disappears under the seat the way
    a sat-on skirt does instead of hanging as a stiff flap. */
 function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
+ const sp=v=>Math.log1p(Math.exp(-Math.abs(v)))+Math.max(v,0); /* softplus */
  if(isSitting()&&theta!==undefined&&y<yy.hip+.02){
   const d=Math.max(0,yy.hip-y),f=Math.cos(theta),u=Math.sin(theta);
-  const t=smooth(yy.hip+.10,yy.hip-.02,y);
+  const bs=H()/1.63,dn=d/bs;
+  /* Wide blend from torso into the lap so cloth curves gradually at the
+     hip crease instead of hinging. */
+  const t=smooth(yy.hip+.14,yy.hip-.06,y);
   if(t>0){
-   /* Front panel drapes OVER the thighs: it follows the thigh-top surface
-      (high at the hip crease, sloping down toward the knee, then falling
-      down the shins when long), crowns over each thigh, dips between them,
-      and its outer edges fall down the sides of the thighs. The previous
-      constant-height frontY made a flat horizontal tray / rigid plate. */
-   const along=Math.min(d*1.95,.46); /* cloth travel along thigh top */
-   let frontZ=.045+along;
-   let frontY=yy.hip+.084-.19*along;
-   if(d>.32){const fall=d-.32;frontZ=.505+.02*smooth(.32,.5,d);
-    frontY=yy.hip+.026-fall*.98;}
-   const edgeFall=.095*Math.pow(smooth(.45,1,Math.abs(u)),1.6)*smooth(0,.14,d);
-   const crown=.011*Math.exp(-Math.pow((Math.abs(u)-.48)/.30,2))*smooth(0,.10,d);
-   const valley=.009*Math.exp(-Math.pow(u/.22,2))*smooth(0,.10,d);
-   frontY+=crown-valley-edgeFall;
-   const sideY=yy.hip+.015-d*.88,sideZ=.015+d*.16;
-   const backY=yy.hip+.005-d*.92,backZ=z-.02*smooth(0,.25,d);
+   /* Soft cloth arc: front profile is a smooth tanh/softplus curve —
+      tangent rotates gradually from along-the-thigh to vertical fall
+      past the knee, with NO 90-degree corner (cloth is soft). Previous
+      piecewise linear/plateau/vertical segments bent at right angles
+      at the lap edge and knee. */
+   let frontZ=(.035+.420*(.5+.5*Math.tanh((dn-.160)/.110)))*bs;
+   let frontY=yy.hip+(.088-.105*smooth(0,.38,dn)-.92*.075*sp((dn-.365)/.075))*bs;
+   /* Soft floor pooling for very long garments instead of sinking. */
+   const floorY=-sitOffset()+.010;
+   frontY=floorY+.030*sp((frontY-floorY)/.030);
+   frontZ+=.06*bs*smooth(.80,1.05,dn);
+   const edgeFall=.070*Math.pow(smooth(.45,1,Math.abs(u)),1.6)*smooth(0,.14,dn);
+   const crown=.008*Math.exp(-Math.pow((Math.abs(u)-.48)/.30,2))*smooth(0,.10,dn);
+   const valley=.014*Math.exp(-Math.pow(u/.22,2))*smooth(0,.10,dn);
+   /* Gentle radial folds in the bend zone + slight sag undulation. */
+   const bend=Math.exp(-Math.pow((dn-.32)/.17,2));
+   const fold=Math.sin(theta*7+1.3)*.0045*bend+Math.sin(u*9+dn*5)*.003*smooth(.05,.22,dn)*(1-smooth(.45,.75,dn));
+   frontY+=crown-valley-edgeFall+fold;
+   frontZ+=Math.cos(theta*7+1.3)*.003*bend;
+   /* Side/back panels fall in a catenary-like soft curve, not a line. */
+   const sideY=yy.hip+(.012-.85*.14*sp((dn-.10)/.14))*bs;
+   const sideZ=(.020+.10*Math.tanh(dn/.20))*bs;
+   const backY=yy.hip+(.005-.90*.15*sp((dn-.09)/.15))*bs;
+   const backZ=z-.03*bs*smooth(0,.25,dn);
    let ty,tz;
    if(f>=-.25){const w=smooth(-.05,.65,f);ty=sideY+(frontY-sideY)*w;tz=sideZ+(frontZ-sideZ)*w;}
    else{const w=Math.pow(-f,1.4);ty=sideY+(backY-sideY)*w;tz=sideZ+(backZ-sideZ)*w;}
-   /* Side/back cloth rests ON the seat surface instead of clipping
-      through it in ragged triangles. */
-   if(f<.35)ty=Math.max(ty,yy.hip-.090*(H()/1.63));
+   /* Side/back cloth rests ON the seat surface (softly, no hard shelf
+      edge) instead of clipping through it in ragged triangles. */
+   if(f<.35){const seatY=yy.hip-.090*bs;ty=seatY+.020*sp((ty-seatY)/.020);}
    y=y+(ty-y)*t;z=z+(tz-z)*t;
    /* Widen over/beside the thighs so side panels wrap the thigh instead
       of intersecting it; front panel spreads to cover both thighs. */
@@ -656,7 +668,9 @@ function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY(),row
   for(let c=0;c<=cols;c++){const th=c/cols*Math.PI*2;let yy2=y;
    if(f>.82){const hf=(f-.82)/.18;
     if(S.hem==='arc')yy2+=.035*hf*Math.abs(Math.cos(th));
-    if(S.hem==='wave')yy2+=.022*hf*Math.sin(th*6);}
+    if(S.hem==='wave')yy2+=.022*hf*Math.sin(th*6);
+    /* Sitting hem is soft cloth: gentle undulation, not a rigid line. */
+    if(isSitting())yy2+=.010*hf*hf*Math.sin(th*5+1.1)+.005*hf*Math.sin(th*9);}
    const p=surf(th,yy2);pos.push(...p);uv.push(c/cols,1-f);
    if(r<2&&c<cols)pinnedIndices.push(r*(cols+1)+c);}}
  const slitTop=bot+S.slit/100;
@@ -1021,6 +1035,10 @@ function buildMannequin(){mannequin.clear();limbRefs={};const yy=Y(),j=jointPosi
  torsoGeom.setAttribute('position',new THREE.Float32BufferAttribute(tPos,3));
  torsoGeom.setIndex(tIdx);torsoGeom.computeVertexNormals();
  const torso=add(new THREE.Mesh(torsoGeom,skinMat));torso.castShadow=true;
+ /* Upper-chest cap closing the torso top under the neckline, so looking
+    into a V/none/low neckline shows chest, not a hollow pale bib. */
+ {const[crx,crz]=radiiAt(yy.shoulder);
+  ellipsoid(mannequin,skinMat,[0,yy.shoulder-.078,0],[crx*.80,.048,crz*.68]);}
  const hips=add(new THREE.Mesh(new THREE.SphereGeometry(1,32,24),skinMat));
  const[hrx,hrz]=radiiAt(yy.hip);if(isSitting()){hips.scale.set(hrx*.82,.080,hrz*.85);hips.position.set(0,yy.hip+.008,0);}
  else{hips.scale.set(hrx*.95,.13,hrz*.95);hips.position.set(0,yy.hip,0);}
@@ -1066,7 +1084,7 @@ function pipingRuns(pts,radius,mat,closed=false,keepMask=null){
   else{if(cur.length>=2)runs.push(cur);cur=[];if(closed&&i>=n)break;}}
  if(cur.length>=2&&cur.length<=n)runs.push(cur);
  return runs.map(r=>tube(r,radius,mat,false)).filter(Boolean);}
-function placketPath(){const yy=Y(),n=yy.neck-.01,b=yy.bust,w=yy.waist,h=yy.hip;
+function placketPath(){const yy=Y(),n=yy.neck-.048,b=yy.bust,w=yy.waist,h=yy.hip;
  switch(S.placket){
  case 'slant':return[[0,n],[.28,n-.03],[.62,b+.05],[.95,b-.02],[1.28,w+.04],[1.45,w-.12]];
  case 'square':return[[0,n],[.55,n-.01],[.58,b+.02],[.95,b-.06],[1.35,w]];
@@ -1111,7 +1129,42 @@ function buildAccessories(){accessories.clear();const yy=Y();
  const pipeMat=new THREE.MeshStandardMaterial({color:S.pipingColor,roughness:.55});
  const pipeR=.00042*S.pipingW; /* pipingW mm = approx diameter: default 6 -> 2.5mm radius / 5mm dia, not 13mm rod */
  const clothMat=new THREE.MeshPhysicalMaterial({map:garmentTex,side:THREE.DoubleSide,roughness:garmentMat.roughness,sheen:garmentMat.sheen});
- /* collar */
+ /* collar + neckline yoke: cloth surface bridging the collar base ring
+    to the garment top edge all around. Without it the collar floated
+    detached above the garment top opening, leaving an uncovered skin/
+    pale gap between collar band and chest (user close-up). V/drop/none
+    keep an intentional finished opening via the yoke inner edge shape. */
+ {const cols=72,neckR=S.neck/100/(2*Math.PI);
+  const innerPt=th=>{const front=Math.cos(th);
+   let r=neckR*1.12+.012,y=yy.neck-.045;
+   if(S.collar==='none'){r=neckR*1.30+.014;y=yy.neck-.062-.028*Math.pow(Math.max(0,front),2);}
+   else if(S.collar==='v'){const w=Math.pow(Math.max(0,front),2.2);
+    y-=.165*w;r*=1+.55*w;}
+   else if(S.collar==='drop'){const ad=Math.atan2(Math.sin(th),Math.cos(th));
+    const w=Math.exp(-ad*ad/.035);y-=.060*w;r*=1+.28*w;}
+   else if(S.collar==='low')y=yy.neck-.058;
+   else if(S.collar==='square')r*=1+.16*Math.pow(Math.abs(Math.cos(2*th)),3);
+   return[r*1.14*Math.sin(th),y,r*.9*Math.cos(th)];};
+  const rowsY=7,posY=[],uvY=[],idxY=[];
+  for(let rI=0;rI<=rowsY;rI++){const t=rI/rowsY;
+   for(let c=0;c<=cols;c++){const th=c/cols*Math.PI*2;
+    const inn=innerPt(th),out=surf(th,yy.shoulder-.015,.0035);
+    const bulge=Math.sin(t*Math.PI)*.007;
+    posY.push(inn[0]+(out[0]-inn[0])*t,
+      inn[1]+(out[1]-inn[1])*t+bulge,
+      inn[2]+(out[2]-inn[2])*t);
+    uvY.push(c/cols*.42,t*.20);}}
+  for(let rI=0;rI<rowsY;rI++)for(let c=0;c<cols;c++){
+   const a=rI*(cols+1)+c,b=a+1,d=a+cols+1,e=d+1;idxY.push(a,b,d,b,e,d);}
+  const gY=new THREE.BufferGeometry();
+  gY.setAttribute('position',new THREE.Float32BufferAttribute(posY,3));
+  gY.setAttribute('uv',new THREE.Float32BufferAttribute(uvY,2));
+  gY.setIndex(idxY);gY.computeVertexNormals();
+  const yoke=new THREE.Mesh(gY,clothMat);yoke.castShadow=true;accessories.add(yoke);
+  /* Finished piping on intentional openings (none/V/drop/low). */
+  if(S.collarPiping&&['none','v','drop','low'].includes(S.collar)){
+   const pts=[];for(let c=0;c<cols;c++)pts.push(innerPt(c/cols*Math.PI*2));
+   const t=tube(pts,pipeR*.9,pipeMat,true);if(t)accessories.add(t);}}
  if(S.collar!=='none'){const cols=64,pos=[],idx=[],neckR=S.neck/100/(2*Math.PI);
   const hBase=S.collarH/100*(S.collar==='low'?.55:S.collar==='high'?1.55:1)*(0.75+S.collarStiff/200);
   for(let c=0;c<=cols;c++){const th=c/cols*Math.PI*2;let r=neckR*1.12+.012,h=hBase;
@@ -1122,7 +1175,13 @@ function buildAccessories(){accessories.clear();const yy=Y();
    if(S.collar==='v')h*=clamp(1-Math.max(0,front)*1.6,.04,1);
    if(S.collar==='drop')h*=clamp(1-Math.exp(-Math.pow(th<Math.PI?th:th-2*Math.PI,2)/.02)*.75,.2,1);
    const x=r*1.14*Math.sin(th),z=r*.9*Math.cos(th);
-   pos.push(x,yy.neck-.035,z,x,yy.neck-.035+h,z);}
+   /* Base overlaps the yoke inner ring (neck-.045) so no seam gap;
+      V/drop bases descend at the front with the yoke opening. */
+   let baseY=yy.neck-.058;
+   if(S.collar==='v')baseY-=.155*Math.pow(Math.max(0,front),2.2);
+   if(S.collar==='drop'){const ad=Math.atan2(Math.sin(th),Math.cos(th));
+    baseY-=.052*Math.exp(-ad*ad/.035);}
+   pos.push(x,baseY,z,x,yy.neck-.035+h,z);}
   for(let c=0;c<cols;c++){const a=c*2;idx.push(a,a+2,a+1,a+1,a+2,a+3);}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
   const uv=[],cu=(2*Math.PI*neckR)/(circAt(yy.bust)/100),cv=hBase/(S.length/100+.015);
@@ -1293,8 +1352,8 @@ function buildAccessories(){accessories.clear();const yy=Y();
    if(path.length){const curve=new THREE.CatmullRomCurve3(path.map(([t,y])=>new THREE.Vector3(t,y,0)));
     for(let i=0;i<S.frogCount;i++){const p=curve.getPoint(S.frogCount===1?0:i/(S.frogCount-1)*.96);
      placeFrog(p.x,p.y);}}
-   else for(let i=0;i<S.frogCount;i++)placeFrog(0,yy.neck-.03-i*.09);}
-  if(S.frogPos==='collar')placeFrog(0,yy.neck-.01,.02);
+   else for(let i=0;i<S.frogCount;i++)placeFrog(0,yy.neck-.055-i*.09);}
+  if(S.frogPos==='collar')placeFrog(0,yy.neck-.048,.02);
   if(S.frogPos==='waist')for(let i=0;i<Math.min(3,S.frogCount);i++)placeFrog(Math.PI/2,yy.waist+.05-i*.09);
   if(S.frogPos==='slit'||S.frogPos==='all')for(const side of[Math.PI/2,-Math.PI/2])
    placeFrog(side,hemY()+S.slit/100+.03);}

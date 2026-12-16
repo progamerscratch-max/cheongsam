@@ -621,9 +621,9 @@ function jointPositions(t=0){const yy=Y(),lower=isSitting()?(0.46-yy.hip):0,ly=g
   wrL:[-S.shoulder/200-.09,yy.hip-.02,swA],wrR:[S.shoulder/200+.09,yy.hip-.02,-swA]};}
 
 /* ---------- realistic hands / legs / feet (procedural) ---------- */
-const nailMat=new THREE.MeshPhysicalMaterial({color:0xe9c9b8,roughness:.28,clearcoat:.55});
+const nailMat=new THREE.MeshPhysicalMaterial({color:0xf3d7c6,roughness:.22,clearcoat:.6});
 const unitSphere=new THREE.SphereGeometry(1,18,14);
-const unitCyl=new THREE.CylinderGeometry(.84,1,1,14,1);
+const unitCyl=new THREE.CylinderGeometry(.92,1,1,14,1);
 function bodyScale(){return H()/1.63;}
 function ellipsoid(parent,mat,pos,scale,rot){const m=new THREE.Mesh(unitSphere,mat||skinMat);
  m.position.set(...pos);m.scale.set(...scale);if(rot)m.rotation.set(...rot);
@@ -634,15 +634,17 @@ function seg(parent,a,b,r,mat){const A=new THREE.Vector3(...a),B=new THREE.Vecto
  m.position.copy(A).add(B).multiplyScalar(.5);m.scale.set(r,len,r);
  m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());
  m.castShadow=true;parent.add(m);
- ellipsoid(parent,mat,a,[r*.98,r*.98,r*.98]);return m;}
+ ellipsoid(parent,mat,a,[r*.98,r*.98,r*.98]);
+ ellipsoid(parent,mat,b,[r*.92,r*.92,r*.92]);return m;}
 /* Leg: lofted elliptical sections hip(u=0) -> knee(u=1) -> ankle(u=2).
    Profile [u, lateral radius, front radius, back radius]: full thigh,
    kneecap front bulge, calf back bulge, narrow ankle. */
 const LEG_PROFILE=[[0,.084,.080,.094],[.16,.081,.077,.090],[.36,.072,.070,.080],
  [.56,.062,.062,.070],[.76,.053,.055,.060],[.90,.047,.054,.052],[1,.044,.056,.047],
  [1.10,.046,.048,.058],[1.24,.052,.050,.066],[1.42,.046,.046,.057],
- [1.62,.036,.038,.044],[1.80,.028,.031,.035],[1.93,.023,.027,.030],[2,.021,.026,.028]];
-const LEG_U=[0,.08,.16,.26,.36,.46,.56,.66,.76,.84,.90,.95,1,1.05,1.10,1.17,1.24,1.33,1.42,1.52,1.62,1.71,1.80,1.87,1.93,1.97,2];
+ [1.62,.036,.038,.044],[1.80,.028,.031,.035],[1.93,.023,.027,.030],[2,.021,.026,.028],
+ [2.07,.020,.024,.027],[2.14,.018,.022,.024]];
+const LEG_U=[0,.08,.16,.26,.36,.46,.56,.66,.76,.84,.90,.95,1,1.05,1.10,1.17,1.24,1.33,1.42,1.52,1.62,1.71,1.80,1.87,1.93,1.97,2,2.07,2.14];
 function legProfile(u){for(let i=0;i<LEG_PROFILE.length-1;i++){const a=LEG_PROFILE[i],b=LEG_PROFILE[i+1];
   if(u>=a[0]&&u<=b[0]){const t=(u-a[0])/(b[0]-a[0]),s=t*t*(3-2*t);
    return[1,2,3].map(k=>a[k]+(b[k]-a[k])*s);}}
@@ -685,15 +687,17 @@ function poseLeg(mesh,hip,knee,ank){const{cols,rows,sideSign}=mesh.userData;
  const t0=centers[1].clone().sub(centers[0]).normalize();
  const t1=centers[rows-1].clone().sub(centers[rows-2]).normalize();
  pos[topO]=centers[0].x-t0.x*.05;pos[topO+1]=centers[0].y-t0.y*.05;pos[topO+2]=centers[0].z-t0.z*.05;
- pos[botO]=centers[rows-1].x+t1.x*.04;pos[botO+1]=centers[rows-1].y+t1.y*.04-.02*k;
- pos[botO+2]=centers[rows-1].z+t1.z*.04;
+ /* Bottom cap sits inside the foot volume: the loft now extends past the
+    ankle (u>2) into the foot, so no exposed cap cone / dark strap band. */
+ pos[botO]=centers[rows-1].x+t1.x*.018;pos[botO+1]=centers[rows-1].y+t1.y*.018;
+ pos[botO+2]=centers[rows-1].z+t1.z*.018;
  mesh.geometry.attributes.position.needsUpdate=true;
  mesh.geometry.computeVertexNormals();}
 /* Foot: lofted stations heel->ball with arch, plus five toes. Local origin
    at the ankle joint, +z forward, sole at y=-.075 (before group scaling). */
 function makeFoot(sideSign){const g=new THREE.Group();
- const st=[[-.062,.016,.040,.012,0],[-.048,.029,.058,.002,0],[-.025,.032,.072,0,0],
-  [0,.033,.088,0,.004],[.03,.033,.066,.010,.016],[.06,.035,.055,.014,.020],
+ const st=[[-.062,.016,.040,.012,0],[-.048,.029,.058,.002,0],[-.025,.032,.078,0,0],
+  [0,.033,.094,0,.004],[.03,.033,.066,.010,.016],[.06,.035,.055,.014,.020],
   [.09,.039,.048,.008,.012],[.12,.043,.042,.002,.004],[.145,.044,.037,0,0],
   [.162,.041,.032,.002,0],[.172,.034,.026,.006,0]];
  const cols=20,rows=st.length,pos=[],idx=[];
@@ -715,8 +719,8 @@ function makeFoot(sideSign){const g=new THREE.Group();
  geo.computeVertexNormals();
  const body=new THREE.Mesh(geo,skinMat);body.castShadow=true;g.add(body);
  ellipsoid(g,skinMat,[0,-.059,-.038],[.028,.016,.026]); /* heel pad */
- ellipsoid(g,skinMat,[sideSign*.027,-.006,-.004],[.011,.014,.013]); /* outer ankle bone */
- ellipsoid(g,skinMat,[-sideSign*.026,.002,-.002],[.010,.012,.012]); /* inner ankle bone */
+ ellipsoid(g,skinMat,[sideSign*.027,.002,-.004],[.011,.016,.013]); /* outer ankle bone */
+ ellipsoid(g,skinMat,[-sideSign*.026,.008,-.002],[.010,.014,.012]); /* inner ankle bone */
  const toeOff=[.031,.016,.001,-.013,-.026],toeLen=[.047,.041,.037,.031,.025],
        toeR=[.0115,.009,.0085,.0078,.007];
  for(let i=0;i<5;i++){const bx=-sideSign*toeOff[i],r=toeR[i],L=toeLen[i];
@@ -740,8 +744,10 @@ function poseFoot(g,side,ank,knee){const k=bodyScale();g.scale.setScalar(k);
    fingers and an opposed thumb. Local: wrist origin, fingers -y,
    palm facing +z, thumb on x = sideSign side. */
 function makeHand(sideSign){const g=new THREE.Group(),s=sideSign;
- const st=[[.028,.026,.0125],[.005,.030,.0135],[-.03,.035,.014],[-.06,.038,.013],
-  [-.085,.0385,.0115],[-.10,.036,.010]];
+ /* Palm ~9 cm wrist->knuckles, ~8.4 cm wide; top stations taper into the
+    forearm so the wrist has no puppet-joint step. */
+ const st=[[.045,.027,.0135],[.02,.031,.0145],[-.01,.037,.015],[-.04,.041,.0145],
+  [-.068,.042,.013],[-.088,.040,.0115],[-.096,.037,.010]];
  const cols=18,rows=st.length,pos=[],idx=[];
  for(let r=0;r<rows;r++){const[y,rx,rz]=st[r];
   for(let c=0;c<cols;c++){const th=c/cols*Math.PI*2,co=Math.cos(th),si=Math.sin(th);
@@ -749,28 +755,31 @@ function makeHand(sideSign){const g=new THREE.Group(),s=sideSign;
     rz*Math.sign(si)*Math.pow(Math.abs(si),.72));}}
  for(let r=0;r<rows-1;r++)for(let c=0;c<cols;c++){
   const a=r*cols+c,b=r*cols+(c+1)%cols,d=a+cols,e=b+cols;idx.push(a,d,b,b,d,e);}
- const capC=pos.length/3;pos.push(0,-.104,0);
+ const capC=pos.length/3;pos.push(0,-.100,0);
  for(let c=0;c<cols;c++)idx.push(capC,(rows-1)*cols+c,(rows-1)*cols+(c+1)%cols);
  const geo=new THREE.BufferGeometry();
  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setIndex(idx);
  geo.computeVertexNormals();
  const palm=new THREE.Mesh(geo,skinMat);palm.castShadow=true;g.add(palm);
- ellipsoid(g,skinMat,[s*.021,-.048,.007],[.019,.034,.013],[0,0,s*-.35]); /* thenar mound */
- ellipsoid(g,skinMat,[-s*.024,-.055,.005],[.014,.028,.010],[0,0,s*.2]); /* hypothenar */
- const fx=[.027,.0095,-.0085,-.0255],flen=[.070,.081,.075,.057],
-       fr=[.0076,.0081,.0076,.0065],curl=[.16,.34,.52];
- for(let i=0;i<4;i++){let p=[s*fx[i],-.098,.001];const r=fr[i];
-  ellipsoid(g,skinMat,[p[0],p[1]+.002,-.004],[r*1.12,r*1.05,r*.95]); /* knuckle */
-  const segLens=[.42,.33,.25];
-  for(let j=0;j<3;j++){const a=curl[j]+(i===3?.10:0),L=flen[i]*segLens[j];
-   const q=[p[0]+s*(i-1.5)*.0016,p[1]-L*Math.cos(a),p[2]+L*Math.sin(a)];
-   seg(g,p,q,r*(1-j*.13));p=q;}
-  ellipsoid(g,skinMat,p,[r*.8,r*.95,r*.8]);
-  ellipsoid(g,nailMat,[p[0],p[1]+.004,p[2]-r*.78],[r*.68,r*.95,r*.30],[.55,0,0]);}
- const tb=[s*.030,-.038,.006],tm=[s*.047,-.072,.016],tt=[s*.040,-.104,.024];
- seg(g,tb,tm,.0096);seg(g,tm,tt,.0086);
- ellipsoid(g,skinMat,tt,[.0078,.0095,.0078]);
- ellipsoid(g,nailMat,[tt[0]+s*.003,tt[1]+.005,tt[2]-.004],[.0055,.008,.003],[.4,0,s*-.3]);
+ ellipsoid(g,skinMat,[0,.016,0],[.030,.036,.015]); /* wrist blend into forearm */
+ ellipsoid(g,skinMat,[s*.023,-.046,.008],[.021,.036,.014],[0,0,s*-.35]); /* thenar mound */
+ ellipsoid(g,skinMat,[-s*.026,-.052,.006],[.015,.029,.011],[0,0,s*.2]); /* hypothenar */
+ /* Fingers shorter than palm, thick, clear gradation (middle longest);
+    total wrist->middle tip ~17 cm at 163 cm. Stronger resting curl. */
+ const fx=[.030,.0105,-.0095,-.0285],flen=[.070,.080,.074,.056],
+       fr=[.0088,.0092,.0088,.0076],curl=[.30,.58,.88];
+ for(let i=0;i<4;i++){let p=[s*fx[i],-.092,.001];const r=fr[i];
+  ellipsoid(g,skinMat,[p[0],p[1]+.002,-.004],[r*1.18,r*1.08,r*1.0]); /* knuckle */
+  const segLens=[.42,.33,.25],segR=[1,.94,.88];
+  for(let j=0;j<3;j++){const a=curl[j]+(i===3?.12:0),L=flen[i]*segLens[j];
+   const q=[p[0]+s*(i-1.5)*.0012,p[1]-L*Math.cos(a),p[2]+L*Math.sin(a)];
+   seg(g,p,q,r*segR[j]);p=q;}
+  ellipsoid(g,skinMat,p,[r*.96,r*1.02,r*.96]); /* rounded fingertip */
+  ellipsoid(g,nailMat,[p[0],p[1]+.002,p[2]-r*.82],[r*.78,r*1.05,r*.34],[.55,0,0]);}
+ const tb=[s*.034,-.034,.008],tm=[s*.054,-.066,.020],tt=[s*.046,-.098,.030];
+ seg(g,tb,tm,.011);seg(g,tm,tt,.010);
+ ellipsoid(g,skinMat,tt,[.0095,.0105,.0095]);
+ ellipsoid(g,nailMat,[tt[0]+s*.003,tt[1]+.004,tt[2]-.005],[.0068,.0095,.0035],[.4,0,s*-.3]);
  return g;}
 function poseHand(g,side,el,wr){const k=bodyScale();g.scale.setScalar(k);
  const yAxis=new THREE.Vector3(...el).sub(new THREE.Vector3(...wr)).normalize();

@@ -792,23 +792,50 @@ function surf(theta,y,off=0){const[rx,rz]=radiiAt(y);
     if(w>0){z+=Math.sign(Math.cos(theta)||1)*.015*w;
      x+=Math.sign(Math.sin(theta)||1)*.007*w;}}}}
  const p=posePoint([x,y,z],theta);
- /* Sitting slit separation in POSED space: front panel edge is pushed
-    forward/up over the thigh, back panel edge backward/down beside the
-    leg/chair, widening with depth below the slit top — the opening
-    beside the thigh in the reference photo. Without this the two edges
-    (close in theta) draped to nearly the same place and merged. */
+ /* Sitting slit: ANCHORED EDGE CURVES in posed space. The old small
+    push-apart left the front edge draped at seat level (world y≈seat)
+    with x≈.29 — the front panel wrapped down the whole side of the
+    thigh and closed the opening in projection; user: "no 開衩 can be
+    seen". Real sitting slit: front edge runs along the TOP-side of the
+    thigh from 衩頭 at the hip to the hem corner near the knee, back
+    edge falls from the same 衩頭 down beside the seat — between them
+    a clear wedge of thigh skin. Cloth near each edge is blended onto
+    its edge curve; the blend band lets the panel surface transition
+    smoothly into the edge instead of wrapping below it. */
  if(isSitting()&&S.slit>0&&S.slitSides!=='none'){
   const slitTop=hemY()+S.slit/100;
   if(y<slitTop+.02){const depth=clamp((slitTop-y)/Math.max(.01,S.slit/100),0,1);
+   const bs=H()/1.63,lenF=clamp((S.length-65)/75,0,1);
    for(const side of slitSidesList()){
     const dd=Math.atan2(Math.sin(theta-side),Math.cos(theta-side));
     const half=slitHalfAt(depth);
-    const w=smooth(half+.38,half,Math.abs(dd))*Math.pow(depth,.65);
+    const w=smooth(half+.55,half,Math.abs(dd));
     if(w<=0)continue;
-    const front=Math.cos(theta)>=0,dir=front?1:-1;
-    p[2]+=dir*(front?.058:.052)*w;
-    p[1]+=(front?.018:-.030)*w;
-    p[0]+=Math.sign(Math.sin(theta)||1)*.018*w;}}
+    const front=Math.cos(theta)>=0,sgn=Math.sign(Math.sin(theta)||1);
+    const dP=Math.pow(depth,.85);
+    /* 衩頭 (depth 0): both edges meet at hip side, above seat level. */
+    const top=[sgn*.205*bs,yy.hip+.052*bs,.005*bs];
+    let tgt;
+    if(front){
+     /* Front edge: along thigh top-side to hem corner near knee;
+        longer garments continue down the shin front-side. */
+     const hemZ=(.24+.14*lenF)*bs;
+     tgt=[sgn*(.205+.012*depth)*bs,
+          yy.hip+(.052-.030*depth-.16*lenF*depth*depth)*bs,
+          (.005+(hemZ-.005)*dP)];
+    }else{
+     /* Back edge: down beside the seat to the hanging flap hem;
+        不掃裙 routes further back and lower behind the chair. */
+     const ns=S.backHem==='nosweep';
+     tgt=[sgn*(.205+.065*dP)*bs,
+          yy.hip+(.052-(.24+.10*lenF+(ns?.08:0))*dP)*bs,
+          (.005-((ns?.24:.17)+.05*lenF)*dP)*bs];
+    }
+    const e=[top[0]+(tgt[0]-top[0])*Math.min(1,depth*3),
+             top[1]+(tgt[1]-top[1])*Math.min(1,depth*3),
+             top[2]+(tgt[2]-top[2])*Math.min(1,depth*3)];
+    const k=w*.94;
+    p[0]+=(e[0]-p[0])*k;p[1]+=(e[1]-p[1])*k;p[2]+=(e[2]-p[2])*k;}}
   return resolveChair(p,theta);}
  return p;}
 function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY();

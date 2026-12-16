@@ -558,6 +558,14 @@ function circAt(y){const yy=Y(),fitAdj=S.fit==='loose'?5:S.fit==='tight'?-2.5:0,
  return keys[keys.length-1][1];}
 function radiiAt(y){const r=circAt(y)/(2*Math.PI)/100;return[ r*1.17, r*.87 ];}
 const isSitting=()=>['sit','sitSlant','cross'].includes(S.pose);
+/* Sitting seat contact: seat top = ankle height + shin length - thigh
+   underside radius at knee, so shins are vertical with feet flat AND the
+   thigh underside rests on the seat. Hip centre sits one buttock radius
+   (~92mm) above the seat top. Previously seat top was AT hip-centre
+   height, so buttocks/thighs sank ~9cm into/through the chair. */
+const seatTopY=()=>{const yy=Y(),bs=H()/1.63;
+ return .07*bs+(yy.knee-yy.ankle)-.047*bs;};
+const sitOffset=()=>seatTopY()+.092*(H()/1.63)-Y().hip;
 /* Sitting drape: instead of rotating the whole lower garment as a rigid hoop
    (which left the back panel hanging under the chair and the hem piping as a
    tilted ellipse over the thigh), the front panel is laid over the lap/thighs
@@ -589,6 +597,9 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
    let ty,tz;
    if(f>=-.25){const w=smooth(-.05,.65,f);ty=sideY+(frontY-sideY)*w;tz=sideZ+(frontZ-sideZ)*w;}
    else{const w=Math.pow(-f,1.4);ty=sideY+(backY-sideY)*w;tz=sideZ+(backZ-sideZ)*w;}
+   /* Side/back cloth rests ON the seat surface instead of clipping
+      through it in ragged triangles. */
+   if(f<.35)ty=Math.max(ty,yy.hip-.090*(H()/1.63));
    y=y+(ty-y)*t;z=z+(tz-z)*t;
    /* Widen over/beside the thighs so side panels wrap the thigh instead
       of intersecting it; front panel spreads to cover both thighs. */
@@ -613,16 +624,19 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
  return[x,y,z];}
 /* True when a posed point sits underneath the chair seat footprint; such
    cloth is clipped so no lining/garment flap hangs under the chair. */
-function underSeat(p){return isSitting()&&p[1]<Y().hip-.025&&p[2]<.17&&Math.abs(p[0])<.27;}
+function underSeat(p){return isSitting()&&p[1]<Y().hip-.092*(H()/1.63)&&p[2]<.21&&p[2]>-.27&&Math.abs(p[0])<.25;}
 function surf(theta,y,off=0){const[rx,rz]=radiiAt(y);
  let x=(rx+off)*Math.sin(theta),z=(rz+off)*Math.cos(theta);
- const yy=Y();if(y>yy.bust){const t=smooth(yy.bust,yy.shoulder,y);z*=1-.18*t;
+ const yy=Y();if(y>yy.bust){const t=smooth(yy.bust,yy.shoulder,y);z*=1-.26*t;
   /* Shoulder cap: garment ellipse rx (~.14) ended 5 cm short of the
      shoulder point (.19), leaving the sleeve dome separated by a black
      gap. Near the top rows, widen toward the shoulder point and slope
      down at the sides so neck->shoulder->sleeve is one continuous line. */
-  const cap=smooth(yy.shoulder-.13,yy.shoulder+.015,y)*Math.pow(Math.abs(Math.sin(theta)),2);
-  x*=1+.38*cap;y-=.046*cap;}
+  const cap=smooth(yy.shoulder-.16,yy.shoulder+.015,y)*Math.pow(Math.abs(Math.sin(theta)),3);
+  x*=1+.30*cap;y-=.058*cap;
+  /* Lower the front/back top edge so it doesn't form pointed wing peaks
+     beside the collar (top-down view); shoulder seam slopes neck->point. */
+  y-=.040*smooth(yy.shoulder-.11,yy.shoulder+.015,y)*Math.pow(Math.abs(Math.cos(theta)),2.5);}
  /* 撇衩: below the slit top, front/back panel edges flare gently away from
     the side seam so the slit reads as a real opening with the leg/lining
     visible in the gap, instead of a closed cylinder with piping rods. */
@@ -676,12 +690,13 @@ function setLimb(m,a,b){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b
  const mid=A.clone().add(B).multiplyScalar(.5),dir=B.clone().sub(A),len=dir.length();
  m.position.copy(mid);m.scale.set(1,Math.max(.05,len),1);
  m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());}
-function jointPositions(t=0){const yy=Y(),lower=isSitting()?(0.46-yy.hip):0,ly=g=>g-lower;
+function jointPositions(t=0){const yy=Y(),lower=isSitting()?sitOffset():0,ly=g=>g-lower;
  const hipL=[-.09,yy.hip,0],hipR=[.09,yy.hip,0];let kneeL,kneeR,ankL,ankR;
- if(isSitting()){kneeL=[-.085,yy.hip-.02,.42];kneeR=[.085,yy.hip-.02,.42];
-  ankL=[-.08,ly(.07),.40];ankR=[.08,ly(.07),.40];
-  if(S.pose==='sitSlant'){kneeL=[.06,yy.hip-.02,.42];kneeR=[.20,yy.hip-.03,.40];ankL=[.20,ly(.07),.38];ankR=[.30,ly(.07),.34];}
-  if(S.pose==='cross'){kneeL=[.10,yy.hip+.02,.44];ankL=[.30,ly(.30),.34];kneeR=[.02,yy.hip-.05,.40];ankR=[-.04,ly(.07),.42];}}
+ if(isSitting()){const bs=H()/1.63,ky=yy.hip-.045*bs;
+  kneeL=[-.085,ky,.37*bs];kneeR=[.085,ky,.37*bs];
+  ankL=[-.08,ly(.07*bs),.35*bs];ankR=[.08,ly(.07*bs),.35*bs];
+  if(S.pose==='sitSlant'){kneeL=[.06,ky,.37*bs];kneeR=[.20,ky-.01,.35*bs];ankL=[.20,ly(.07*bs),.33*bs];ankR=[.30,ly(.07*bs),.30*bs];}
+  if(S.pose==='cross'){kneeL=[.10,ky+.065*bs,.39*bs];ankL=[.30,ly(.30*bs),.30*bs];kneeR=[.02,ky-.02,.35*bs];ankR=[-.04,ly(.07*bs),.37*bs];}}
  else{const sw=S.pose==='walk'?Math.sin(t*3.2)*.20:0;
   kneeL=[-.085,yy.knee,sw*.6];kneeR=[.085,yy.knee,-sw*.6];
   ankL=[-.08,yy.ankle,sw];ankR=[.08,yy.ankle,-sw];}
@@ -905,7 +920,7 @@ function makeFoot(sideSign){const g=new THREE.Group();
    [r*.55,r*.22,r*.68],[.5,0,0]);}
  return g;}
 function poseFoot(g,side,ank,knee){const k=bodyScale();g.scale.setScalar(k);
- const groundLocal=isSitting()?Y().hip-.46:0;
+ const groundLocal=isSitting()?-sitOffset():0;
  let pitch=0,yaw=(side==='R'?1:-1)*.03,y=groundLocal+.075*k;
  if(S.pose==='walk'){pitch=clamp(-(ank[2]-knee[2])*1.35,-.34,.40);
   y+=Math.max(0,Math.sin(pitch))*.09*k;}
@@ -998,7 +1013,8 @@ function buildMannequin(){mannequin.clear();limbRefs={};const yy=Y(),j=jointPosi
      skin shows as a chest bib above/through the garment top. */
   const zshrink=.88*(1-.30*smooth(yy.bust,yy.shoulder,y));
   for(let c=0;c<=torsoCols;c++){const th=c/torsoCols*Math.PI*2;
-   tPos.push(trx*.88*Math.sin(th),y,trz*zshrink*Math.cos(th));}}
+   const taper=isSitting()?.80+.20*smooth(yy.hip-.06,yy.hip+.12,y):1;
+   tPos.push(trx*.88*taper*Math.sin(th),y,trz*zshrink*taper*Math.cos(th));}}
  for(let r=0;r<torsoRows;r++)for(let c=0;c<torsoCols;c++){
   const a=r*(torsoCols+1)+c,b=a+1,d=a+torsoCols+1,e=d+1;tIdx.push(a,b,d,b,e,d);}
  const torsoGeom=new THREE.BufferGeometry();
@@ -1006,7 +1022,8 @@ function buildMannequin(){mannequin.clear();limbRefs={};const yy=Y(),j=jointPosi
  torsoGeom.setIndex(tIdx);torsoGeom.computeVertexNormals();
  const torso=add(new THREE.Mesh(torsoGeom,skinMat));torso.castShadow=true;
  const hips=add(new THREE.Mesh(new THREE.SphereGeometry(1,32,24),skinMat));
- const[hrx,hrz]=radiiAt(yy.hip);hips.scale.set(hrx*.95,.13,hrz*.95);hips.position.set(0,yy.hip,0);
+ const[hrx,hrz]=radiiAt(yy.hip);if(isSitting()){hips.scale.set(hrx*.82,.080,hrz*.85);hips.position.set(0,yy.hip+.008,0);}
+ else{hips.scale.set(hrx*.95,.13,hrz*.95);hips.position.set(0,yy.hip,0);}
  for(const[side,sh,el,wr]of[['L',j.shL,j.elL,j.wrL],['R',j.shR,j.elR,j.wrR]]){
   const arm=makeArmMesh(side==='R'?1:-1);add(arm);poseArm(arm,sh,el,wr);
   if(S.sleeve==='sleeveless')ellipsoid(mannequin,skinMat,
@@ -1025,10 +1042,11 @@ function buildMannequin(){mannequin.clear();limbRefs={};const yy=Y(),j=jointPosi
  mannequin.visible=showMannequin;
  chair.clear();
  if(isSitting()){const wood=new THREE.MeshStandardMaterial({color:0x5a4030,roughness:.8});
-  const seat=new THREE.Mesh(new THREE.BoxGeometry(.48,.04,.46),wood);seat.position.set(0,.44,-.02);seat.castShadow=true;chair.add(seat);
+  const st=seatTopY();
+  const seat=new THREE.Mesh(new THREE.BoxGeometry(.48,.04,.46),wood);seat.position.set(0,st-.02,-.02);seat.castShadow=true;chair.add(seat);
   for(const[x,z]of[[-.21,-.2],[.21,-.2],[-.21,.17],[.21,.17]]){
-   const leg=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,.44,10),wood);leg.position.set(x,.22,z);chair.add(leg);}
-  const back=new THREE.Mesh(new THREE.BoxGeometry(.46,.55,.035),wood);back.position.set(0,.76,-.245);chair.add(back);}}
+   const leg=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,st-.04,10),wood);leg.position.set(x,(st-.04)/2,z);chair.add(leg);}
+  const back=new THREE.Mesh(new THREE.BoxGeometry(.46,.55,.035),wood);back.position.set(0,st+.28,-.245);chair.add(back);}}
 
 function tube(points,radius,mat,closed=false){if(points.length<2)return null;
  const pts=closed?points:[points[0],...points,points[points.length-1]];
@@ -1038,7 +1056,8 @@ function tube(points,radius,mat,closed=false){if(points.length<2)return null;
 /* Piping that follows the drape and stops where cloth is clipped under the
    seat, instead of closing into a rigid hoop floating over the thigh. */
 function pipingRuns(pts,radius,mat,closed=false,keepMask=null){
- const keep=pts.map((p,i)=>!underSeat(p)&&(!keepMask||keepMask[i]));
+ const keep=pts.map((p,i)=>!underSeat(p)&&(!keepMask||keepMask[i])
+  &&!(isSitting()&&p[1]<Y().hip-.089&&p[2]<.12)); /* no piping ring pooled on seat */
  if(keep.every(Boolean)){const t=tube(pts,radius,mat,closed);return t?[t]:[];}
  const runs=[];let cur=[];
  const n=pts.length,total=closed?n*2:n;
@@ -1138,6 +1157,14 @@ function buildAccessories(){accessories.clear();const yy=Y();
      through the shoulder slope with the intersection hidden inside. */
   const start=new THREE.Vector3(side*(S.shoulder/200-.10),yy.shoulder-.028,0);
   const ext=wr.clone().add(wr.clone().sub(el).normalize().multiplyScalar(.15));
+  /* Shoulder yoke: flattened cloth ellipsoid bridging garment cap and
+     sleeve loft so no grey triangular gap shows from above. */
+  {const yokeGeo=new THREE.SphereGeometry(1,28,20);
+   const yuv=yokeGeo.attributes.uv;for(let i=0;i<yuv.count;i++)yuv.setXY(i,yuv.getX(i)*.30,yuv.getY(i)*.30);
+   const yoke=new THREE.Mesh(yokeGeo,clothMat);
+   yoke.position.set(side*(S.shoulder/200-.038),yy.shoulder-.052,0);
+   yoke.scale.set(.082,.034,.074);yoke.rotation.z=side*-.38;
+   yoke.castShadow=true;accessories.add(yoke);}
   const line=[start,sh,el,wr,ext],segLen=[];let total=0;
   for(let i=0;i<line.length-1;i++){const l=line[i].distanceTo(line[i+1]);segLen.push(l);total+=l;}
   const startOff=segLen[0];
@@ -1369,7 +1396,7 @@ function rebuild(){const fab=FABRICS[S.fabric];
  const g=buildGarmentGeometry();
  garmentMesh.geometry.dispose();garmentMesh.geometry=g;
  liningMesh.geometry=g;liningMesh.visible=S.lining;
- figure.position.y=isSitting()?(0.46-Y().hip):0;
+ figure.position.y=isSitting()?sitOffset():0;
  buildMannequin();buildAccessories();refreshTexture();updateRisk();fitWarnings();
  $('#fabricNote').textContent=fab.note;
  $('#closureNote').textContent={frog:'傳統花鈕兼具扣合與裝飾，手工盤結。',

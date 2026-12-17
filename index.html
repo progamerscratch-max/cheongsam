@@ -597,8 +597,15 @@ const skinMat=new THREE.MeshPhysicalMaterial({color:0xe2bda1,roughness:.62,clear
 const hairMat=new THREE.MeshPhysicalMaterial({color:0x2a1e16,roughness:.5,sheen:.5,
  sheenColor:new THREE.Color(0x8a6a4a),sheenRoughness:.5,side:THREE.DoubleSide});
 const lipMat=new THREE.MeshStandardMaterial({color:0xb98a7a,roughness:.6});
-let mannequin=new THREE.Group(),accessories=new THREE.Group(),chair=new THREE.Group();
-figure.add(mannequin,accessories);scene.add(chair);
+let mannequin=new THREE.Group(),accessories=new THREE.Group(),sleeveGroup=new THREE.Group(),chair=new THREE.Group();
+figure.add(mannequin,accessories,sleeveGroup);scene.add(chair);
+/* Sleeves live outside `accessories`: accessories are rebuilt on alternate
+   walk frames (piping/frogs), which made sleeves step at half frame rate
+   against the smoothly-posed arms — visible as arm/sleeve shake. Sleeve
+   meshes are persistent and re-posed every frame with the arms. */
+const sleeveMat=new THREE.MeshPhysicalMaterial({map:garmentTex,side:THREE.DoubleSide,roughness:.45,sheen:.3,sheenRoughness:.55,specularIntensity:.55,bumpMap:weaveTex,bumpScale:.012,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+const cuffMat=new THREE.MeshStandardMaterial({color:0xc9a45c,roughness:.55});
+let sleeveRefs=[];
 let limbRefs={},pinnedIndices=[],bodyGeomData=null,showMannequin=true,wire=false;
 let walkT=0,garmentDyn=null; /* walk phase + per-vertex (theta,y) for in-place garment updates */
 
@@ -1287,11 +1294,31 @@ function jointPositions(t=0){const yy=Y(),lower=isSitting()?sitOffset():0,ly=g=>
  else{const sw=S.pose==='walk'?Math.sin(t*3.2)*.20:0;
   kneeL=[-.085,yy.knee,sw*.6];kneeR=[.085,yy.knee,-sw*.6];
   ankL=[-.08,yy.ankle,sw];ankR=[.08,yy.ankle,-sw];}
- const swA=S.pose==='walk'?Math.sin(t*3.2)*.12:0;
+ /* Arms by forward kinematics, not independent elbow/wrist offsets.
+    The old code swung elbow and wrist in OPPOSITE z directions
+    (elbow back / wrist forward, then reversing), so the forearm
+    zigzagged through the upper arm twice per stride — arms shook
+    and the elbow bent backwards. Human gait: the whole arm swings
+    in the sagittal plane opposite the same-side leg (~17 deg at the
+    shoulder), and the elbow is a hinge that only flexes the forearm
+    FORWARD, a little more as the arm swings forward. Front/back
+    stay anatomical: bicep/palm/thumb forward, triceps/olecranon back. */
+ const bs=H()/1.63,ph=t*3.2,sn=S.pose==='walk'?Math.sin(ph):0;
+ const arm=side=>{const A=.29; /* shoulder swing amplitude, rad */
+  const alpha=-.02+(S.pose==='walk'?side*A*sn:0); /* + = arm forward */
+  const fwd=clamp(alpha/A,0,1),back=clamp(-alpha/A,0,1);
+  const beta=S.pose==='walk'?.07+.13*fwd-.03*back:.10; /* elbow flexion, forward only */
+  const sh=[side*(S.shoulder/200-.005),yy.shoulder-.072,
+    S.pose==='walk'?side*.010*sn:0]; /* shoulder girdle counter-rotates */
+  const Lu=.235*bs,dxu=side*.068*bs,yzu=Math.sqrt(Math.max(1e-6,Lu*Lu-dxu*dxu));
+  const el=[sh[0]+dxu,sh[1]-yzu*Math.cos(alpha),sh[2]+yzu*Math.sin(alpha)];
+  const Lf=.238*bs,dxf=side*.016*bs,yzf=Math.sqrt(Math.max(1e-6,Lf*Lf-dxf*dxf));
+  const af=alpha+beta;
+  const wr=[el[0]+dxf,el[1]-yzf*Math.cos(af),el[2]+yzf*Math.sin(af)];
+  return{sh,el,wr};};
+ const aL=arm(-1),aR=arm(1);
  return{hipL,hipR,kneeL,kneeR,ankL,ankR,
-  shL:[-S.shoulder/200+.005,yy.shoulder-.072,0],shR:[S.shoulder/200-.005,yy.shoulder-.072,0],
-  elL:[-S.shoulder/200-.07,yy.waist+.06,-swA],elR:[S.shoulder/200+.07,yy.waist+.06,swA],
-  wrL:[-S.shoulder/200-.09,yy.hip-.02,swA],wrR:[S.shoulder/200+.09,yy.hip-.02,-swA]};}
+  shL:aL.sh,shR:aR.sh,elL:aL.el,elR:aR.el,wrL:aL.wr,wrR:aR.wr};}
 
 /* ---------- realistic hands / legs / feet (procedural) ---------- */
 const nailMat=new THREE.MeshPhysicalMaterial({color:0xe3b498,roughness:.38,clearcoat:.3});
@@ -1539,7 +1566,7 @@ function makeHand(sideSign){const g=new THREE.Group(),s=sideSign;
  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setIndex(idx);
  geo.computeVertexNormals();
  const palm=new THREE.Mesh(geo,skinMat);palm.castShadow=true;g.add(palm);
- ellipsoid(g,skinMat,[s*.017,-.046,-.002],[.011,.024,.008],[0,0,s*-.35]); /* thenar mound, embedded */
+ ellipsoid(g,skinMat,[s*.017,-.046,.001],[.011,.024,.008],[0,0,s*-.35]); /* thenar mound, embedded */
  ellipsoid(g,skinMat,[-s*.020,-.052,-.002],[.009,.019,.007],[0,0,s*.2]); /* hypothenar, embedded */
  /* Fingers shorter than palm, smooth tapered lofts (no visibly jointed
     cylinders / claw profile), relaxed curl overlapping in side view. */
@@ -1577,7 +1604,7 @@ function makeHand(sideSign){const g=new THREE.Group(),s=sideSign;
  return g;}
 function poseHand(g,side,el,wr){const k=bodyScale();g.scale.setScalar(k);
  const yAxis=new THREE.Vector3(...el).sub(new THREE.Vector3(...wr)).normalize();
- let zAxis=new THREE.Vector3(side==='R'?-1:1,0,0);
+ let zAxis=new THREE.Vector3(side==='R'?-1:1,0,-.18); /* palm faces thigh, slightly back; thumb forward */
  zAxis.addScaledVector(yAxis,-zAxis.dot(yAxis)).normalize();
  const xAxis=new THREE.Vector3().crossVectors(yAxis,zAxis).normalize();
  const m=new THREE.Matrix4().makeBasis(xAxis,yAxis,zAxis);
@@ -1778,6 +1805,117 @@ function surfNormal(theta,y,off=0){const p=surf(theta,y,off);
 function placeFrog(theta,y,off=.005,ang=0){const{p,n}=surfNormal(theta,y,off),f=frogMesh();
  f.position.set(...p);f.lookAt(p[0]+n[0],p[1]+n[1],p[2]+n[2]);
  if(ang)f.rotateZ(ang);accessories.add(f);}
+
+/* Sleeves: lofted profile along the arm centreline (shoulder→elbow→wrist)
+   with elliptical sections, so the shoulder cap blends into the sleeve with
+   no intersecting sphere+cylinder groove / mushroom dome. Built once per
+   rebuild() into persistent meshes; poseSleeves() re-poses them every walk
+   frame from the same joints as the arms, so sleeve and arm move as one
+   (rebuilding sleeves on alternate frames made them shake against the arm). */
+function sleeveProfileFn(type,len){
+ const keys=[[-.09,.032],[-.04,.044],[0,.052],[.06,.054],[.13,.050]];
+ const cuff={cross:.046,short:.046,cap:.053,long:.037,threequarter:.045,flare:.082,puff:.046}[type]||.050;
+ if(type==='puff')keys.push([.10,.084],[len*.55,.088],[len*.85,.060]);
+ else if(type==='flare')keys.push([.16,.054],[len*.75,.064]);
+ else if(type==='long')keys.push([.28,.049],[.42,.043]);
+ else if(type==='threequarter')keys.push([.28,.051]);
+ else keys.push([len*.6,.050]);
+ const ks=keys.filter(([s])=>s<len-.015);ks.push([len,cuff]);
+ ks.sort((a,b)=>a[0]-b[0]); /* puff keys were pushed out of order -> groove */
+ return s=>{for(let i=0;i<ks.length-1;i++){const[s1,r1]=ks[i],[s2,r2]=ks[i+1];
+   if(s<=s2){const t=smooth(s1,s2,s);return r1+(r2-r1)*t;}}
+  return ks[ks.length-1][1];};}
+function buildSleeves(){sleeveGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();});
+ sleeveGroup.clear();sleeveRefs=[];const yy=Y();
+ cuffMat.color.set(S.pipingColor);
+ const pipeR=.00042*S.pipingW;
+ if(S.sleeve==='sleeveless'){for(const side of[-1,1]){
+   /* Armhole piping: ellipse around the arm root, centre tucked inside
+      the garment shoulder cap so only the outer arc shows. */
+   const ring=new THREE.Mesh(new THREE.TorusGeometry(1,pipeR*1.05/.049,8,44),cuffMat);
+   ring.castShadow=true;sleeveGroup.add(ring);
+   sleeveRefs.push({side,ring,armhole:true});}
+  poseSleeves(jointPositions(walkT));return;}
+ /* Sleeve type sets a sane length floor: choosing 長袖 after a
+    short-sleeve preset used to render another short sleeve because
+    sleeveLen stayed at 16cm. The slider can still extend it. */
+ const minLen={long:.52,threequarter:.40,cross:.20,short:.14,cap:.09,flare:.20,puff:.18}[S.sleeve]||0;
+ let len=clamp(Math.max(S.sleeveLen/100,minLen),.06,.68);
+ if(S.sleeve==='cap')len=clamp(S.sleeveLen/100,.08,.15);
+ const w=S.sleeveW/100,prof=sleeveProfileFn(S.sleeve,len);
+ const rowsS=36,colsS=36;
+ /* Pattern density matched to body: sleeve u span = sleeve circumference /
+    body circumference; sleeve v = arc length / garment height. */
+ let meanRad=0;for(let i=0;i<=12;i++)meanRad+=prof(-.09+(len+.09)*i/12)/13;
+ const uSpan=2*Math.PI*Math.min(.105,meanRad*w)/(circAt(yy.bust)/100);
+ const vScale=1/(S.length/100+.015);
+ for(const side of[-1,1]){
+  const posS=new Float32Array((rowsS+1)*(colsS+1)*3),uvS=[],idxS=[];
+  for(let r=0;r<=rowsS;r++){const s=-.09+(len+.09)*r/rowsS;
+   for(let c=0;c<=colsS;c++)uvS.push(c/colsS*uSpan,s*vScale);}
+  for(let r=0;r<rowsS;r++)for(let c=0;c<colsS;c++){
+   const a=r*(colsS+1)+c,b=a+1,d=a+colsS+1,e=d+1;idxS.push(a,d,b,b,d,e);}
+  const gS=new THREE.BufferGeometry();
+  gS.setAttribute('position',new THREE.BufferAttribute(posS,3));
+  gS.setAttribute('uv',new THREE.Float32BufferAttribute(uvS,2));
+  gS.setIndex(idxS);
+  const m=new THREE.Mesh(gS,sleeveMat);m.castShadow=true;m.frustumCulled=false;
+  sleeveGroup.add(m);
+  let ring=null;
+  if(S.cuffPiping){const rad=Math.min(.105,prof(len)*w);
+   const rLat=rad*(S.sleeve==='puff'?1:1.05),rFB=rad*(S.sleeve==='puff'?1:.98);
+   ring=new THREE.Mesh(new THREE.TorusGeometry(1,pipeR/Math.max(.03,(rLat+rFB)/2),8,40),cuffMat);
+   ring.castShadow=true;sleeveGroup.add(ring);}
+  sleeveRefs.push({side,mesh:m,ring,len,prof,w,rowsS,colsS});}
+ poseSleeves(jointPositions(walkT));}
+function poseSleeves(j){const yy=Y();
+ for(const ref of sleeveRefs){const side=ref.side;
+  const sh=new THREE.Vector3(...(side<0?j.shL:j.shR));
+  const el=new THREE.Vector3(...(side<0?j.elL:j.elR));
+  const wr=new THREE.Vector3(...(side<0?j.wrL:j.wrR));
+  if(ref.armhole){const tan=el.clone().sub(sh).normalize();
+   const cen=sh.clone().add(new THREE.Vector3(-side*.026,.008,0))
+    .addScaledVector(tan,.022);
+   ref.ring.position.copy(cen);
+   ref.ring.scale.set(.048,.050,.049);
+   ref.ring.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),tan);
+   continue;}
+  /* Centreline starts deep inside the garment shoulder cap so the sleeve
+     surface emerges through the shoulder slope with the intersection hidden. */
+  const start=new THREE.Vector3(side*(S.shoulder/200-.10),yy.shoulder-.028,sh.z*.35);
+  const ext=wr.clone().add(wr.clone().sub(el).normalize().multiplyScalar(.15));
+  const line=[start,sh,el,wr,ext],segLen=[];let total=0;
+  for(let i=0;i<line.length-1;i++){const l=line[i].distanceTo(line[i+1]);segLen.push(l);total+=l;}
+  const startOff=segLen[0];
+  const sample=s=>{let d=clamp(s+startOff,0,total-.0001);
+   for(let i=0;i<segLen.length;i++){if(d<=segLen[i]||i===segLen.length-1){
+     const t=clamp(d/segLen[i],0,1);
+     return{pos:line[i].clone().lerp(line[i+1],t),
+      tan:line[i+1].clone().sub(line[i]).normalize()};}
+    d-=segLen[i];}};
+  const{len,prof,w,rowsS,colsS}=ref;
+  const posS=ref.mesh.geometry.attributes.position.array;
+  let endInfo=null;
+  for(let r=0;r<=rowsS;r++){const s=-.09+(len+.09)*r/rowsS;
+   const{pos:cen,tan}=sample(s);
+   let lat=new THREE.Vector3().crossVectors(tan,new THREE.Vector3(0,0,1));
+   if(lat.lengthSq()<1e-6)lat.set(1,0,0);lat.normalize();
+   const fwd=new THREE.Vector3().crossVectors(tan,lat).normalize();
+   const rad=Math.min(.105,prof(s)*w);
+   const rLat=rad*(S.sleeve==='puff'?1:1.05),rFB=rad*(S.sleeve==='puff'?1:.98);
+   if(r===rowsS)endInfo={cen,tan,rLat,rFB};
+   for(let c=0;c<=colsS;c++){const ph=c/colsS*Math.PI*2,o=(r*(colsS+1)+c)*3;
+    posS[o]=cen.x+lat.x*Math.cos(ph)*rLat+fwd.x*Math.sin(ph)*rFB;
+    posS[o+1]=cen.y+lat.y*Math.cos(ph)*rLat+fwd.y*Math.sin(ph)*rFB;
+    posS[o+2]=cen.z+lat.z*Math.cos(ph)*rLat+fwd.z*Math.sin(ph)*rFB;}}
+  ref.mesh.geometry.attributes.position.needsUpdate=true;
+  ref.mesh.geometry.computeVertexNormals();
+  if(ref.ring&&endInfo){ref.ring.position.copy(endInfo.cen);
+   /* scale z by avg radius too: z=1 left tube thickness pipeR/avgR along
+      the arm = the thick gold cylinder under the sleeve */
+   ref.ring.scale.set(endInfo.rLat,endInfo.rFB,(endInfo.rLat+endInfo.rFB)/2);
+   ref.ring.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),endInfo.tan);}}}
+
 function buildAccessories(){accessories.traverse(o=>{if(o.geometry)o.geometry.dispose();});accessories.clear();const yy=Y();
  const pipeMat=new THREE.MeshStandardMaterial({color:S.pipingColor,roughness:.55});
  const pipeR=.00042*S.pipingW; /* pipingW mm = approx diameter: default 6 -> 2.5mm radius / 5mm dia, not 13mm rod */
@@ -1849,117 +1987,8 @@ function buildAccessories(){accessories.traverse(o=>{if(o.geometry)o.geometry.di
   const collar=new THREE.Mesh(g,clothMat);collar.castShadow=true;accessories.add(collar);
   if(S.collarPiping){const pts=[];for(let c=0;c<cols;c++){const i=c*2+1;pts.push([pos[i*3],pos[i*3+1],pos[i*3+2]]);}
    const t=tube(pts,pipeR*.9,pipeMat,true);if(t)accessories.add(t);}}
- /* sleeves: lofted profile along the arm centreline (shoulder→elbow→wrist)
-    with elliptical sections, so the shoulder cap blends into the sleeve with
-    no intersecting sphere+cylinder groove / mushroom dome. */
- const j=jointPositions(walkT);
- const sleeveProfile=(type,len)=>{
-  const keys=[[-.09,.032],[-.04,.044],[0,.052],[.06,.054],[.13,.050]];
-  const cuff={cross:.046,short:.046,cap:.053,long:.037,threequarter:.045,flare:.082,puff:.046}[type]||.050;
-  if(type==='puff')keys.push([.10,.084],[len*.55,.088],[len*.85,.060]);
-  else if(type==='flare')keys.push([.16,.054],[len*.75,.064]);
-  else if(type==='long')keys.push([.28,.049],[.42,.043]);
-  else if(type==='threequarter')keys.push([.28,.051]);
-  else keys.push([len*.6,.050]);
-  const ks=keys.filter(([s])=>s<len-.015);ks.push([len,cuff]);
-  ks.sort((a,b)=>a[0]-b[0]); /* puff keys were pushed out of order -> groove */
-  return s=>{for(let i=0;i<ks.length-1;i++){const[s1,r1]=ks[i],[s2,r2]=ks[i+1];
-    if(s<=s2){const t=smooth(s1,s2,s);return r1+(r2-r1)*t;}}
-   return ks[ks.length-1][1];};};
- if(S.sleeve!=='sleeveless'){for(const side of[-1,1]){
-  const sh=new THREE.Vector3(side*(S.shoulder/200-.005),yy.shoulder-.070,0);
-  const el=new THREE.Vector3(...(side<0?j.elL:j.elR));
-  const wr=new THREE.Vector3(...(side<0?j.wrL:j.wrR));
-  /* Centreline starts deep inside the garment shoulder cap (x .09, well
-     within garment rx) and rises gradually, so the sleeve surface emerges
-     through the shoulder slope with the intersection hidden inside. */
-  const start=new THREE.Vector3(side*(S.shoulder/200-.10),yy.shoulder-.028,0);
-  const ext=wr.clone().add(wr.clone().sub(el).normalize().multiplyScalar(.15));
-  /* Shoulder yoke: flattened cloth ellipsoid bridging garment cap and
-     sleeve loft so no grey triangular gap shows from above. */
-  {const yokeGeo=new THREE.SphereGeometry(1,28,20);
-   const yuv=yokeGeo.attributes.uv;for(let i=0;i<yuv.count;i++)yuv.setXY(i,yuv.getX(i)*.30,yuv.getY(i)*.30);
-   const yoke=new THREE.Mesh(yokeGeo,clothMat);
-   /* Tucked well inside the shoulder slope: the previous larger, higher
-      ellipsoid stuck out as wing/ear flaps from the back with skin bits
-      showing underneath. */
-   /* Gusset sits BELOW the shoulder slope filling the armhole gap
-      (skin patches showed there from behind), flush with garment back. */
-   yoke.position.set(side*(S.shoulder/200-.055),yy.shoulder-.098,-.015);
-   yoke.scale.set(.065,.040,.060);yoke.rotation.set(.10,0,side*-.25);
-   yoke.castShadow=true;/* gusset ellipsoid read as wing/knob from back; sleeve profile now covers armhole */}
-  const line=[start,sh,el,wr,ext],segLen=[];let total=0;
-  for(let i=0;i<line.length-1;i++){const l=line[i].distanceTo(line[i+1]);segLen.push(l);total+=l;}
-  const startOff=segLen[0];
-  const sample=s=>{let d=clamp(s+startOff,0,total-.0001);
-   for(let i=0;i<segLen.length;i++){if(d<=segLen[i]||i===segLen.length-1){
-     const t=clamp(d/segLen[i],0,1);
-     return{pos:line[i].clone().lerp(line[i+1],t),
-      tan:line[i+1].clone().sub(line[i]).normalize()};}
-    d-=segLen[i];}};
-  /* Sleeve type sets a sane length floor: choosing 長袖 after a
-     short-sleeve preset used to render another short sleeve because
-     sleeveLen stayed at 16cm. The slider can still extend it. */
-  const minLen={long:.52,threequarter:.40,cross:.20,short:.14,cap:.09,flare:.20,puff:.18}[S.sleeve]||0;
-  let len=clamp(Math.max(S.sleeveLen/100,minLen),.06,.68);
-  if(S.sleeve==='cap')len=clamp(S.sleeveLen/100,.08,.15);
-  const w=S.sleeveW/100,prof=sleeveProfile(S.sleeve,len);
-  const rowsS=36,colsS=36,posS=[],uvS=[],idxS=[];
-  /* Pattern density matched to body quantitatively: body u spans 0..1
-     around bust circumference, v spans 0..1 over garment height, texture
-     repeat (rep, rep*1.4). Sleeve u span = sleeve circumference / body
-     circumference; sleeve v = arc length / garment height. (Fixed .42/.85
-     only matched at ~118 cm length; at 65 cm sleeve flowers were ~1.8x.) */
-  let meanRad=0;for(let i=0;i<=12;i++)meanRad+=prof(-.09+(len+.09)*i/12)/13;
-  const uSpan=2*Math.PI*Math.min(.105,meanRad*w)/(circAt(yy.bust)/100);
-  const vScale=1/(S.length/100+.015);
-  let endInfo=null;
-  for(let r=0;r<=rowsS;r++){const s=-.09+(len+.09)*r/rowsS;
-   const{pos:cen,tan}=sample(s);
-   let lat=new THREE.Vector3().crossVectors(tan,new THREE.Vector3(0,0,1));
-   if(lat.lengthSq()<1e-6)lat.set(1,0,0);lat.normalize();
-   const fwd=new THREE.Vector3().crossVectors(tan,lat).normalize();
-   const rad=Math.min(.105,prof(s)*w);
-   const rLat=rad*(S.sleeve==='puff'?1:1.05),rFB=rad*(S.sleeve==='puff'?1:.98);
-   if(r===rowsS)endInfo={cen,tan,rLat,rFB};
-   for(let c=0;c<=colsS;c++){const ph=c/colsS*Math.PI*2;
-    const p=cen.clone().add(lat.clone().multiplyScalar(Math.cos(ph)*rLat))
-     .add(fwd.clone().multiplyScalar(Math.sin(ph)*rFB));
-    posS.push(p.x,p.y,p.z);uvS.push(c/colsS*uSpan,s*vScale);}}
-  for(let r=0;r<rowsS;r++)for(let c=0;c<colsS;c++){
-   const a=r*(colsS+1)+c,b=a+1,d=a+colsS+1,e=d+1;idxS.push(a,d,b,b,d,e);}
-  const gS=new THREE.BufferGeometry();
-  gS.setAttribute('position',new THREE.Float32BufferAttribute(posS,3));
-  gS.setAttribute('uv',new THREE.Float32BufferAttribute(uvS,2));
-  gS.setIndex(idxS);gS.computeVertexNormals();
-  const m=new THREE.Mesh(gS,clothMat);m.castShadow=true;accessories.add(m);
-  if(S.cuffPiping&&endInfo){
-   const ring=new THREE.Mesh(new THREE.TorusGeometry(1,pipeR/Math.max(.03,(endInfo.rLat+endInfo.rFB)/2),8,40),pipeMat);
-   ring.position.copy(endInfo.cen);
-   /* scale z by avg radius too: z=1 left tube thickness pipeR/avgR (~8 cm
-      along the arm) = the thick gold/mustard cylinder under the sleeve */
-   ring.scale.set(endInfo.rLat,endInfo.rFB,(endInfo.rLat+endInfo.rFB)/2);
-   ring.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),endInfo.tan);
-   accessories.add(ring);}}}
- else for(const side of[-1,1]){
-  /* Armhole piping: ellipse around the arm root in the plane perpendicular
-     to the upper-arm direction, centre tucked inside the garment shoulder
-     cap, so only the outer arc shows hugging the shoulder/arm junction.
-     (Theta-y surf arc read as a gold hook/bar with end caps outside the
-     silhouette; closed ellipse has no caps, inner half buried in cloth.) */
-  const shV=new THREE.Vector3(side*(S.shoulder/200-.005),yy.shoulder-.072,0);
-  const elV=new THREE.Vector3(...(side<0?j.elL:j.elR));
-  const tan=elV.clone().sub(shV).normalize();
-  const cen=shV.clone().add(new THREE.Vector3(-side*.026,.008,0))
-   .addScaledVector(tan,.022);
-  let lat=new THREE.Vector3().crossVectors(tan,new THREE.Vector3(0,0,1)).normalize();
-  const fwd=new THREE.Vector3().crossVectors(tan,lat).normalize();
-  const pts=[];
-  for(let i=0;i<44;i++){const ph=i/44*Math.PI*2;
-   const q=cen.clone().addScaledVector(lat,Math.cos(ph)*.048)
-    .addScaledVector(fwd,Math.sin(ph)*.050);
-   pts.push([q.x,q.y,q.z]);}
-  const t=tube(pts,pipeR*1.05,pipeMat,true);if(t)accessories.add(t);}
+ /* sleeves are persistent meshes (buildSleeves/poseSleeves), re-posed
+    every frame with the arms; not rebuilt with accessories. */
  /* placket piping */
  const path=placketPath();
  const rows=+S.pipingRows;
@@ -2148,12 +2177,13 @@ function updateGarmentDynamic(){if(!garmentDyn||nedo.on)return;
 function rebuild(){const fab=FABRICS[S.fabric];
  garmentMat.roughness=clamp(fab.rough-(S.sheen-50)/250,.22,.95);
  garmentMat.sheen=S.sheen/100*.4;garmentMat.wireframe=wire;
+ sleeveMat.roughness=garmentMat.roughness;sleeveMat.sheen=garmentMat.sheen;
  liningMat.color.set(S.liningColor).multiplyScalar(.78);liningMat.emissive.set(S.liningColor).multiplyScalar(.02);
  const g=buildGarmentGeometry();
  garmentMesh.geometry.dispose();garmentMesh.geometry=g;
  liningMesh.geometry=g;liningMesh.visible=S.lining;
  figure.position.y=isSitting()?sitOffset():0;
- buildMannequin();buildAccessories();refreshTexture();updateRisk();fitWarnings();
+ buildMannequin();buildAccessories();buildSleeves();refreshTexture();updateRisk();fitWarnings();
  $('#fabricNote').textContent=fab.note;
  $('#closureNote').textContent={frog:'傳統花鈕兼具扣合與裝飾，手工盤結。',
   hiddenFrog:'隱藏花鈕縫製在領口或襟體內側的暗折、滾邊或雙層布料之間，正面只見緄邊線條。',
@@ -2297,14 +2327,17 @@ renderer.setAnimationLoop(now=>{const dt=Math.min(.05,(now-prev)/1000);prev=now;
  if(S.pose==='walk'){const t=now/1000;walkT=t;const j=jointPositions(t);
   updateGarmentDynamic();
   if((walkFrame++&1)===0&&!nedo.on)buildAccessories();
-  figure.rotation.z=Math.sin(t*3.2)*.025;figure.position.x=Math.sin(t*3.2)*.015;
+  /* Pelvis roll/shift toward the stance leg, small: the old 1.4deg roll
+     at the wrong phase rocked the whole figure (arms included) sideways. */
+  figure.rotation.z=-Math.sin(t*3.2)*.013;figure.position.x=-Math.sin(t*3.2)*.007;
   if(limbRefs.legL){poseLeg(limbRefs.legL,j.hipL,j.kneeL,j.ankL);
    poseLeg(limbRefs.legR,j.hipR,j.kneeR,j.ankR);
    poseFoot(limbRefs.footL,'L',j.ankL,j.kneeL);poseFoot(limbRefs.footR,'R',j.ankR,j.kneeR);
    poseArm(limbRefs.armL,j.shL,j.elL,j.wrL);poseArm(limbRefs.armR,j.shR,j.elR,j.wrR);
    if(limbRefs.safetyL){poseSafety(limbRefs.safetyL,j.hipL,j.kneeL);
     poseSafety(limbRefs.safetyR,j.hipR,j.kneeR);}
-   poseHand(limbRefs.handL,'L',j.elL,j.wrL);poseHand(limbRefs.handR,'R',j.elR,j.wrR);}}
+   poseHand(limbRefs.handL,'L',j.elL,j.wrL);poseHand(limbRefs.handR,'R',j.elR,j.wrR);
+   poseSleeves(j);}}
  else{figure.rotation.z=0;figure.position.x=0;}
  if(nedo.on&&nedo.world&&nedo.binding){try{nedo.world.advance(dt);nedo.binding.update();}
   catch(err){nedo.on=false;$('#nedoStatus').className='note err';

@@ -955,7 +955,12 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
    let sideZ=(.030-.090*Math.tanh(dn/.25))*bs;
    if(under){
     sideY=yy.hip+(.014-.102*(1-Math.exp(-dn/.10))+flatGather)*bs;
-    sideZ=(-.020-.055*smooth(0,.15,dn)+.32*smooth(.09,.56,dn))*bs;
+    /* Cap the forward run inside the seat front edge (z=.21): the old
+       .245 endpoint peeked past the seat front corner beside the shin,
+       where occlusion by leg/seat/hem cut the trapped layer into
+       cream lining shards (user close-up). Trapped means trapped —
+       the layer ends under the thigh, never beside the shin. */
+    sideZ=Math.min(.185*bs,(-.020-.055*smooth(0,.15,dn)+.32*smooth(.09,.56,dn))*bs);
    }
    /* 後襬 back hem, two sitting behaviours (user-selectable):
       掃裙 sweep (default): back hem is swept under and pressed flat
@@ -979,12 +984,14 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
     backZ=-(.100+.160*Math.tanh(dn/.20))*bs*(.65+.45*Math.abs(u));
    }
    /* Same hip bridge at side/back: buttock sides poked through the
-      side/back cloth above the seat as skin triangles from behind. */
-   sideY+=.038*Math.exp(-Math.pow(dn/.14,2))*bs;
-   backY+=.042*Math.exp(-Math.pow(dn/.14,2))
+      side/back cloth above the seat as skin triangles from behind.
+      Bridge runs further down the buttock curve (dn .2) so cloth
+      stays over the buttock side all the way to the seat surface. */
+   sideY+=.046*Math.exp(-Math.pow(dn/.20,2))*bs;
+   backY+=.050*Math.exp(-Math.pow(dn/.20,2))
      *Math.exp(-Math.pow((Math.abs(u)-.55)/.55,2))*bs;
-   sideZ-=.018*Math.exp(-Math.pow(dn/.12,2))*bs;
-   backZ-=.022*Math.exp(-Math.pow(dn/.12,2))*bs;
+   sideZ-=.030*Math.exp(-Math.pow(dn/.20,2))*bs;
+   backZ-=.038*Math.exp(-Math.pow(dn/.20,2))*bs;
    backY=floorY+.030*sp((backY-floorY)/.030);
    let ty,tz;
    if(f>=-.25){const w=smooth(-.05,.65,f);ty=sideY+(frontY-sideY)*w;tz=sideZ+(frontZ-sideZ)*w;}
@@ -1028,6 +1035,13 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
    if(f<.45&&!under&&Math.abs(u)>.45&&Math.abs(x)>.02){
     const want=.275*bs*smooth(.08,.30,dn);
     if(Math.abs(x*xw)<want)xw=Math.min(2.3,want/Math.abs(x));}
+   /* Buttock coverage: side/back cloth must stay OUTSIDE the buttock
+      silhouette (|x|~.175 at seat level) from hip to seat, or bare
+      skin triangles show at the buttock sides from behind where the
+      cloth dives to the seat layer inside the buttock width. */
+   if(f<.35&&Math.abs(u)>.35&&Math.abs(x)>.02){
+    const wantB=.208*bs*Math.exp(-Math.pow((dn-.17)/.18,2))*smooth(.45,.95,Math.abs(u));
+    if(Math.abs(x*xw)<wantB)xw=Math.min(2.3,wantB/Math.abs(x));}
    x*=xw;
   }
   /* Slant/cross shifts ramp in from above the hip: starting them AT
@@ -1039,6 +1053,13 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
    /* front panel drapes OVER the raised crossed knee/thigh instead of
       the thigh bursting through it as a skin patch */
    z+=.055*tt*Math.max(0,f);x+=.025*tt*Math.max(0,f);y+=.092*tt*Math.pow(Math.max(0,f),1.5);}
+  /* 掃裙 trapped layer stays inside the seat footprint even after the
+     slant/cross shifts (which pushed it past the seat side/front
+     edges, where it showed as fragmented lining shards beside the
+     leg). Side/back cloth at seat level is clamped under the thigh. */
+  if(S.backHem==='sweep'&&f<.35&&y<yy.hip-.045*bs){
+   z=Math.min(z,.198*bs);
+   x=clamp(x,-.232*bs,.232*bs);}
   return resolveChair(resolveLegs([x,y,z],theta),theta);
  }
  if(S.pose==='walk'&&theta!==undefined&&y<yy.hip+.06){
@@ -1334,6 +1355,30 @@ function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY();
    idx.push(...t);};
   for(const t of tris)subdivide(t,0);
  }
+ /* Drop isolated cloth islands: chair/under-seat triangle dropping
+    can sever small peninsulas of the trapped layer into free-floating
+    fragments that read as lining shards beside the leg (user
+    close-up). The garment is one connected piece; any component with
+    <0.4% of the total cloth area is a fragment, not garment. */
+ {const nt=idx.length/3,parent=new Int32Array(nt);
+  for(let i=0;i<nt;i++)parent[i]=i;
+  const find=a=>{while(parent[a]!==a){parent[a]=parent[parent[a]];a=parent[a];}return a;};
+  const firstTri=new Map();
+  for(let t=0;t<nt;t++)for(let k=0;k<3;k++){const v=idx[t*3+k];
+   if(firstTri.has(v)){const a=find(t),b=find(firstTri.get(v));if(a!==b)parent[a]=b;}
+   else firstTri.set(v,t);}
+  const area=new Map();let totalArea=0;
+  for(let t=0;t<nt;t++){const[a,b,c]=[idx[t*3],idx[t*3+1],idx[t*3+2]];
+   const ux=pos[b*3]-pos[a*3],uy=pos[b*3+1]-pos[a*3+1],uz=pos[b*3+2]-pos[a*3+2];
+   const vx=pos[c*3]-pos[a*3],vy=pos[c*3+1]-pos[a*3+1],vz=pos[c*3+2]-pos[a*3+2];
+   const ar=.5*Math.hypot(uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx);
+   totalArea+=ar;const r=find(t);area.set(r,(area.get(r)||0)+ar);}
+  let mainRoot=-1,mainArea=0;
+  for(const[r,ar]of area)if(ar>mainArea){mainArea=ar;mainRoot=r;}
+  const keepIdx=[];
+  for(let t=0;t<nt;t++){const r=find(t);
+   if(r===mainRoot||area.get(r)>=totalArea*.004)keepIdx.push(idx[t*3],idx[t*3+1],idx[t*3+2]);}
+  idx.length=0;for(const v of keepIdx)idx.push(v);}
  /* Compact to referenced vertices only. The grid builder emits every
     grid vertex, but slit omission / under-seat clipping / chair
     subdivision drop triangles, leaving unreferenced vertices that NeDO
@@ -1368,6 +1413,36 @@ function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY();
  g.setAttribute('uv',new THREE.Float32BufferAttribute(cUv,2));
  g.setIndex(cIdx);g.computeVertexNormals();
  bodyGeomData={positions:new Float32Array(cPos),triangles:new Uint32Array(cIdx)};
+ /* Lining is its OWN geometry (shared position attribute, subset
+    index): one continuous inner surface inside the slit and under
+    the hem, but TUCKED AWAY in trapped/contact zones. Sharing the
+    full index meant every folded bit of the 掃裙 layer pressed
+    between thigh and seat, and every cloth fragment at a chair
+    contact contour, showed its cream backface — the fragmented
+    white lining shards beside the leg in the user close-up.
+    Excluded: triangles at/below seat level inside the seat
+    footprint (trapped layer), and triangles touching a chair
+    volume. Front hem underside over the shins (z past the seat
+    front) and the 不掃裙 flap behind the chair keep their lining. */
+ {const bs=H()/1.63,seatLocalY=yy.hip-.092*bs,boxes=isSitting()?chairBoxes():[];
+  const lIdx=[];
+  for(let i=0;i<cIdx.length;i+=3){
+   const a=cIdx[i],b=cIdx[i+1],c=cIdx[i+2];
+   const cx=(cPos[a*3]+cPos[b*3]+cPos[c*3])/3,
+         cy=(cPos[a*3+1]+cPos[b*3+1]+cPos[c*3+1])/3,
+         cz=(cPos[a*3+2]+cPos[b*3+2]+cPos[c*3+2])/3;
+   if(isSitting()&&cy<seatLocalY+.035*bs&&cz<.225&&cz>-.26)continue;
+   /* Side/back lining wedge above the seat beside the buttock: the
+      folded side cloth showed a bright cream panel there (not the
+      slit underside, which faces forward and is kept). */
+   if(isSitting()&&cy<yy.hip&&cz<0&&cz>-.24&&Math.abs(cx)>.15)continue;
+   if(boxes.some(bx=>cx>bx.x[0]-.012&&cx<bx.x[1]+.012&&cy>bx.y[0]-.012&&cy<bx.y[1]+.012&&cz>bx.z[0]-.012&&cz<bx.z[1]+.012))continue;
+   lIdx.push(a,b,c);}
+  const lg=new THREE.BufferGeometry();
+  lg.setAttribute('position',g.getAttribute('position'));
+  lg.setAttribute('uv',g.getAttribute('uv'));
+  lg.setIndex(lIdx);lg.computeVertexNormals();
+  g.userData.liningGeometry=lg;}
  return g;}
 /* Validate a cloth mesh before handing it to NeDO: every vertex
    referenced by a non-degenerate triangle (no zero-mass vertices),
@@ -2118,7 +2193,8 @@ function buildAccessories(){accessories.traverse(o=>{if(o.geometry)o.geometry.di
    if(S.slit>0)for(const side of slitSidesList()){
     const dd=Math.abs(Math.atan2(Math.sin(th-side),Math.cos(th-side)));
     if(dd<hemHalf+.02)keep=false;}
-   keepMask.push(keep&&!underSeat(pts[pts.length-1]));}
+   const hp=pts[pts.length-1];
+   keepMask.push(keep&&!underSeat(hp)&&!(isSitting()&&hp[1]<yy.hip-.055&&hp[2]<.20));}
   /* keepAll: only the slit gap breaks hem piping; dropping seat-pooled
      points fragmented it into jagged gold pieces on the seat. */
   if(rows>0)for(const t of pipingRuns(pts,pipeR*1.18,pipeMat,true,keepMask,true))accessories.add(t);}
@@ -2150,7 +2226,8 @@ function buildAccessories(){accessories.traverse(o=>{if(o.geometry)o.geometry.di
        fragments pooled on the seat, sparse points left straight rods. */
     const half=Math.max(.03,slitHalfAt(f)-.008);
     pts.push(surf(side+sgn*half,y,.0006));}
-   for(const t of pipingRuns(pts,pipeR*.78,pipeMat,false,pts.map(p=>!underSeat(p)),true))accessories.add(t);}
+   for(const t of pipingRuns(pts,pipeR*.78,pipeMat,false,
+    pts.map(p=>!underSeat(p)&&!(isSitting()&&p[1]<yy.hip-.055&&p[2]<.20)),true))accessories.add(t);}
   if(S.slitReinforce)for(const side of sides){
    /* 衩頭三角套結 seated ON the front panel edge just below slit top,
       oriented to the cloth normal (was at side-.15 for both sides —
@@ -2283,6 +2360,9 @@ function updateGarmentDynamic(){if(!garmentDyn||nedo.on)return;
   attr.setXYZ(i,p[0],p[1],p[2]);}
  attr.needsUpdate=true;
  garmentMesh.geometry.computeVertexNormals();
+ /* Lining shares the position attribute; only its normals (subset
+    index) need refreshing so the inner surface shades with the cloth. */
+ if(liningMesh.geometry!==garmentMesh.geometry)liningMesh.geometry.computeVertexNormals();
  bodyGeomData={positions:new Float32Array(attr.array),triangles:bodyGeomData.triangles};}
 function rebuild(){const fab=FABRICS[S.fabric];
  garmentMat.roughness=clamp(fab.rough-(S.sheen-50)/250,.22,.95);
@@ -2298,7 +2378,7 @@ function rebuild(){const fab=FABRICS[S.fabric];
  garmentMat.needsUpdate=true;
  const g=buildGarmentGeometry();
  garmentMesh.geometry.dispose();garmentMesh.geometry=g;
- liningMesh.geometry=g;liningMesh.visible=S.lining;
+ liningMesh.geometry=g.userData.liningGeometry||g;liningMesh.visible=S.lining;
  figure.position.y=isSitting()?sitOffset():0;
  buildMannequin();buildAccessories();buildSleeves();refreshTexture();updateRisk();fitWarnings();
  $('#fabricNote').textContent=fab.note;

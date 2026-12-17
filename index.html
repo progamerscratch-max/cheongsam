@@ -865,7 +865,9 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
   if(S.pose==='sitSlant'&&p[1]<yy.hip){const tt=smooth(yy.hip,yy.knee,p[1]),ang=.55*tt;
    const nx=x*Math.cos(ang)+z*Math.sin(ang)+.10*tt,nz=-x*Math.sin(ang)+z*Math.cos(ang);x=nx;z=nz;}
   if(S.pose==='cross'&&p[1]<yy.hip){const tt=smooth(yy.hip,yy.knee,p[1]);
-   z+=.05*tt*Math.max(0,f);x+=.03*tt;y+=.02*tt*Math.max(0,f);}
+   /* front panel drapes OVER the raised crossed knee/thigh instead of
+      the thigh bursting through it as a skin patch */
+   z+=.075*tt*Math.max(0,f);x+=.045*tt*Math.max(0,f);y+=.058*tt*Math.pow(Math.max(0,f),1.5);}
   return resolveChair(resolveLegs([x,y,z],theta),theta);
  }
  if(S.pose==='walk'&&theta!==undefined&&y<yy.hip+.06){

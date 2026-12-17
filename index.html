@@ -950,17 +950,22 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
       under the legs; long hems gather flat and may peek at the seat
       front edge. Nothing hangs beside or behind the chair. */
    const flatGather=.0015*Math.sin(dn*15+u*2)*smooth(.15,.32,dn);
-   const sideFall=.050+.120*lenF;
+   const sideFall=.050+.120*lenF+(S.backHem==='nosweep'?.035+.080*lenF:0);
    let sideY=yy.hip+(.014-sideFall*(1-Math.exp(-dn/.16))+gather)*bs;
-   let sideZ=(.030-.090*Math.tanh(dn/.25))*bs;
+   /* 不掃裙 side panel falls beside AND toward the back of the seat so
+      it merges into the back flap as one cloth piece; ending at z=-.06
+      left a shredded pointed corner between side panel and back flap. */
+   let sideZ=(S.backHem==='nosweep'?.020-.155*Math.tanh(dn/.30)
+     :.030-.090*Math.tanh(dn/.25))*bs;
    if(under){
-    sideY=yy.hip+(.014-.102*(1-Math.exp(-dn/.10))+flatGather)*bs;
+    sideY=yy.hip+(.014-.094*(1-Math.exp(-dn/.10))+flatGather)*bs; /* asymptote hip-.080: clear of seat-top resolver (hip-.092) or adjacent columns cliff between trapped layer and seat surface */
     /* Cap the forward run inside the seat front edge (z=.21): the old
        .245 endpoint peeked past the seat front corner beside the shin,
        where occlusion by leg/seat/hem cut the trapped layer into
        cream lining shards (user close-up). Trapped means trapped —
        the layer ends under the thigh, never beside the shin. */
-    sideZ=Math.min(.185*bs,(-.020-.055*smooth(0,.15,dn)+.32*smooth(.09,.56,dn))*bs);
+    {const zz=(-.020-.055*smooth(0,.15,dn)+.32*smooth(.09,.56,dn));
+     sideZ=(zz<.17?zz:.17+.015*(1-Math.exp(-(zz-.17)/.015)))*bs;} /* soft cap: hard min collapsed hem columns into a sawtooth fold */
    }
    /* 後襬 back hem, two sitting behaviours (user-selectable):
       掃裙 sweep (default): back hem is swept under and pressed flat
@@ -971,12 +976,22 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
       unless the garment is truly floor-length. */
    let backY,backZ;
    if(under){
-    backY=yy.hip+(.010-.098*(1-Math.exp(-dn/.09))+flatGather)*bs;
+    backY=yy.hip+(.010-.090*(1-Math.exp(-dn/.09))+flatGather)*bs;
     backZ=(-.140-.045*smooth(0,.16,dn)+.34*smooth(.08,.56,dn))*bs;
    }else if(S.backHem==='nosweep'){
-    const backFall=.060+.200*lenF;
-    backY=yy.hip+(.005-backFall*(1-Math.exp(-dn/.22))+gather*.8)*bs;
-    backZ=-(.140+.160*Math.tanh(dn/.22))*bs;
+    /* Fall uses the garment's length: capping at .26 compressed 60cm
+       of a 140cm hem into a stiff horizontal shelf/wing behind the
+       seat. Long 不掃裙 hems fall well below the seat toward the floor. */
+    const backFall=.080+.340*lenF;
+    backY=yy.hip+(.005-backFall*(1-Math.exp(-dn/.30))+gather*.35)*bs;
+    /* Reach behind the seat back edge (z<-.27) BEFORE the cloth drops
+       to seat level: the old slow tanh left rows inside the seat slab
+       footprint, and the chair resolver shoved those columns to
+       z=-.256 while neighbours stayed at z=-.17 — a cliff of long
+       ribbon/shard triangles fanning around the chair posts. Gentle
+       vertical folds so the flap reads as draped cloth, not a sail. */
+    backZ=-(.150+.150*Math.tanh(dn/.09))*bs
+      -.010*Math.sin(theta*6+1)*smooth(.15,.45,dn)*bs;
    }else{
     const backFall=.080+.190*lenF;
     backY=yy.hip+(.012-backFall*(1-Math.exp(-dn/.18))+gather*.8
@@ -996,6 +1011,17 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
    let ty,tz;
    if(f>=-.25){const w=smooth(-.05,.65,f);ty=sideY+(frontY-sideY)*w;tz=sideZ+(frontZ-sideZ)*w;}
    else{const w=Math.pow(-f,.8);ty=sideY+(backY-sideY)*w;tz=sideZ+(backZ-sideZ)*w;}
+   /* Rounded flap corner （不掃裙）: the side-to-back transition column
+      (|u|~.85, f<.15) used to run lowest and furthest outboard, ending
+      in a sharp pointed ribbon tip beside/behind the chair post at
+      long lengths (and 長衫 sitting). Lift and pull that corner back
+      as the hem approaches so the flap ends in a soft rounded fall,
+      like cloth, not a ribbon point. */
+   if(S.backHem==='nosweep'&&f<.15){
+    const dnHem=Math.max(.12,(yy.hip-hemY())/bs);
+    const corner=Math.exp(-Math.pow((Math.abs(u)-.95)/.28,2))
+      *smooth(dnHem*.35,dnHem,dn);
+    ty+=.120*corner*bs;tz-=.035*corner*bs;}
    /* Short garments: side cloth stays up wrapping the outer thigh
       instead of falling beside the seat and exposing the hip. */
    if(S.length<90&&f>=-.35&&f<.45&&!(under&&f<.10)){
@@ -1033,7 +1059,12 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
       (|x|>.24) or the under-seat clip eats the hanging flap: widen
       just enough to reach beside the seat, whatever the garment rx. */
    if(f<.45&&!under&&Math.abs(u)>.45&&Math.abs(x)>.02){
-    const want=.275*bs*smooth(.08,.30,dn);
+    /* Taper by |u|: forcing back-sector columns (theta~150deg, |u|~.5)
+       out to seat-edge width while their back neighbours stay at
+       natural width severed a pointed ribbon peninsula beside the
+       chair post, separated from the back flap by a notch. Only true
+       side columns need the clearance widening. */
+    const want=.275*bs*smooth(.08,.30,dn)*smooth(.40,.78,Math.abs(u));
     if(Math.abs(x*xw)<want)xw=Math.min(2.3,want/Math.abs(x));}
    /* Buttock coverage: side/back cloth must stay OUTSIDE the buttock
       silhouette (|x|~.175 at seat level) from hip to seat, or bare
@@ -1058,8 +1089,12 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
      edges, where it showed as fragmented lining shards beside the
      leg). Side/back cloth at seat level is clamped under the thigh. */
   if(S.backHem==='sweep'&&f<.35&&y<yy.hip-.045*bs){
-   z=Math.min(z,.198*bs);
-   x=clamp(x,-.232*bs,.232*bs);}
+   /* Soft clamps: hard clamping collapsed every slant-shifted column
+      past the seat edge onto one plane — the grey sawtooth lining
+      fringe with black triangle holes behind the lap panel. */
+   const softCap=(v,lim)=>v<lim?v:lim+.016*bs*(1-Math.exp(-(v-lim)/(.016*bs)));
+   z=softCap(z,.190*bs);
+   x=x<0?-softCap(-x,.224*bs):softCap(x,.224*bs);}
   return resolveChair(resolveLegs([x,y,z],theta),theta);
  }
  if(S.pose==='walk'&&theta!==undefined&&y<yy.hip+.06){
@@ -1179,10 +1214,18 @@ function surf(theta,y,off=0){const[rx,rz]=radiiAt(y);
    for(const side of slitSidesList()){
     const dd=Math.atan2(Math.sin(theta-side),Math.cos(theta-side));
     const half=slitHalfAt(depth);
-    const w=smooth(half+.24,half,Math.abs(dd));
+    const w=smooth(half+.38,half,Math.abs(dd)); /* wide blend: narrow band stretched the transition strip into pointed ribbons beside the seat */
     if(w<=0)continue;
     const front=Math.cos(theta)>=0,sgn=Math.sign(Math.sin(theta)||1);
-    const dP=Math.pow(depth,.85);
+    /* Edge-curve parameter by distance below the hip, NOT slit depth:
+       a 48cm slit on a 140cm garment has its parametric top 43cm below
+       the hip, so depth=0 rows posed beside the seat were anchored up
+       to the hip-side top point — the bow pinch with radiating ribbons
+       and floating piping cords at the hip. dE maps each row to the
+       point of the edge curve at the same drape depth as the panel. */
+    const dnRow=Math.max(0,(yy.hip-y)/bs);
+    const dE=clamp(dnRow/Math.max(.1,(yy.hip-hemY())/bs),0,1);
+    const dP=Math.pow(dE,.85);
     /* 衩頭 (depth 0): both edges meet at hip side, above seat level.
        Edge x stays ON the thigh surface (outer thigh |x|≈.174): the old
        .205 anchor floated ~3cm in air beside the leg, so piping read as
@@ -1197,12 +1240,12 @@ function surf(theta,y,off=0){const[rx,rz]=radiiAt(y);
         the knee. x stays on the thigh top-side. */
      const dnHem=Math.max(0,(yy.hip-hemY())/bs);
      const sfHem=dnHem-.10*smooth(.05,.50,dnHem);
-     const sfE=sfHem*Math.pow(depth,.92);
+     const sfE=sfHem*Math.pow(dE,.92);
      const spE=v=>Math.log1p(Math.exp(-Math.abs(v)))+Math.max(v,0);
      const kArc=.11*spE((sfE-.45)/.11)-.001;
-     tgt=[sgn*(.168+.006*Math.sin(Math.PI*depth)-.002*depth)*bs,
-          yy.hip+(.058-.038*sfE-.80*kArc)*bs-.018*bs*depth,
-          Math.max(.005*bs,(.105+.78*(sfE-kArc))*bs-.010*bs*depth)];
+     tgt=[sgn*(.174+.004*Math.sin(Math.PI*dE)-.002*dE)*bs,
+          yy.hip+(.058-.038*sfE-.80*kArc)*bs-.018*bs*dE,
+          Math.max(.005*bs,(.105+.78*(sfE-kArc))*bs-.010*bs*dE)];
     }else{
      /* Back edge: down beside the seat to the hanging flap hem;
         不掃裙 routes further back and lower behind the chair;
@@ -1211,21 +1254,22 @@ function surf(theta,y,off=0){const[rx,rz]=radiiAt(y);
         Sweep path is a rounded L: down first, then forward under the
         thigh (z eased late), not a straight diagonal rod. */
      const ns=S.backHem==='nosweep',un=S.backHem==='sweep';
-     tgt=un?[sgn*(.188-.018*dP)*bs,
-          yy.hip+(.052-.140*Math.pow(dP,1.8))*bs,
+     tgt=un?[sgn*(.188-.014*dP)*bs,
+          yy.hip+(.052-.128*Math.pow(dP,1.8))*bs, /* ends hip-.076, clear of seat resolver */
           (.005+(.085+.060*lenF)*Math.pow(dP,2.8))*bs]
-        :[sgn*(.188+.052*dP)*bs,
-          yy.hip+(.052-(.16+.08*lenF+(ns?.04:0))*Math.pow(dP,1.2))*bs,
-          (.005-((ns?.19:.15)+.04*lenF)*Math.pow(dP,.8))*bs];
+        :[sgn*(.252+.018*dP-(ns?.038*smooth(.60,1,dP):0))*bs, /* back edge falls BESIDE the seat (|x|>.246): old x~.19-.24 target sat inside the seat slab, resolver cliff = ribbons; 不掃裙 end tapers in so the edge meets the rounded flap, not a point */
+          yy.hip+(.052-(ns?.115+.065*lenF:.19+.11*lenF)*Math.pow(dP,1.15))*bs,
+          (.005-((ns?.22:.16)+.04*lenF)*Math.pow(dP,.9))*bs];
     }
     /* Crossed legs lift the panel; the anchored slit edges must lift
        with it or the low edge tears a fold gap in the raised panel
        showing thigh as a hole-like patch. */
-    if(S.pose==='cross'){tgt[1]+=(front?.050:.022)*depth;tgt[2]+=.030*depth;tgt[0]+=.015*depth;}
-    const e=[top[0]+(tgt[0]-top[0])*Math.min(1,depth*3),
-             top[1]+(tgt[1]-top[1])*Math.min(1,depth*3),
-             top[2]+(tgt[2]-top[2])*Math.min(1,depth*3)];
-    const k=w*.97;
+    if(S.pose==='cross'){tgt[1]+=(front?.050:.022)*dE;tgt[2]+=.030*dE;tgt[0]+=.015*dE;}
+    const e=tgt; /* tgt already parametrised by drape depth dE */
+    /* Anchor strength ramps in BELOW the slit top: pulling cloth above
+       the 衩頭 onto the single top point pinched the side panel into a
+       bow/fan with radiating ribbons (back view). */
+    const k=w*.97*smooth(.01,.16,dnRow);
     p[0]+=(e[0]-p[0])*k;p[1]+=(e[1]-p[1])*k;p[2]+=(e[2]-p[2])*k;}}
   return resolveChair(resolveLegs(p,theta),theta);}
  return p;}
@@ -1262,13 +1306,13 @@ function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY();
    for(let c=1;c<=cols;c++){cum+=chord(r*W+c-1,r*W+c);cums.push(cum);}
    const per=cum||1;
    for(let c=0;c<=cols;c++){const i=r*W+c;
-    uv[i*2]=uv[i*2]*(1-m*.45)+(cums[c]/per)*(m*.45);}}
+    uv[i*2]=uv[i*2]*(1-m*.78)+(cums[c]/per)*(m*.78);}}
   const Lref=Math.max(.2,top-bot);
   for(let c=0;c<=cols;c++){let cum=0;
    for(let r=0;r<=rows;r++){const i=r*W+c,y=top+(bot-top)*(r/rows);
     if(r>0)cum+=chord((r-1)*W+c,i);
     const m=smooth(yy.hip+.18,yy.hip+.02,y);if(m<=0)continue;
-    uv[i*2+1]=uv[i*2+1]*(1-m*.35)+(1-cum/Lref)*(m*.35);}}}
+    uv[i*2+1]=uv[i*2+1]*(1-m*.72)+(1-cum/Lref)*(m*.72);}}}
  const slitTop=bot+S.slit/100;
  const sideEnabled=th=>{const dR=Math.abs(Math.atan2(Math.sin(th-Math.PI/2),Math.cos(th-Math.PI/2)));
   const dL=Math.abs(Math.atan2(Math.sin(th+Math.PI/2),Math.cos(th+Math.PI/2)));
@@ -1380,6 +1424,21 @@ function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY();
    idx.push(...t);};
   for(const t of tris)subdivide(t,0);
  }
+ /* Drop cliff-spanning sliver triangles (sitting): a >7.5cm edge with
+    altitude <~5% of it is not cloth, it is the fan between two drape
+    routings (seat edge / post / anchor transition) — the pointed
+    ribbons beside the chair. Dropping leaves cloth ending at the
+    contact contour, like the chair-hit leaf drop. */
+ if(isSitting()){const keep=[];
+  for(let i=0;i<idx.length;i+=3){const a=idx[i],b=idx[i+1],c=idx[i+2];
+   const A=[pos[a*3],pos[a*3+1],pos[a*3+2]],B=[pos[b*3],pos[b*3+1],pos[b*3+2]],C=[pos[c*3],pos[c*3+1],pos[c*3+2]];
+   const mx=Math.max(Math.hypot(A[0]-B[0],A[1]-B[1],A[2]-B[2]),
+     Math.hypot(B[0]-C[0],B[1]-C[1],B[2]-C[2]),Math.hypot(C[0]-A[0],C[1]-A[1],C[2]-A[2]));
+   const ux=B[0]-A[0],uy=B[1]-A[1],uz=B[2]-A[2],vx=C[0]-A[0],vy=C[1]-A[1],vz=C[2]-A[2];
+   const ar=.5*Math.hypot(uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx);
+   if(mx>.14||(mx>.06&&ar<.022*mx*mx))continue;
+   keep.push(a,b,c);}
+  idx.length=0;for(const v of keep)idx.push(v);}
  /* Drop isolated cloth islands: chair/under-seat triangle dropping
     can sever small peninsulas of the trapped layer into free-floating
     fragments that read as lining shards beside the leg (user
@@ -1477,7 +1536,7 @@ function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY();
    const cx=(cPos[a*3]+cPos[b*3]+cPos[c*3])/3,
          cy=(cPos[a*3+1]+cPos[b*3+1]+cPos[c*3+1])/3,
          cz=(cPos[a*3+2]+cPos[b*3+2]+cPos[c*3+2])/3;
-   if(isSitting()&&cy<seatLocalY+.035*bs&&cz<.225&&cz>-.26)continue;
+   if(isSitting()&&cy<seatLocalY+.018*bs&&cz<.225&&cz>-.26)continue;
    /* Sitting lining is a NARROW BAND along the slit and hem edges
       only (few cm), not the whole panel underside: keeping the full
       front-panel underside filled the slit triangle with a huge flat
@@ -1488,19 +1547,19 @@ function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY();
    if(isSitting()){
     const thC=(garmentDyn.theta[a]+garmentDyn.theta[b]+garmentDyn.theta[c])/3;
     const yC=(garmentDyn.y[a]+garmentDyn.y[b]+garmentDyn.y[c])/3;
-    let inBand=yC<hemY()+.035;
+    let inBand=yC<hemY()+(S.pose==='cross'?.007:.016);
     if(!inBand&&S.slit>0&&S.slitSides!=='none'&&yC<slitTop+.01){
      const dep=clamp((slitTop-yC)/Math.max(.01,S.slit/100),0,1);
      const half=slitHalfAt(dep);
      for(const side of slitSidesList()){
       const dd=Math.abs(Math.atan2(Math.sin(thC-side),Math.cos(thC-side)));
-      if(dd>half-.03&&dd<half+.08){inBand=true;break;}}}
+      const bw=S.pose==='cross'?.011:.03; /* crossed panel lift fans the band open as a cream triangle; keep it a strip */
+      if(dd>half-bw&&dd<half+.015){inBand=true;break;}}}
     if(!inBand)continue;}
-   /* Side/back lining wedge above the seat beside the buttock: the
-      folded side cloth showed a bright cream panel there (not the
-      slit underside, which faces forward and is kept). */
-   if(isSitting()&&cy<yy.hip&&cz<0&&cz>-.24&&Math.abs(cx)>.15)continue;
-   if(boxes.some(bx=>cx>bx.x[0]-.012&&cx<bx.x[1]+.012&&cy>bx.y[0]-.012&&cy<bx.y[1]+.012&&cz>bx.z[0]-.012&&cz<bx.z[1]+.012))continue;
+   /* No chair-proximity / wedge exclusions here: punching lining
+      triangles out of the narrow band left see-through black triangle
+      holes in the folded far-side panel (slant view). The band +
+      trapped-layer exclusion above already keeps lining tucked. */
    lIdx.push(a,b,c);}
   const lg=new THREE.BufferGeometry();
   lg.setAttribute('position',g.getAttribute('position'));
@@ -1972,7 +2031,17 @@ function pipingRuns(pts,radius,mat,closed=false,keepMask=null,keepAll=false){
     out of every chair volume expanded by the tube radius, so the
     tube itself, not just its centreline, never penetrates the chair
     and the curve cannot cut the seat corner between sparse points. */
- const makeTube=(run,cl)=>{
+ const makeTube=(run0,cl)=>{
+  /* Split where consecutive source points jump >4.5cm (resolver cliff):
+     densifying first hid the jump in small steps and the tube strung
+     across the air as a stray gold strand. */
+  if(!cl&&run0.length>2){const parts=[];let cur=[run0[0]];
+   for(let i=1;i<run0.length;i++){const a=run0[i-1],b=run0[i];
+    if(Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])>.045){if(cur.length>=2)parts.push(cur);cur=[b];}
+    else cur.push(b);}
+   if(cur.length>=2)parts.push(cur);
+   if(parts.length>1)return parts.flatMap(r=>makeTube(r,false));}
+  const run=run0;
   /* Piping that would pass through a chair volume ends at the
      contact surface instead (like cloth disappearing behind the
      seat/post): densify, drop points inside any chair box expanded
@@ -1987,11 +2056,17 @@ function pipingRuns(pts,radius,mat,closed=false,keepMask=null,keepAll=false){
     for(let k=1;k<=nn;k++)dense.push(run[i].map((v,ax)=>v+(q[ax]-v)*k/(nn+1)));}}
   const insideChair=p=>boxes.some(b=>p[0]>b.x[0]-c&&p[0]<b.x[1]+c&&
    p[1]>b.y[0]-c&&p[1]<b.y[1]+c&&p[2]>b.z[0]-c&&p[2]<b.z[1]+c);
-  const subs=[];let cur=[];
+  const subs=[];let cur=[],prevP=null;
   const total=cl?dense.length*2:dense.length;
   for(let i=0;i<total;i++){const p=dense[i%dense.length];
+   /* A >3cm jump between dense points is a resolver cliff, not cloth:
+      break the tube there instead of stringing a stray strand across
+      the air toward the hand/seat edge. */
+   const jump=prevP&&Math.hypot(p[0]-prevP[0],p[1]-prevP[1],p[2]-prevP[2])>.03;
+   if(jump&&cur.length>=2){subs.push(cur);cur=[];}
    if(!insideChair(p)){cur.push(p);if(cur.length>dense.length)break;}
-   else{if(cur.length>=2)subs.push(cur);cur=[];if(cl&&i>=dense.length)break;}}
+   else{if(cur.length>=2)subs.push(cur);cur=[];if(cl&&i>=dense.length)break;}
+   prevP=p;}
   if(cur.length>=2&&cur.length<=dense.length)subs.push(cur);
   if(cl&&subs.length===1&&subs[0].length===dense.length){
    const t=tube(subs[0],radius,mat,true);return t?[t]:[];}
@@ -2281,7 +2356,12 @@ function buildAccessories(){accessories.traverse(o=>{if(o.geometry)o.geometry.di
    const mU=new THREE.Mesh(gU,uMat);accessories.add(mU);}}
  if((S.slitPiping||S.slitReinforce)&&S.slit>0&&S.slitSides!=='none'){
   const sides=slitSidesList();
-  if(S.slitPiping)for(const side of sides)for(const sgn of[-1,1]){const pts=[];
+  if(S.slitPiping)for(const side of sides)for(const sgn of[-1,1]){
+   /* Sitting: only the front 開衩 edge piping. The back edge dives
+      beside/behind the seat where its cloth is contact-clipped, so its
+      tube hung in air as gold cords with cut ends beside the hand. */
+   if(isSitting()&&sgn!== -Math.sign(side))continue;
+   const pts=[];
    for(let i=0;i<=72;i++){const f=i/72,y=hemY()+S.slit/100*(1-f)-.004*(1-f);
     /* Piping just inside the cloth edge (half-.008 rad), dense points
        following the posed edge separation via surf() so the tube hugs
@@ -2432,7 +2512,7 @@ function rebuild(){const fab=FABRICS[S.fabric];
  garmentMat.roughness=clamp(fab.rough-(S.sheen-50)/250,.22,.95);
  garmentMat.sheen=S.sheen/100*.4;garmentMat.wireframe=wire;
  sleeveMat.roughness=garmentMat.roughness;sleeveMat.sheen=garmentMat.sheen;
- liningMat.color.set(S.liningColor).multiplyScalar(.27);liningMat.emissive.set(S.liningColor).multiplyScalar(.004);
+ liningMat.color.set(S.liningColor).multiplyScalar(S.pose==='cross'?.21:.34); /* .27 rendered cream lining as flat grey; cross lift exposes the band, so shade it deeper there */liningMat.emissive.set(S.liningColor).multiplyScalar(.004);
  /* With a lining, the outer cloth is FrontSide only and the lining
     mesh (BackSide, same geometry) is the one continuous inner
     surface seen inside the slit / under the hem. DoubleSide outer

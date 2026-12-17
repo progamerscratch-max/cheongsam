@@ -600,20 +600,25 @@ const lipMat=new THREE.MeshStandardMaterial({color:0xb98a7a,roughness:.6});
 let mannequin=new THREE.Group(),accessories=new THREE.Group(),chair=new THREE.Group();
 figure.add(mannequin,accessories);scene.add(chair);
 let limbRefs={},pinnedIndices=[],bodyGeomData=null,showMannequin=true,wire=false;
+let walkT=0,garmentDyn=null; /* walk phase + per-vertex (theta,y) for in-place garment updates */
 
 const H=()=>S.height/100;
 const Y=()=>{const h=H();return{neck:.845*h,shoulder:.815*h,bust:.72*h,waist:.605*h,hip:.515*h,knee:.285*h,ankle:.07*h,head:.925*h};};
 const hemY=()=>Y().shoulder-S.length/100;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
-function circAt(y){const yy=Y(),fitAdj=S.fit==='loose'?5:S.fit==='tight'?-2.5:0,add=S.ease+fitAdj;
+let circCache=new Map(),circKey='';
+function circAt(y){const ck=[S.type,S.fit,S.length,S.ease,S.bust,S.waist,S.hip,S.height].join('/');
+ if(ck!==circKey){circKey=ck;circCache.clear();}
+ const yk=y.toFixed(4);if(circCache.has(yk))return circCache.get(yk);
+ const yy=Y(),fitAdj=S.fit==='loose'?5:S.fit==='tight'?-2.5:0,add=S.ease+fitAdj;
  const hemCirc=S.type==='changshan'?S.hip*1.05+add:S.hip*(S.length<90?.84:.72)+add*.5;
  const keys=[[yy.shoulder+.02,S.bust*.84+add*.6],[yy.bust,S.bust+add],[yy.waist,S.waist+add*.75],
   [yy.hip,S.hip+add],[yy.knee,hemCirc+(S.hip-hemCirc)*.32],[Math.max(hemY(),.02),hemCirc],[0,hemCirc]]
   .sort((a,b)=>b[0]-a[0]);
  for(let i=0;i<keys.length-1;i++){const[y1,c1]=keys[i],[y2,c2]=keys[i+1];
-  if(y<=y1&&y>=y2){const t=(y1-y)/Math.max(1e-6,y1-y2);return c1+(c2-c1)*(t*t*(3-2*t));}}
- return keys[keys.length-1][1];}
+  if(y<=y1&&y>=y2){const t=(y1-y)/Math.max(1e-6,y1-y2);const v=c1+(c2-c1)*(t*t*(3-2*t));circCache.set(yk,v);return v;}}
+ const v=keys[keys.length-1][1];circCache.set(yk,v);return v;}
 function radiiAt(y){const r=circAt(y)/(2*Math.PI)/100;return[ r*1.17, r*.87 ];}
 const isSitting=()=>['sit','sitSlant','cross'].includes(S.pose);
 /* Sitting seat contact: seat top = ankle height + shin length - thigh
@@ -675,6 +680,54 @@ function resolveChair(p,theta){if(!isSitting())return p;
     if(axis===0)x=b.x[lim]+sgn*c;else if(axis===1)y=b.y[lim]+sgn*c;else z=b.z[lim]+sgn*c;
    }
    moved=true;}
+  if(!moved)break;}
+ return[x,y,z];}
+/* Leg-cloth clearance: cloth must drape OVER thighs/knees/shins, never
+   let a knee poke through the front panel or a crossed leg pass through
+   cloth (user screenshots). Legs are capsule segments hip-knee and
+   knee-ankle with profile radii; every cloth point below the hip is
+   pushed radially out of any capsule it enters, with 4mm clearance.
+   Cloth trapped under the thighs in sitting （掃裙 layer between thigh
+   underside and seat) is exempt: it is meant to be under the leg. */
+let legSegCache=null,legSegKey='';
+function legSegments(){const key=S.pose+'/'+(S.pose==='walk'?walkT.toFixed(3):0)+'/'+S.height+'/'+S.hip;
+ if(legSegCache&&legSegKey===key)return legSegCache;
+ const j=jointPositions(walkT),bs=H()/1.63,k=bs*Math.pow(clamp(S.hip/92,.86,1.2),.5);
+ const seg=(a,b,r0,r1)=>({a,b,r0:r0*k,r1:r1*k});
+ legSegCache=[seg(j.hipL,j.kneeL,.082,.052),seg(j.hipR,j.kneeR,.082,.052),
+  seg(j.kneeL,j.ankL,.054,.027),seg(j.kneeR,j.ankR,.054,.027)];
+ legSegKey=key;return legSegCache;}
+function legDist(p){let best=1e9;
+ for(const sg of legSegments()){
+  const ab=[sg.b[0]-sg.a[0],sg.b[1]-sg.a[1],sg.b[2]-sg.a[2]];
+  const ap=[p[0]-sg.a[0],p[1]-sg.a[1],p[2]-sg.a[2]];
+  const tt=clamp((ap[0]*ab[0]+ap[1]*ab[1]+ap[2]*ab[2])/(ab[0]*ab[0]+ab[1]*ab[1]+ab[2]*ab[2]),0,1);
+  const c=[sg.a[0]+ab[0]*tt,sg.a[1]+ab[1]*tt,sg.a[2]+ab[2]*tt];
+  const r=sg.r0+(sg.r1-sg.r0)*tt;
+  const d=Math.hypot(p[0]-c[0],p[1]-c[1],p[2]-c[2])-r;
+  if(d<best)best=d;}
+ return best;}
+function resolveLegs(p,theta){const yy=Y();
+ if(p[1]>yy.hip+.01)return p;
+ /* trapped layer under thighs / cloth below seat: leave it */
+ if(isSitting()&&p[1]<yy.hip-.070*(H()/1.63)&&p[2]<.24&&(theta===undefined||Math.cos(theta)<.35))return p;
+ let[x,y,z]=p;
+ for(let pass=0;pass<3;pass++){let moved=false;
+  for(const sg of legSegments()){
+   const ab=[sg.b[0]-sg.a[0],sg.b[1]-sg.a[1],sg.b[2]-sg.a[2]];
+   const ap=[x-sg.a[0],y-sg.a[1],z-sg.a[2]];
+   const tt=clamp((ap[0]*ab[0]+ap[1]*ab[1]+ap[2]*ab[2])/(ab[0]*ab[0]+ab[1]*ab[1]+ab[2]*ab[2]),0,1);
+   const c=[sg.a[0]+ab[0]*tt,sg.a[1]+ab[1]*tt,sg.a[2]+ab[2]*tt];
+   const r=(sg.r0+(sg.r1-sg.r0)*tt)+.007;
+   let dx=x-c[0],dy=y-c[1],dz=z-c[2];
+   const d=Math.hypot(dx,dy,dz);
+   if(d<r){if(d<1e-5){dx=0;dy=1;dz=.3;}
+    const sc=r/Math.max(d,1e-5);
+    /* push mostly horizontally/up: cloth slides over the leg surface
+       rather than being dragged along it */
+    x=c[0]+dx*sc;z=c[2]+dz*sc;
+    y=c[1]+dy*sc+(isSitting()&&dy>0?.004:0);
+    moved=true;}}
   if(!moved)break;}
  return[x,y,z];}
 /* Sitting drape: instead of rotating the whole lower garment as a rigid hoop
@@ -813,7 +866,26 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
    const nx=x*Math.cos(ang)+z*Math.sin(ang)+.10*tt,nz=-x*Math.sin(ang)+z*Math.cos(ang);x=nx;z=nz;}
   if(S.pose==='cross'&&p[1]<yy.hip){const tt=smooth(yy.hip,yy.knee,p[1]);
    z+=.05*tt*Math.max(0,f);x+=.03*tt;y+=.02*tt*Math.max(0,f);}
-  return resolveChair([x,y,z],theta);
+  return resolveChair(resolveLegs([x,y,z],theta),theta);
+ }
+ if(S.pose==='walk'&&theta!==undefined&&y<yy.hip+.06){
+  /* Garment moves WITH the body: hem sways side-to-side and fore-aft
+     with stride phase (lagging with depth = secondary motion), skirt
+     twists slightly, front/back panels are displaced by the advancing
+     thigh via resolveLegs below. Previously only limbs animated and
+     the garment hung static/stiff while legs strode through it. */
+  const ph=walkT*3.2,d=Math.max(0,yy.hip-y);
+  const w=smooth(yy.hip+.06,yy.hip-.30,y);
+  const lag=Math.sin(ph-d*2.4);
+  x+=Math.sin(ph)*.020*w*w;
+  z+=lag*.034*w*w*(.35+.65*Math.abs(Math.cos(theta)));
+  const tw=Math.sin(ph)*.07*w,ct=Math.cos(tw),st=Math.sin(tw);
+  const nx=x*ct+z*st,nz=-x*st+z*ct;x=nx;z=nz;
+  /* slit panels flutter open/close with stride */
+  if(S.slit>0){const slitTop=hemY()+S.slit/100;
+   if(y<slitTop){const dep=clamp((slitTop-y)/Math.max(.01,S.slit/100),0,1);
+    z+=Math.cos(theta)*Math.sin(ph+ (Math.sin(theta)>0?0:Math.PI))*.016*dep*w;}}
+  return resolveLegs([x,y,z],theta);
  }
  if(isSitting()){
   const a=-1.32*smooth(yy.hip+.02,yy.hip-.20,y);
@@ -825,7 +897,7 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
    const nx=x*Math.cos(ang)+z*Math.sin(ang)+.10*t,nz=-x*Math.sin(ang)+z*Math.cos(ang);x=nx;z=nz;}
   if(S.pose==='cross'&&p[1]<yy.hip){const t=smooth(yy.hip,yy.knee,p[1]);z+=.05*t*Math.max(0,Math.cos(Math.atan2(x,z||.001)));x+=.03*t;}
  }
- return[x,y,z];}
+ return resolveLegs([x,y,z],theta);}
 /* True when a posed point sits underneath the chair seat footprint; such
    cloth is clipped so no lining/garment flap hangs under the chair. */
 function underSeat(p){/* Cloth behind the seat back edge (z<-.235: 掃裙 drape
@@ -872,7 +944,8 @@ function surf(theta,y,off=0){const[rx,rz]=radiiAt(y);
   const foldAmp=.0038*smooth(yy.hip+.03,yy.hip-.20,y)
    *(.45+.55*smooth(hemY()-.02,hemY()+.30,y))
    +.0016*Math.exp(-Math.pow((y-yy.waist-.03)/.05,2));
-  const fold=Math.sin(theta*9+1.7)*.62+Math.sin(theta*15+.4)*.38;
+  const fph=S.pose==='walk'?walkT*3.2:0;
+  const fold=Math.sin(theta*9+1.7-fph*1.4)*.62+Math.sin(theta*15+.4+fph)*.38;
   x+=Math.sin(theta)*foldAmp*fold;z+=Math.cos(theta)*foldAmp*fold;}
  const p=posePoint([x,y,z],theta);
  /* Sitting slit: ANCHORED EDGE CURVES in posed space. The old small
@@ -930,14 +1003,14 @@ function surf(theta,y,off=0){const[rx,rz]=radiiAt(y);
              top[2]+(tgt[2]-top[2])*Math.min(1,depth*3)];
     const k=w*.97;
     p[0]+=(e[0]-p[0])*k;p[1]+=(e[1]-p[1])*k;p[2]+=(e[2]-p[2])*k;}}
-  return resolveChair(p,theta);}
+  return resolveChair(resolveLegs(p,theta),theta);}
  return p;}
 function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY();
  /* Finer mesh when sitting so cloth wrapping the seat edge/legs and the
     under-seat contact contour are smooth curves, not a coarse torn
     staircase (user screenshots: jagged spikes beside the chair). */
  const rows=isSitting()?72:56,cols=isSitting()?108:72;
- const pos=[],uv=[],idx=[],thOf=[];pinnedIndices=[];
+ const pos=[],uv=[],idx=[],thOf=[],yOf=[];pinnedIndices=[];
  for(let r=0;r<=rows;r++){const f=r/rows;let y=top+(bot-top)*f;
   for(let c=0;c<=cols;c++){const th=c/cols*Math.PI*2;let yy2=y;
    if(f>.82){const hf=(f-.82)/.18;
@@ -945,7 +1018,7 @@ function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY();
     if(S.hem==='wave')yy2+=.022*hf*Math.sin(th*6);
     /* Sitting hem is soft cloth: gentle undulation, not a rigid line. */
     if(isSitting())yy2+=.004*hf*hf*Math.sin(th*5+1.1)+.002*hf*Math.sin(th*9);}
-   const p=surf(th,yy2);pos.push(...p);uv.push(c/cols,1-f);thOf.push(th);
+   const p=surf(th,yy2);pos.push(...p);uv.push(c/cols,1-f);thOf.push(th);yOf.push(yy2);
    if(r<2&&c<cols)pinnedIndices.push(r*(cols+1)+c);}}
  const slitTop=bot+S.slit/100;
  const sideEnabled=th=>{const dR=Math.abs(Math.atan2(Math.sin(th-Math.PI/2),Math.cos(th-Math.PI/2)));
@@ -973,7 +1046,7 @@ function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY();
   const boxes=chairBoxes(),midCache=new Map();
   const P=i=>[pos[i*3],pos[i*3+1],pos[i*3+2]];
   const insideBox=p=>boxes.some(b=>p[0]>b.x[0]-.0025&&p[0]<b.x[1]+.0025&&p[1]>b.y[0]-.0025&&p[1]<b.y[1]+.0025&&p[2]>b.z[0]-.0025&&p[2]<b.z[1]+.0025);
-  const triHits=t=>{const[a,b,c]=t.map(P),N=9;
+  const triHits=t=>{const[a,b,c]=t.map(P),N=6;
    const mn=[Math.min(a[0],b[0],c[0]),Math.min(a[1],b[1],c[1]),Math.min(a[2],b[2],c[2])];
    const mx=[Math.max(a[0],b[0],c[0]),Math.max(a[1],b[1],c[1]),Math.max(a[2],b[2],c[2])];
    if(!boxes.some(bx=>mn[0]<bx.x[1]+.003&&mx[0]>bx.x[0]-.003&&mn[1]<bx.y[1]+.003&&mx[1]>bx.y[0]-.003&&mn[2]<bx.z[1]+.003&&mx[2]>bx.z[0]-.003))return false;
@@ -989,13 +1062,22 @@ function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY();
   const mid=(i,j)=>{const k=i<j?i*1000000+j:j*1000000+i;
    if(midCache.has(k))return midCache.get(k);
    const a=P(i),b=P(j);
-   const p=resolveChair([(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2],(thOf[i]+thOf[j])/2);
+   const p=resolveChair(resolveLegs([(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2],(thOf[i]+thOf[j])/2),(thOf[i]+thOf[j])/2);
    pos.push(...p);uv.push((uv[i*2]+uv[j*2])/2,(uv[i*2+1]+uv[j*2+1])/2);
-   thOf.push((thOf[i]+thOf[j])/2);
+   thOf.push((thOf[i]+thOf[j])/2);yOf.push((yOf[i]+yOf[j])/2);
    const id=thOf.length-1;midCache.set(k,id);return id;};
+  const legBoxes=legSegments().map(sg=>({mn:[0,1,2].map(i=>Math.min(sg.a[i],sg.b[i])-.10),mx:[0,1,2].map(i=>Math.max(sg.a[i],sg.b[i])+.10)}));
+  const triLegHit=t=>{const[a,b,c]=t.map(P);
+   const mn=[Math.min(a[0],b[0],c[0]),Math.min(a[1],b[1],c[1]),Math.min(a[2],b[2],c[2])];
+   const mx=[Math.max(a[0],b[0],c[0]),Math.max(a[1],b[1],c[1]),Math.max(a[2],b[2],c[2])];
+   if(!legBoxes.some(bx=>mn[0]<bx.mx[0]&&mx[0]>bx.mn[0]&&mn[1]<bx.mx[1]&&mx[1]>bx.mn[1]&&mn[2]<bx.mx[2]&&mx[2]>bx.mn[2]))return false;
+   for(let i=0;i<=4;i++)for(let j=0;j<=4-i;j++){const u=i/4,v=j/4,w=1-u-v;
+    const p=[a[0]*u+b[0]*v+c[0]*w,a[1]*u+b[1]*v+c[1]*w,a[2]*u+b[2]*v+c[2]*w];
+    if(p[1]>yy.hip-.070*(H()/1.63)&&legDist(p)<-.002)return true;}
+   return false;};
   const subdivide=(t,depth)=>{
    const hit=triHits(t);
-   if((depth<7&&hit)||(depth<5&&crossesUnder(t))){
+   if((depth<7&&hit)||(depth<5&&crossesUnder(t))||(depth<4&&triLegHit(t))){
     const[a,b,c]=t,ab=mid(a,b),bc=mid(b,c),ca=mid(c,a);
     subdivide([a,ab,ca],depth+1);subdivide([ab,b,bc],depth+1);
     subdivide([ca,bc,c],depth+1);subdivide([ab,bc,ca],depth+1);return;}
@@ -1036,6 +1118,9 @@ function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY();
    cPos.push(pos[vi*3],pos[vi*3+1],pos[vi*3+2]);cUv.push(uv[vi*2],uv[vi*2+1]);}
   cIdx.push(remap[vi]);}
  pinnedIndices=[...new Set(pinnedIndices.map(i=>remap[i]).filter(i=>i>=0))];
+ garmentDyn={theta:new Float32Array(cPos.length/3),y:new Float32Array(cPos.length/3)};
+ for(let vi=0;vi<remap.length;vi++)if(remap[vi]>=0){
+  garmentDyn.theta[remap[vi]]=thOf[vi];garmentDyn.y[remap[vi]]=yOf[vi];}
  const g=new THREE.BufferGeometry();
  g.setAttribute('position',new THREE.Float32BufferAttribute(cPos,3));
  g.setAttribute('uv',new THREE.Float32BufferAttribute(cUv,2));
@@ -1568,7 +1653,7 @@ function surfNormal(theta,y,off=0){const p=surf(theta,y,off);
 function placeFrog(theta,y,off=.005,ang=0){const{p,n}=surfNormal(theta,y,off),f=frogMesh();
  f.position.set(...p);f.lookAt(p[0]+n[0],p[1]+n[1],p[2]+n[2]);
  if(ang)f.rotateZ(ang);accessories.add(f);}
-function buildAccessories(){accessories.clear();const yy=Y();
+function buildAccessories(){accessories.traverse(o=>{if(o.geometry)o.geometry.dispose();});accessories.clear();const yy=Y();
  const pipeMat=new THREE.MeshStandardMaterial({color:S.pipingColor,roughness:.55});
  const pipeR=.00042*S.pipingW; /* pipingW mm = approx diameter: default 6 -> 2.5mm radius / 5mm dia, not 13mm rod */
  const clothMat=new THREE.MeshPhysicalMaterial({map:garmentTex,side:THREE.DoubleSide,roughness:garmentMat.roughness,sheen:garmentMat.sheen,sheenRoughness:.55,specularIntensity:.55,bumpMap:weaveTex,bumpScale:.012});
@@ -1642,7 +1727,7 @@ function buildAccessories(){accessories.clear();const yy=Y();
  /* sleeves: lofted profile along the arm centreline (shoulder→elbow→wrist)
     with elliptical sections, so the shoulder cap blends into the sleeve with
     no intersecting sphere+cylinder groove / mushroom dome. */
- const j=jointPositions();
+ const j=jointPositions(walkT);
  const sleeveProfile=(type,len)=>{
   const keys=[[-.09,.032],[-.04,.044],[0,.052],[.06,.054],[.13,.050]];
   const cuff={cross:.046,short:.046,cap:.053,long:.037,threequarter:.045,flare:.082,puff:.046}[type]||.050;
@@ -1922,6 +2007,19 @@ function specText(){const fab=FABRICS[S.fabric],L=(k,v)=>LABELS[k]?.[v]||v;
 ・試身做動態測試（試坐低椅、抬腿）；熨燙勿在衩口來回平壓，以免破壞拔衩弧度。`;}
 function updateSpec(){$('#spec').textContent=specText();}
 let nedo={on:false,world:null,binding:null,timer:null,loading:false};
+/* Per-frame garment update while walking: recompute every vertex from
+   its (theta,y) through surf() so cloth sways with stride phase and is
+   pushed by the thighs; lining shares the geometry. Accessories
+   (piping/sleeves/frogs) are rebuilt on alternate frames. */
+function updateGarmentDynamic(){if(!garmentDyn||nedo.on)return;
+ const attr=garmentMesh.geometry.attributes.position;
+ if(!attr||attr.count!==garmentDyn.theta.length)return;
+ for(let i=0;i<attr.count;i++){
+  const p=surf(garmentDyn.theta[i],garmentDyn.y[i]);
+  attr.setXYZ(i,p[0],p[1],p[2]);}
+ attr.needsUpdate=true;
+ garmentMesh.geometry.computeVertexNormals();
+ bodyGeomData={positions:new Float32Array(attr.array),triangles:bodyGeomData.triangles};}
 function rebuild(){const fab=FABRICS[S.fabric];
  garmentMat.roughness=clamp(fab.rough-(S.sheen-50)/250,.22,.95);
  garmentMat.sheen=S.sheen/100*.4;garmentMat.wireframe=wire;
@@ -2069,9 +2167,11 @@ $('#btnNedo').onclick=()=>{if(nedo.on){nedo.on=false;
 function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;
  renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
 new ResizeObserver(resize).observe(canvas);resize();
-let prev=performance.now();
+let prev=performance.now(),walkFrame=0;
 renderer.setAnimationLoop(now=>{const dt=Math.min(.05,(now-prev)/1000);prev=now;
- if(S.pose==='walk'){const t=now/1000,j=jointPositions(t);
+ if(S.pose==='walk'){const t=now/1000;walkT=t;const j=jointPositions(t);
+  updateGarmentDynamic();
+  if((walkFrame++&1)===0&&!nedo.on)buildAccessories();
   figure.rotation.z=Math.sin(t*3.2)*.025;figure.position.x=Math.sin(t*3.2)*.015;
   if(limbRefs.legL){poseLeg(limbRefs.legL,j.hipL,j.kneeL,j.ankL);
    poseLeg(limbRefs.legR,j.hipR,j.kneeR,j.ankR);

@@ -768,7 +768,7 @@ function resolveLegs(p,theta){const yy=Y();
      distance weight so the thigh->shin transition at the knee bends
      gradually instead of flipping, and one blended push replaces
      sequential per-leg pushes. */
-  let[x,y,z]=p;const clear=.010;
+  let[x,y,z]=p;const clear=S.pose==='cross'?.008:.010; /* crossed thigh rides higher: more clearance or it bursts through the panel */
   for(let pass=0;pass<3;pass++){
    const cands=[];
    for(const sg of legSegments()){
@@ -873,7 +873,11 @@ function walkJoints(){const key=walkT.toFixed(3)+'/'+S.height+'/'+S.shoulder;
  walkJointCache=jointPositions(walkT);walkJointKey=key;return walkJointCache;}
 function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
  const sp=v=>Math.log1p(Math.exp(-Math.abs(v)))+Math.max(v,0); /* softplus */
- if(isSitting()&&theta!==undefined&&y<yy.hip+.02){
+ /* Branch must cover the whole blend range (t starts at hip+.14):
+    cutting it off at hip+.02 made cloth jump up/back discontinuously
+    at the hip crease, opening a skin/lining triangle between the
+    torso cloth and the lap panel (user close-up). */
+ if(isSitting()&&theta!==undefined&&y<yy.hip+.16){
   const d=Math.max(0,yy.hip-y),f=Math.cos(theta),u=Math.sin(theta);
   const bs=H()/1.63,dn=d/bs;
   /* Wide blend from torso into the lap so cloth curves gradually at the
@@ -907,6 +911,13 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
       kneecap as twin mounds. */
    const kneeBridge=Math.exp(-Math.pow((sf-.47)/.10,2));
    frontY+=.016*kneeBridge*bs;frontZ+=.020*kneeBridge*bs;
+   /* Hip bridge: thigh roots top out at hip+.070, above the lap shelf
+      (hip+.05), so without a crown over each thigh the roots poked
+      into the pocket between torso cloth and lap panel as a bare
+      skin triangle at the hip crease (user close-up). Cloth bridges
+      from the torso over the thigh roots, dipping between them. */
+   frontY+=(S.pose==='cross'?.052:.032)*Math.exp(-Math.pow(dn/.085,2))
+     *Math.exp(-Math.pow((Math.abs(u)-.55)/.48,2))*bs;
    /* Soft floor pooling for very long garments instead of sinking. */
    const floorY=-sitOffset()+.010;
    frontY=floorY+.030*sp((frontY-floorY)/.030);
@@ -967,6 +978,13 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
       +.055*Math.exp(-Math.pow(u/.55,2))*smooth(.10,.40,dn))*bs;
     backZ=-(.100+.160*Math.tanh(dn/.20))*bs*(.65+.45*Math.abs(u));
    }
+   /* Same hip bridge at side/back: buttock sides poked through the
+      side/back cloth above the seat as skin triangles from behind. */
+   sideY+=.038*Math.exp(-Math.pow(dn/.14,2))*bs;
+   backY+=.042*Math.exp(-Math.pow(dn/.14,2))
+     *Math.exp(-Math.pow((Math.abs(u)-.55)/.55,2))*bs;
+   sideZ-=.018*Math.exp(-Math.pow(dn/.12,2))*bs;
+   backZ-=.022*Math.exp(-Math.pow(dn/.12,2))*bs;
    backY=floorY+.030*sp((backY-floorY)/.030);
    let ty,tz;
    if(f>=-.25){const w=smooth(-.05,.65,f);ty=sideY+(frontY-sideY)*w;tz=sideZ+(frontZ-sideZ)*w;}
@@ -1012,12 +1030,15 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
     if(Math.abs(x*xw)<want)xw=Math.min(2.3,want/Math.abs(x));}
    x*=xw;
   }
-  if(S.pose==='sitSlant'&&p[1]<yy.hip){const tt=smooth(yy.hip,yy.knee,p[1]),ang=.14*tt;
+  /* Slant/cross shifts ramp in from above the hip: starting them AT
+     the hip shifted the lap panel away from the unshifted torso
+     cloth, opening the hip-crease gap wider on one side. */
+  if(S.pose==='sitSlant'&&p[1]<yy.hip+.12){const tt=smooth(yy.hip+.12,yy.knee,p[1]),ang=.14*tt;
    const nx=x*Math.cos(ang)+z*Math.sin(ang)+.075*tt,nz=-x*Math.sin(ang)+z*Math.cos(ang);x=nx;z=nz;}
-  if(S.pose==='cross'&&p[1]<yy.hip){const tt=smooth(yy.hip,yy.knee,p[1]);
+  if(S.pose==='cross'&&p[1]<yy.hip+.12){const tt=smooth(yy.hip+.12,yy.knee,p[1]);
    /* front panel drapes OVER the raised crossed knee/thigh instead of
       the thigh bursting through it as a skin patch */
-   z+=.070*tt*Math.max(0,f);x+=.040*tt*Math.max(0,f);y+=.042*tt*Math.pow(Math.max(0,f),1.5);}
+   z+=.055*tt*Math.max(0,f);x+=.025*tt*Math.max(0,f);y+=.092*tt*Math.pow(Math.max(0,f),1.5);}
   return resolveChair(resolveLegs([x,y,z],theta),theta);
  }
  if(S.pose==='walk'&&theta!==undefined&&y<yy.hip+.06){
@@ -1176,6 +1197,10 @@ function surf(theta,y,off=0){const[rx,rz]=radiiAt(y);
           yy.hip+(.052-(.16+.08*lenF+(ns?.04:0))*Math.pow(dP,1.2))*bs,
           (.005-((ns?.19:.15)+.04*lenF)*Math.pow(dP,.8))*bs];
     }
+    /* Crossed legs lift the panel; the anchored slit edges must lift
+       with it or the low edge tears a fold gap in the raised panel
+       showing thigh as a hole-like patch. */
+    if(S.pose==='cross'){tgt[1]+=(front?.050:.022)*depth;tgt[2]+=.030*depth;tgt[0]+=.015*depth;}
     const e=[top[0]+(tgt[0]-top[0])*Math.min(1,depth*3),
              top[1]+(tgt[1]-top[1])*Math.min(1,depth*3),
              top[2]+(tgt[2]-top[2])*Math.min(1,depth*3)];

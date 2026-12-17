@@ -755,6 +755,62 @@ function resolveLegs(p,theta){const yy=Y();
  if(p[1]>yy.hip+.01)return p;
  /* trapped layer under thighs / cloth below seat: leave it */
  if(isSitting()&&p[1]<yy.hip-.070*(H()/1.63)&&p[2]<.24&&(theta===undefined||Math.cos(theta)<.35))return p;
+ if(isSitting()){
+  /* Sitting drape needs a GENTLE push, not the walking resolver.
+     The walking version snapped each point onto an ellipse 18mm off
+     the leg, remapped a 42mm soft band, and pushed from both legs
+     sequentially; on the lap that folded cloth into crumpled shards
+     with lining-side triangles exposed at the knees (user
+     screenshots). Here cloth is only TRANSLATED along the leg
+     surface normal by its exact clearance deficit (SDF push), so
+     tangential/axial position — and therefore the smooth parametric
+     drape — is preserved. Segment directions are blended by
+     distance weight so the thigh->shin transition at the knee bends
+     gradually instead of flipping, and one blended push replaces
+     sequential per-leg pushes. */
+  let[x,y,z]=p;const clear=.010;
+  for(let pass=0;pass<3;pass++){
+   const cands=[];
+   for(const sg of legSegments()){
+    if(x<sg.mn[0]||x>sg.mx[0]||y<sg.mn[1]||y>sg.mx[1]||z<sg.mn[2]||z>sg.mx[2])continue;
+    const qq=legSegQ(sg,[x,y,z]);
+    if(qq.axial<-.035||qq.axial>sg.len+.035)continue;
+    const dist=(qq.q-1)*qq.rdir;
+    if(dist<clear+.025)cands.push({sg,qq,dist});}
+   if(!cands.length)break;
+   const best=Math.min(...cands.map(c=>c.dist));
+   if(best>=clear+.020)break;
+   let nx=0,ny=0,nz=0;
+   for(const{sg,qq,dist}of cands){
+    const w=Math.exp(-Math.pow((dist-best)/.014,2));
+    /* ellipse outward gradient in the side/front plane */
+    let gs=qq.so/(qq.rx*qq.rx),gf=qq.fo/(qq.rz*qq.rz);
+    const gm=Math.hypot(gs,gf);
+    if(gm<1e-6){gs=0;gf=1;}else{gs/=gm;gf/=gm;}
+    /* Near the leg axis the gradient direction is unstable; blend
+       toward the cloth sector's natural outward (up/forward over
+       the lap, outward at the sides) so neighbouring vertices are
+       pushed to the same side of the leg. */
+    if(theta!==undefined){
+     const f=Math.cos(theta),u=Math.sin(theta);
+     const pref=[u*.45,.75+.25*Math.max(0,f),f*.55];
+     const pso=pref[0]*sg.side[0]+pref[1]*sg.side[1]+pref[2]*sg.side[2];
+     const pfo=pref[0]*sg.front[0]+pref[1]*sg.front[1]+pref[2]*sg.front[2];
+     const pm=Math.hypot(pso,pfo)||1e-6;
+     const alpha=clamp((qq.q-.25)/.6,0,1);
+     gs=gs*alpha+pso/pm*(1-alpha);gf=gf*alpha+pfo/pm*(1-alpha);
+     const m2=Math.hypot(gs,gf)||1e-6;gs/=m2;gf/=m2;}
+    nx+=w*(sg.side[0]*gs+sg.front[0]*gf);
+    ny+=w*(sg.side[1]*gs+sg.front[1]*gf);
+    nz+=w*(sg.side[2]*gs+sg.front[2]*gf);}
+   const nm=Math.hypot(nx,ny,nz)||1e-6;
+   /* Softplus-smoothed deficit: a hard clamp at dist=clear creased
+      the cloth in a ring around each knee where the push switched
+      off. Smoothing over ~12mm spreads the transition. */
+   const def=clear-best,sm=.012;
+   const push=sm*Math.log1p(Math.exp(Math.max(-30,Math.min(30,def/sm))));
+   x+=nx/nm*push;y+=ny/nm*push;z+=nz/nm*push;}
+  return[x,y,z];}
  let[x,y,z]=p;const yOrig=y;
  const clear=S.pose==='walk'?.017:.018;
  for(let pass=0;pass<4;pass++){let moved=false;
@@ -832,26 +888,42 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
       Profile is an integral-of-sigmoid arc: tangent rotates gradually
       from along-the-thigh to vertical fall past the knee, NO corner. */
    const sf=dn-.10*smooth(.05,.50,dn);
-   const kneeArc=.09*sp((sf-.42)/.09)-.00085;
-   let frontZ=(.020+.95*(sf-kneeArc))*bs;
-   let frontY=yy.hip+(.082-.050*sf-.88*kneeArc)*bs;
+   /* Fall tangent OVER the knees: the old profile passed through the
+      knee front (panel z .36 at knee height vs knee front z .43), so
+      the leg resolver moulded cloth onto each knee as twin mounds.
+      Wider, later knee arc + forward offset lets the panel bridge
+      lap->knee->shin as one smooth fall. */
+   const kneeArc=.11*sp((sf-.45)/.11)-.001;
+   let frontZ=(.105+.78*(sf-kneeArc))*bs;
+   /* Panel rests ON the thighs (gap ~15mm), not floating 4cm above:
+      from the side, the slit otherwise reveals a tall cream lining
+      ceiling over the thigh instead of thigh skin. Short garments
+      sit lower/further forward so the lap stays covered. */
+   const shortF=clamp((90-S.length)/25,0,1);
+   let frontY=yy.hip+(.058-.038*sf-.80*kneeArc-.035*shortF*smooth(0,.15,sf))*bs;
+   frontZ+=.030*shortF*smooth(0,.15,sf)*bs;
+   /* Bridge over the knees: lift/forward only in the knee zone so
+      the panel rests on the thighs but does not mould onto each
+      kneecap as twin mounds. */
+   const kneeBridge=Math.exp(-Math.pow((sf-.47)/.10,2));
+   frontY+=.016*kneeBridge*bs;frontZ+=.020*kneeBridge*bs;
    /* Soft floor pooling for very long garments instead of sinking. */
    const floorY=-sitOffset()+.010;
    frontY=floorY+.030*sp((frontY-floorY)/.030);
-   const edgeFall=.025*Math.pow(smooth(.35,1,Math.abs(u)),1.6)*smooth(0,.14,sf);
-   const crown=.008*Math.exp(-Math.pow((Math.abs(u)-.48)/.30,2))*smooth(0,.10,sf);
-   const valley=.010*Math.exp(-Math.pow(u/.22,2))*smooth(0,.10,sf);
+   const edgeFall=.017*Math.pow(smooth(.35,1,Math.abs(u)),1.6)*smooth(0,.14,sf);
+   const crown=.004*Math.exp(-Math.pow((Math.abs(u)-.48)/.30,2))*smooth(0,.10,sf);
+   const valley=.004*Math.exp(-Math.pow(u/.22,2))*smooth(0,.10,sf);
    /* Knee bumps + crease below them so the horizontal lap and the
       curve down at the knees read from the FRONT, not as a straight
       standing column; vertical soft folds in the shin fall. */
-   const kneeBump=.030*Math.exp(-Math.pow((Math.abs(u)-.52)/.21,2))*Math.exp(-Math.pow((sf-.40)/.105,2));
-   const kneeCrease=.013*Math.exp(-Math.pow((sf-.49)/.038,2))*(.35+.65*Math.exp(-Math.pow((Math.abs(u)-.50)/.38,2)));
-   const shinFold=Math.sin(theta*9+.6)*.0065*smooth(.46,.68,sf);
+   const kneeBump=.008*Math.exp(-Math.pow((Math.abs(u)-.52)/.21,2))*Math.exp(-Math.pow((sf-.40)/.105,2));
+   const kneeCrease=.006*Math.exp(-Math.pow((sf-.49)/.038,2))*(.35+.65*Math.exp(-Math.pow((Math.abs(u)-.50)/.38,2)));
+   const shinFold=Math.sin(theta*7+.6)*.0035*smooth(.46,.68,sf);
    /* Gentle radial folds in the bend zone + slight sag undulation. */
    const bend=Math.exp(-Math.pow((sf-.38)/.17,2));
-   const fold=Math.sin(theta*7+1.3)*.0045*bend+Math.sin(u*9+dn*5)*.003*smooth(.05,.22,dn)*(1-smooth(.45,.75,dn));
+   const fold=Math.sin(theta*5+1.3)*.0022*bend+Math.sin(u*6+dn*3)*.0015*smooth(.05,.22,dn)*(1-smooth(.45,.75,dn));
    frontY+=crown-valley-edgeFall+fold;
-   frontZ+=Math.cos(theta*7+1.3)*.003*bend+kneeBump-kneeCrease+shinFold;
+   frontZ+=Math.cos(theta*5+1.3)*.0015*bend+kneeBump-kneeCrease+shinFold;
    /* Side/back sectors: excess cloth folds/gathers ON the seat and the
       hanging flap beside/behind the chair is SHORT — a soft pointed
       flap ending just below seat level at school/mid lengths (reference
@@ -859,20 +931,20 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
       by garment length; only very long 不掃裙 hems approach the floor
       behind the chair. Gather undulation where cloth bunches on seat. */
    const lenF=clamp((S.length-65)/75,0,1);
-   const gather=.007*Math.sin(dn*22+Math.sin(theta)*4)*Math.exp(-Math.pow((dn-.34)/.24,2));
+   const gather=.0035*Math.sin(dn*13+Math.sin(theta)*3)*Math.exp(-Math.pow((dn-.34)/.24,2));
    const under=S.backHem==='sweep'; /* 掃裙 = 後襬壓在大腿與椅面之間 */
    /* 壓在腿下 under-legs: side/back cloth curves down behind the
       buttocks then FORWARD, trapped flat between thigh underside and
       seat top (layer at hip-.080, seat top is hip-.092). Hem ends
       under the legs; long hems gather flat and may peek at the seat
       front edge. Nothing hangs beside or behind the chair. */
-   const flatGather=.003*Math.sin(dn*26+u*3)*smooth(.15,.32,dn);
-   const sideFall=.070+.170*lenF;
+   const flatGather=.0015*Math.sin(dn*15+u*2)*smooth(.15,.32,dn);
+   const sideFall=.050+.120*lenF;
    let sideY=yy.hip+(.014-sideFall*(1-Math.exp(-dn/.16))+gather)*bs;
    let sideZ=(.030-.090*Math.tanh(dn/.25))*bs;
    if(under){
-    sideY=yy.hip+(.014-.096*(1-Math.exp(-dn/.10))+flatGather)*bs;
-    sideZ=(-.020-.055*smooth(0,.15,dn)+.36*smooth(.09,.56,dn))*bs;
+    sideY=yy.hip+(.014-.102*(1-Math.exp(-dn/.10))+flatGather)*bs;
+    sideZ=(-.020-.055*smooth(0,.15,dn)+.32*smooth(.09,.56,dn))*bs;
    }
    /* 後襬 back hem, two sitting behaviours (user-selectable):
       掃裙 sweep (default): back hem is swept under and pressed flat
@@ -883,12 +955,12 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
       unless the garment is truly floor-length. */
    let backY,backZ;
    if(under){
-    backY=yy.hip+(.010-.092*(1-Math.exp(-dn/.09))+flatGather)*bs;
-    backZ=(-.140-.045*smooth(0,.16,dn)+.385*smooth(.08,.56,dn))*bs;
+    backY=yy.hip+(.010-.098*(1-Math.exp(-dn/.09))+flatGather)*bs;
+    backZ=(-.140-.045*smooth(0,.16,dn)+.34*smooth(.08,.56,dn))*bs;
    }else if(S.backHem==='nosweep'){
-    const backFall=.10+.30*lenF;
+    const backFall=.060+.200*lenF;
     backY=yy.hip+(.005-backFall*(1-Math.exp(-dn/.22))+gather*.8)*bs;
-    backZ=-(.160+.240*Math.tanh(dn/.22))*bs;
+    backZ=-(.140+.160*Math.tanh(dn/.22))*bs;
    }else{
     const backFall=.080+.190*lenF;
     backY=yy.hip+(.012-backFall*(1-Math.exp(-dn/.18))+gather*.8
@@ -914,15 +986,15 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
       Lower rows are much narrower than the hip (cheongsam taper), so
       without a lap boost the sitting front is a straight column. */
    const lapBoost=smooth(.02,.18,dn)*(1-.30*smooth(.45,.78,dn));
-   const shinTaper=.10*smooth(.42,.62,dn)*(1-smooth(.82,1.02,dn));
+   const shinTaper=.04*smooth(.42,.62,dn)*(1-smooth(.82,1.02,dn));
    let xw;
-   if(f>0)xw=1+t*(.04+.05*lapBoost*Math.pow(Math.abs(u),.7)-shinTaper*Math.abs(u)
+   if(f>0)xw=1+t*(.09+.07*lapBoost*Math.pow(Math.abs(u),.7)-shinTaper*Math.abs(u)
      +(S.length<90?.32*Math.pow(Math.abs(u),.8):0));
    else if(under)
     /* trapped under thighs: keep within seat/thigh width, no spread */
     xw=1+t*.04*Math.abs(u);
    else if(S.backHem==='nosweep')
-    xw=1+t*(.12*Math.abs(u)+.45*Math.pow(Math.abs(u),.8)*smooth(.04,.30,dn));
+    xw=1+t*(.10*Math.abs(u)+.22*Math.pow(Math.abs(u),.8)*smooth(.04,.30,dn));
    else /* sweep: side-back sectors spread beside the seat edges */
     xw=1+t*(.12*Math.abs(u)+.34*Math.exp(-Math.pow((Math.abs(u)-.85)/.28,2))*smooth(.04,.30,dn));
    /* Side/slit sector must fall BESIDE the seat (outside its footprint),
@@ -940,12 +1012,12 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
     if(Math.abs(x*xw)<want)xw=Math.min(2.3,want/Math.abs(x));}
    x*=xw;
   }
-  if(S.pose==='sitSlant'&&p[1]<yy.hip){const tt=smooth(yy.hip,yy.knee,p[1]),ang=.55*tt;
-   const nx=x*Math.cos(ang)+z*Math.sin(ang)+.10*tt,nz=-x*Math.sin(ang)+z*Math.cos(ang);x=nx;z=nz;}
+  if(S.pose==='sitSlant'&&p[1]<yy.hip){const tt=smooth(yy.hip,yy.knee,p[1]),ang=.14*tt;
+   const nx=x*Math.cos(ang)+z*Math.sin(ang)+.075*tt,nz=-x*Math.sin(ang)+z*Math.cos(ang);x=nx;z=nz;}
   if(S.pose==='cross'&&p[1]<yy.hip){const tt=smooth(yy.hip,yy.knee,p[1]);
    /* front panel drapes OVER the raised crossed knee/thigh instead of
       the thigh bursting through it as a skin patch */
-   z+=.075*tt*Math.max(0,f);x+=.045*tt*Math.max(0,f);y+=.058*tt*Math.pow(Math.max(0,f),1.5);}
+   z+=.070*tt*Math.max(0,f);x+=.040*tt*Math.max(0,f);y+=.042*tt*Math.pow(Math.max(0,f),1.5);}
   return resolveChair(resolveLegs([x,y,z],theta),theta);
  }
  if(S.pose==='walk'&&theta!==undefined&&y<yy.hip+.06){
@@ -993,8 +1065,8 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
   const kneeY2=yy.hip-(yy.hip-yy.knee)*Math.cos(1.32),kneeZ=(yy.hip-yy.knee)*Math.sin(1.32);
   const a2=1.22*smooth(yy.knee+.04,yy.knee-.16,p[1]);
   if(a2){const dy=y-kneeY2,dz=z-kneeZ;y=kneeY2+dy*Math.cos(a2)-dz*Math.sin(a2);z=kneeZ+dy*Math.sin(a2)+dz*Math.cos(a2);}
-  if(S.pose==='sitSlant'&&p[1]<yy.hip){const t=smooth(yy.hip,yy.knee,p[1]),ang=.55*t;
-   const nx=x*Math.cos(ang)+z*Math.sin(ang)+.10*t,nz=-x*Math.sin(ang)+z*Math.cos(ang);x=nx;z=nz;}
+  if(S.pose==='sitSlant'&&p[1]<yy.hip){const t=smooth(yy.hip,yy.knee,p[1]),ang=.14*t;
+   const nx=x*Math.cos(ang)+z*Math.sin(ang)+.075*t,nz=-x*Math.sin(ang)+z*Math.cos(ang);x=nx;z=nz;}
   if(S.pose==='cross'&&p[1]<yy.hip){const t=smooth(yy.hip,yy.knee,p[1]);z+=.05*t*Math.max(0,Math.cos(Math.atan2(x,z||.001)));x+=.03*t;}
  }
  return resolveLegs([x,y,z],theta);}
@@ -1009,7 +1081,7 @@ function underSeat(p){/* Cloth behind the seat back edge (z<-.235: 掃裙 drape
    unreadable (reference: real sitting changshan slit opens beside the
    thigh, front edge over the lap, back edge falling beside the leg). */
 function slitHalfAt(depth){
- if(isSitting())return S.slitShape==='curved'?.14+.26*depth:.20;
+ if(isSitting())return S.slitShape==='curved'?.12+.20*depth:.16;
  return S.slitShape==='curved'?.13+.33*depth:.19;}
 function slitSidesList(){return S.slitSides==='both'?[Math.PI/2,-Math.PI/2]
  :S.slitSides==='right'?[Math.PI/2]:S.slitSides==='left'?[-Math.PI/2]:[];}
@@ -1065,7 +1137,7 @@ function surf(theta,y,off=0){const[rx,rz]=radiiAt(y);
    for(const side of slitSidesList()){
     const dd=Math.atan2(Math.sin(theta-side),Math.cos(theta-side));
     const half=slitHalfAt(depth);
-    const w=smooth(half+.40,half,Math.abs(dd));
+    const w=smooth(half+.24,half,Math.abs(dd));
     if(w<=0)continue;
     const front=Math.cos(theta)>=0,sgn=Math.sign(Math.sin(theta)||1);
     const dP=Math.pow(depth,.85);
@@ -1074,15 +1146,21 @@ function surf(theta,y,off=0){const[rx,rz]=radiiAt(y);
        .205 anchor floated ~3cm in air beside the leg, so piping read as
        straight tent-pole rods detached from the folded cloth behind.
        Edge paths are CURVED (eased components), never straight chords. */
-    const top=[sgn*.188*bs,yy.hip+.052*bs,.005*bs];
+    const top=[sgn*.182*bs,yy.hip+.052*bs,.005*bs];
     let tgt;
     if(front){
-     /* Front edge: along thigh top-side to hem corner near knee;
-        longer garments continue down the shin front-side. */
-     const hemZ=(.24+.14*lenF)*bs;
-     tgt=[sgn*(.188+.010*Math.sin(Math.PI*depth)-.006*depth)*bs,
-          yy.hip+(.052-(.030+.16*lenF)*Math.pow(depth,1.55))*bs,
-          (.005+(hemZ-.005)*(1-Math.pow(1-depth,1.35)))] ;
+     /* Front edge follows the same lap->knee->shin drape profile as
+        the front panel (sf at this depth), so the edge meets the hem
+        corner exactly instead of drooping into a pointy flap beside
+        the knee. x stays on the thigh top-side. */
+     const dnHem=Math.max(0,(yy.hip-hemY())/bs);
+     const sfHem=dnHem-.10*smooth(.05,.50,dnHem);
+     const sfE=sfHem*Math.pow(depth,.92);
+     const spE=v=>Math.log1p(Math.exp(-Math.abs(v)))+Math.max(v,0);
+     const kArc=.11*spE((sfE-.45)/.11)-.001;
+     tgt=[sgn*(.168+.006*Math.sin(Math.PI*depth)-.002*depth)*bs,
+          yy.hip+(.058-.038*sfE-.80*kArc)*bs-.018*bs*depth,
+          Math.max(.005*bs,(.105+.78*(sfE-kArc))*bs-.010*bs*depth)];
     }else{
      /* Back edge: down beside the seat to the hanging flap hem;
         不掃裙 routes further back and lower behind the chair;
@@ -1092,11 +1170,11 @@ function surf(theta,y,off=0){const[rx,rz]=radiiAt(y);
         thigh (z eased late), not a straight diagonal rod. */
      const ns=S.backHem==='nosweep',un=S.backHem==='sweep';
      tgt=un?[sgn*(.188-.018*dP)*bs,
-          yy.hip+(.052-.134*Math.pow(dP,1.35))*bs,
-          (.005+(.105+.075*lenF)*Math.pow(dP,2.3))*bs]
+          yy.hip+(.052-.140*Math.pow(dP,1.8))*bs,
+          (.005+(.085+.060*lenF)*Math.pow(dP,2.8))*bs]
         :[sgn*(.188+.052*dP)*bs,
-          yy.hip+(.052-(.24+.10*lenF+(ns?.08:0))*Math.pow(dP,1.2))*bs,
-          (.005-((ns?.24:.17)+.05*lenF)*Math.pow(dP,.8))*bs];
+          yy.hip+(.052-(.16+.08*lenF+(ns?.04:0))*Math.pow(dP,1.2))*bs,
+          (.005-((ns?.19:.15)+.04*lenF)*Math.pow(dP,.8))*bs];
     }
     const e=[top[0]+(tgt[0]-top[0])*Math.min(1,depth*3),
              top[1]+(tgt[1]-top[1])*Math.min(1,depth*3),
@@ -1117,7 +1195,7 @@ function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY();
     if(S.hem==='arc')yy2+=.035*hf*Math.abs(Math.cos(th));
     if(S.hem==='wave')yy2+=.022*hf*Math.sin(th*6);
     /* Sitting hem is soft cloth: gentle undulation, not a rigid line. */
-    if(isSitting())yy2+=.004*hf*hf*Math.sin(th*5+1.1)+.002*hf*Math.sin(th*9);}
+    if(isSitting())yy2+=.002*hf*hf*Math.sin(th*4+1.1)+.001*hf*Math.sin(th*7);}
    const p=surf(th,yy2);pos.push(...p);uv.push(c/cols,1-f);thOf.push(th);yOf.push(yy2);
    if(r<2&&c<cols)pinnedIndices.push(r*(cols+1)+c);}}
  const slitTop=bot+S.slit/100;
@@ -1161,10 +1239,17 @@ function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY();
   const crossesUnder=t=>{let n=0;for(const i of t)if(isUnder(i))n++;return n>0&&n<3;};
   const mid=(i,j)=>{const k=i<j?i*1000000+j:j*1000000+i;
    if(midCache.has(k))return midCache.get(k);
-   const a=P(i),b=P(j);
-   const p=resolveChair(resolveLegs([(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2],(thOf[i]+thOf[j])/2),(thOf[i]+thOf[j])/2);
+   /* Parametric midpoint through surf(), not a geometric midpoint
+      re-resolved against leg/chair: geometric midpoints snapped onto
+      resolver surfaces off the drape, and recursive subdivision
+      turned them into torn-looking shards over the lap. A (theta,y)
+      midpoint lies on the same smooth drape surface as its parents. */
+   let dth=thOf[j]-thOf[i];
+   if(dth>Math.PI)dth-=Math.PI*2;else if(dth<-Math.PI)dth+=Math.PI*2;
+   const th=thOf[i]+dth/2,y=(yOf[i]+yOf[j])/2;
+   const p=surf(th,y);
    pos.push(...p);uv.push((uv[i*2]+uv[j*2])/2,(uv[i*2+1]+uv[j*2+1])/2);
-   thOf.push((thOf[i]+thOf[j])/2);yOf.push((yOf[i]+yOf[j])/2);
+   thOf.push(th);yOf.push(y);
    const id=thOf.length-1;midCache.set(k,id);return id;};
   const legBoxes=legSegments().map(sg=>({mn:[0,1,2].map(i=>Math.min(sg.a[i],sg.b[i])-.10),mx:[0,1,2].map(i=>Math.max(sg.a[i],sg.b[i])+.10)}));
   const triLegHit=t=>{const[a,b,c]=t.map(P);
@@ -2178,7 +2263,14 @@ function rebuild(){const fab=FABRICS[S.fabric];
  garmentMat.roughness=clamp(fab.rough-(S.sheen-50)/250,.22,.95);
  garmentMat.sheen=S.sheen/100*.4;garmentMat.wireframe=wire;
  sleeveMat.roughness=garmentMat.roughness;sleeveMat.sheen=garmentMat.sheen;
- liningMat.color.set(S.liningColor).multiplyScalar(.78);liningMat.emissive.set(S.liningColor).multiplyScalar(.02);
+ liningMat.color.set(S.liningColor).multiplyScalar(.38);liningMat.emissive.set(S.liningColor).multiplyScalar(.008);
+ /* With a lining, the outer cloth is FrontSide only and the lining
+    mesh (BackSide, same geometry) is the one continuous inner
+    surface seen inside the slit / under the hem. DoubleSide outer
+    cloth fought the lining for back faces, showing pink lining
+    patches through folded lap triangles. */
+ garmentMat.side=S.lining?THREE.FrontSide:THREE.DoubleSide;
+ garmentMat.needsUpdate=true;
  const g=buildGarmentGeometry();
  garmentMesh.geometry.dispose();garmentMesh.geometry=g;
  liningMesh.geometry=g;liningMesh.visible=S.lining;

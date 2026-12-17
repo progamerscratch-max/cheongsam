@@ -586,11 +586,11 @@ const weaveTex=new THREE.CanvasTexture(weaveC);
 weaveTex.wrapS=weaveTex.wrapT=THREE.RepeatWrapping;weaveTex.repeat.set(170,170);weaveTex.anisotropy=4;
 const garmentMat=new THREE.MeshPhysicalMaterial({map:garmentTex,side:THREE.DoubleSide,roughness:.45,
  sheen:.3,sheenRoughness:.55,sheenColor:new THREE.Color(0xffe9c9),specularIntensity:.55,
- bumpMap:weaveTex,bumpScale:.012});
+ bumpMap:weaveTex,bumpScale:.012,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
 let garmentMesh=new THREE.Mesh(new THREE.BufferGeometry(),garmentMat);
 garmentMesh.castShadow=true;garmentMesh.frustumCulled=false;figure.add(garmentMesh);
 const liningMat=new THREE.MeshStandardMaterial({color:0xf5ead6,emissive:0x2a241c,side:THREE.BackSide,roughness:.8,
- polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
+ polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:2});
 let liningMesh=new THREE.Mesh(new THREE.BufferGeometry(),liningMat);
 liningMesh.frustumCulled=false;figure.add(liningMesh);
 const skinMat=new THREE.MeshPhysicalMaterial({color:0xe2bda1,roughness:.62,clearcoat:.04,clearcoatRoughness:.8});
@@ -684,49 +684,116 @@ function resolveChair(p,theta){if(!isSitting())return p;
  return[x,y,z];}
 /* Leg-cloth clearance: cloth must drape OVER thighs/knees/shins, never
    let a knee poke through the front panel or a crossed leg pass through
-   cloth (user screenshots). Legs are capsule segments hip-knee and
-   knee-ankle with profile radii; every cloth point below the hip is
-   pushed radially out of any capsule it enters, with 4mm clearance.
+   cloth (user screenshots, incl. walking). The leg loft is ELLIPTICAL
+   (LEG_PROFILE: back thigh radius .094, calf .066, kneecap front .056),
+   so the old round capsules (thigh .082, shin .054) understated the
+   real surface and cloth resolved to capsule+7mm still lay INSIDE the
+   leg mesh. Segments now carry the elliptical profile radii and a
+   side/front frame; cloth points are pushed out along the ellipse
+   normal direction to >=6mm clearance from the actual leg surface.
    Cloth trapped under the thighs in sitting （掃裙 layer between thigh
    underside and seat) is exempt: it is meant to be under the leg. */
 let legSegCache=null,legSegKey='';
 function legSegments(){const key=S.pose+'/'+(S.pose==='walk'?walkT.toFixed(3):0)+'/'+S.height+'/'+S.hip;
  if(legSegCache&&legSegKey===key)return legSegCache;
  const j=jointPositions(walkT),bs=H()/1.63,k=bs*Math.pow(clamp(S.hip/92,.86,1.2),.5);
- const seg=(a,b,r0,r1)=>({a,b,r0:r0*k,r1:r1*k});
- legSegCache=[seg(j.hipL,j.kneeL,.082,.052),seg(j.hipR,j.kneeR,.082,.052),
-  seg(j.kneeL,j.ankL,.054,.027),seg(j.kneeR,j.ankR,.054,.027)];
- legSegKey=key;return legSegCache;}
+ const segs=[];
+ const addSeg=(a,b,u0,u1,sgn)=>{
+  const ab=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],len=Math.hypot(...ab)||1e-6;
+  const tan=ab.map(v=>v/len);
+  let side=[1-tan[0]*tan[0],-tan[0]*tan[1],-tan[0]*tan[2]];
+  let sl=Math.hypot(...side);
+  if(sl<.1){side=[-tan[2]*tan[0],-tan[2]*tan[1],1-tan[2]*tan[2]];sl=Math.hypot(...side);}
+  side=side.map(v=>v/sl);
+  const front=[tan[1]*side[2]-tan[2]*side[1],tan[2]*side[0]-tan[0]*side[2],
+   tan[0]*side[1]-tan[1]*side[0]];
+  segs.push({a,b,ab,len,tan,side,front,u0,u1,sgn,k,leg:legIdx,
+   mn:[0,1,2].map(t=>Math.min(a[t],b[t])-.13),mx:[0,1,2].map(t=>Math.max(a[t],b[t])+.13)});};
+ let legIdx=0;
+ for(const[hip,knee,ank,sgn]of[[j.hipL,j.kneeL,j.ankL,-1],[j.hipR,j.kneeR,j.ankR,1]]){legIdx++;
+  const at=u=>u<=1?hip.map((v,i)=>v+(knee[i]-v)*u)
+                   :knee.map((v,i)=>v+(ank[i]-v)*(u-1));
+  for(const[u0,u1]of[[0,.5],[.5,1],[1,1.3],[1.3,1.65],[1.65,2.08]])
+   addSeg(at(u0),at(u1),u0,u1,sgn);}
+ legSegCache=segs;legSegKey=key;return legSegCache;}
+/* Elliptical signed distance approx to leg surface (negative = inside). */
+function legSegQ(sg,p){
+ const ap=[p[0]-sg.a[0],p[1]-sg.a[1],p[2]-sg.a[2]];
+ const axial=ap[0]*sg.tan[0]+ap[1]*sg.tan[1]+ap[2]*sg.tan[2];
+ const tt=clamp(axial/sg.len,0,1);
+ const c=[sg.a[0]+sg.ab[0]*tt,sg.a[1]+sg.ab[1]*tt,sg.a[2]+sg.ab[2]*tt];
+ const off=[p[0]-c[0],p[1]-c[1],p[2]-c[2]];
+ const so=off[0]*sg.side[0]+off[1]*sg.side[1]+off[2]*sg.side[2];
+ const fo=off[0]*sg.front[0]+off[1]*sg.front[1]+off[2]*sg.front[2];
+ const u=sg.u0+(sg.u1-sg.u0)*tt;
+ let[rx,rzF,rzB]=legProfile(Math.min(u,2.14)).map(v=>v*sg.k);
+ if(u<.62&&so*sg.sgn<0)rx*=.93; /* flatter inner thigh, as in poseLeg */
+ const rz=fo>=0?rzF:rzB;
+ const q=Math.hypot(so/rx,fo/rz);
+ const rdir=q>1e-9?Math.hypot(so,fo)/q:Math.min(rx,rz);
+ return{c,so,fo,q,rdir,axial,u,rx,rz};}
 function legDist(p){let best=1e9;
  for(const sg of legSegments()){
-  const ab=[sg.b[0]-sg.a[0],sg.b[1]-sg.a[1],sg.b[2]-sg.a[2]];
-  const ap=[p[0]-sg.a[0],p[1]-sg.a[1],p[2]-sg.a[2]];
-  const tt=clamp((ap[0]*ab[0]+ap[1]*ab[1]+ap[2]*ab[2])/(ab[0]*ab[0]+ab[1]*ab[1]+ab[2]*ab[2]),0,1);
-  const c=[sg.a[0]+ab[0]*tt,sg.a[1]+ab[1]*tt,sg.a[2]+ab[2]*tt];
-  const r=sg.r0+(sg.r1-sg.r0)*tt;
-  const d=Math.hypot(p[0]-c[0],p[1]-c[1],p[2]-c[2])-r;
+  const{c,so,fo,q,rdir,axial}=legSegQ(sg,p);
+  let d=(q-1)*rdir;
+  if(axial<0||axial>sg.len){
+   /* beyond segment ends the neighbouring segment governs, except
+      past the hip top / below the ankle where the cap governs */
+   if(sg.u0===0&&axial<0)d=Math.hypot(-axial,Math.max(0,-d))*(d<0?-1:1);
+   else if(sg.u1>2&&axial>sg.len)d=Math.hypot(axial-sg.len,Math.max(0,-d))*(d<0?-1:1);
+   else continue;}
   if(d<best)best=d;}
  return best;}
 function resolveLegs(p,theta){const yy=Y();
  if(p[1]>yy.hip+.01)return p;
  /* trapped layer under thighs / cloth below seat: leave it */
  if(isSitting()&&p[1]<yy.hip-.070*(H()/1.63)&&p[2]<.24&&(theta===undefined||Math.cos(theta)<.35))return p;
- let[x,y,z]=p;
- for(let pass=0;pass<3;pass++){let moved=false;
+ let[x,y,z]=p;const yOrig=y;
+ const clear=S.pose==='walk'?.017:.018;
+ for(let pass=0;pass<4;pass++){let moved=false;
+  /* nearest segment per leg only: sequential pushes from adjacent
+     segments conflict at segment boundaries, striping the cloth */
+  const nearest={};
   for(const sg of legSegments()){
-   const ab=[sg.b[0]-sg.a[0],sg.b[1]-sg.a[1],sg.b[2]-sg.a[2]];
-   const ap=[x-sg.a[0],y-sg.a[1],z-sg.a[2]];
-   const tt=clamp((ap[0]*ab[0]+ap[1]*ab[1]+ap[2]*ab[2])/(ab[0]*ab[0]+ab[1]*ab[1]+ab[2]*ab[2]),0,1);
-   const c=[sg.a[0]+ab[0]*tt,sg.a[1]+ab[1]*tt,sg.a[2]+ab[2]*tt];
-   const r=(sg.r0+(sg.r1-sg.r0)*tt)+.007;
-   let dx=x-c[0],dy=y-c[1],dz=z-c[2];
-   const d=Math.hypot(dx,dy,dz);
-   if(d<r){if(d<1e-5){dx=0;dy=1;dz=.3;}
-    const sc=r/Math.max(d,1e-5);
-    /* push mostly horizontally/up: cloth slides over the leg surface
-       rather than being dragged along it */
-    x=c[0]+dx*sc;z=c[2]+dz*sc;
-    y=c[1]+dy*sc+(isSitting()&&dy>0?.004:0);
+   if(x<sg.mn[0]||x>sg.mx[0]||y<sg.mn[1]||y>sg.mx[1]||z<sg.mn[2]||z>sg.mx[2])continue;
+   const qq=legSegQ(sg,[x,y,z]);
+   if(qq.axial<-0.02||qq.axial>sg.len+.02)continue;
+   if(!nearest[sg.leg]||qq.q<nearest[sg.leg].qq.q)nearest[sg.leg]={sg,qq};}
+  for(const{sg,qq}of Object.values(nearest)){
+   if(x<sg.mn[0]||x>sg.mx[0]||y<sg.mn[1]||y>sg.mx[1]||z<sg.mn[2]||z>sg.mx[2])continue;
+   const{c,so,fo,q,rdir,axial,rx,rz}=qq;
+   if(axial<-0.02||axial>sg.len+.02)continue;
+   const qT=1+clear/Math.max(rdir,.02);
+   const band=.042/Math.max(rdir,.02); /* soft influence zone */
+   if(q<qT+band){
+    /* Push direction: blend offset direction with the cloth point's
+       own parametric outward normal. Near the leg axis the offset
+       direction flips sign between neighbouring vertices, folding
+       the panel through the knee (triangle connecting inner-side
+       and outer-side vertices); the normal keeps every vertex on
+       its own side of the leg. */
+    const t=clamp((qT+band-q)/band,0,1),w=t*t*(3-2*t);
+    const qGoal=Math.max(q,qT); /* monotonic: soft-band blend folded cloth into holes */
+    let ds=so,df=fo;
+    if(theta!==undefined){
+     const nx=Math.sin(theta),nz=Math.cos(theta);
+     const nso=nx*sg.side[0]+nz*sg.side[2],nfo=nx*sg.front[0]+nz*sg.front[2];
+     const om=Math.hypot(so,fo)||1e-6,nm=Math.hypot(nso,nfo)||1e-6;
+     const alpha=clamp((q-.20)/.55,0,1);
+     ds=so/om*alpha+nso/nm*(1-alpha);
+     df=fo/om*alpha+nfo/nm*(1-alpha);}
+    const dm=Math.hypot(ds/rx,df/rz)||1e-6;
+    const so2=ds*qGoal/dm,fo2=df*qGoal/dm;
+    x=c[0]+sg.side[0]*so2+sg.front[0]*fo2;
+    y=c[1]+sg.side[1]*so2+sg.front[1]*fo2+(isSitting()&&fo2>0?.002:0);
+    z=c[2]+sg.side[2]*so2+sg.front[2]*fo2;
+    /* Preserve the cloth point's height along the leg axis: snapping
+       y to the segment centre collapsed whole grid rows onto each
+       other, and the degenerate triangles dropped at build time
+       became permanent holes revealing the leg while walking. */
+    if(Math.abs(sg.tan[1])>.3&&!isSitting()){
+     const a=(yOrig-y)/sg.tan[1];
+     x+=sg.tan[0]*a;y=yOrig;z+=sg.tan[2]*a;}
     moved=true;}}
   if(!moved)break;}
  return[x,y,z];}
@@ -737,6 +804,10 @@ function resolveLegs(p,theta){const yy=Y();
    behind the seat. Triangles that end up underneath the seat footprint are
    clipped in buildGarmentGeometry, so cloth disappears under the seat the way
    a sat-on skirt does instead of hanging as a stiff flap. */
+let walkJointCache=null,walkJointKey='';
+function walkJoints(){const key=walkT.toFixed(3)+'/'+S.height+'/'+S.shoulder;
+ if(walkJointCache&&walkJointKey===key)return walkJointCache;
+ walkJointCache=jointPositions(walkT);walkJointKey=key;return walkJointCache;}
 function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
  const sp=v=>Math.log1p(Math.exp(-Math.abs(v)))+Math.max(v,0); /* softplus */
  if(isSitting()&&theta!==undefined&&y<yy.hip+.02){
@@ -881,13 +952,33 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
   const lag=Math.sin(ph-d*2.4);
   x+=Math.sin(ph)*.020*w*w;
   z+=lag*.034*w*w*(.35+.65*Math.abs(Math.cos(theta)));
+  /* Panels displaced BY the legs: front panel rides forward on the
+     advancing thigh/shin, back panel pushed back by the trailing
+     leg, so cloth drapes in front of / behind the leg instead of
+     splitting around it (resolver direction flip = leg through
+     cloth). Influence centred on each leg's side, front/back only. */
+  {const j=walkJoints();
+   for(const[hip,knee,ank]of[[j.hipL,j.kneeL,j.ankL],[j.hipR,j.kneeR,j.ankR]]){
+    const ez=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
+    const legZ=y>=knee[1]?hip[2]+(knee[2]-hip[2])*ez((hip[1]-y)/(hip[1]-knee[1]))
+                         :knee[2]+(ank[2]-knee[2])*ez((knee[1]-y)/(knee[1]-ank[1]));
+    const sideW=Math.exp(-Math.pow((Math.sin(theta)-Math.sign(hip[0])*.72)/.55,2));
+    if(legZ>0)z+=legZ*.98*sideW*smooth(-.25,.55,Math.cos(theta))*w;
+    if(legZ<0)z+=legZ*.98*sideW*smooth(-.25,.55,-Math.cos(theta))*w;}}
   const tw=Math.sin(ph)*.07*w,ct=Math.cos(tw),st=Math.sin(tw);
   const nx=x*ct+z*st,nz=-x*st+z*ct;x=nx;z=nz;
   /* slit panels flutter open/close with stride */
   if(S.slit>0){const slitTop=hemY()+S.slit/100;
    if(y<slitTop){const dep=clamp((slitTop-y)/Math.max(.01,S.slit/100),0,1);
     z+=Math.cos(theta)*Math.sin(ph+ (Math.sin(theta)>0?0:Math.PI))*.016*dep*w;}}
-  return resolveLegs([x,y,z],theta);
+  /* floor pooling: very long hems rest on the floor, not through it */
+  let fy=.012+.025*(Math.log1p(Math.exp(-Math.abs((y-.012)/.025)))+Math.max((y-.012)/.025,0));
+  /* Long hems: front hem lifts over the foot, pooled cloth spreads
+     outward instead of forming a ring through the ankles */
+  if(y<.16){const pool=smooth(.16,.02,y);
+   fy+=pool*.085*smooth(-.1,.7,Math.cos(theta))*clamp((S.length-118)/22,0,1);
+   x*=1+.55*pool;z*=1+.30*pool;z-=pool*.07*smooth(-.1,.7,-Math.cos(theta));}
+  return resolveLegs([x,fy,z],theta);
  }
  if(isSitting()){
   const a=-1.32*smooth(yy.hip+.02,yy.hip-.20,y);
@@ -1011,7 +1102,7 @@ function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY();
  /* Finer mesh when sitting so cloth wrapping the seat edge/legs and the
     under-seat contact contour are smooth curves, not a coarse torn
     staircase (user screenshots: jagged spikes beside the chair). */
- const rows=isSitting()?72:56,cols=isSitting()?108:72;
+ const rows=isSitting()?72:S.pose==='walk'?96:56,cols=isSitting()?108:S.pose==='walk'?144:72;
  const pos=[],uv=[],idx=[],thOf=[],yOf=[];pinnedIndices=[];
  for(let r=0;r<=rows;r++){const f=r/rows;let y=top+(bot-top)*f;
   for(let c=0;c<=cols;c++){const th=c/cols*Math.PI*2;let yy2=y;
@@ -1093,7 +1184,39 @@ function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY();
    if(cy<underY&&cz<.21&&cz>-.235&&Math.abs(cx)<.25)return;
    idx.push(...t);};
   for(const t of tris)subdivide(t,0);
- }else for(const t of tris)idx.push(...t);
+ }else{
+  /* Walking/standing leg non-penetration at TRIANGLE level: resolved
+     vertices alone still let triangle interiors cut across the thigh
+     axis (audit: ~40k interior samples inside the leg, worst 60mm
+     deep, while walking). Subdivide lower-garment triangles near the
+     leg sweep volume; midpoint vertices are new parametric (theta,y)
+     points through surf(), so the per-frame walk update keeps them
+     resolved against the moving legs at every phase. */
+  const midCache=new Map();
+  const P=i=>[pos[i*3],pos[i*3+1],pos[i*3+2]];
+  const mid=(i,j)=>{const k=i<j?i*1000000+j:j*1000000+i;
+   if(midCache.has(k))return midCache.get(k);
+   const th=(thOf[i]+thOf[j])/2,y=(yOf[i]+yOf[j])/2;
+   const p=surf(th,y);
+   pos.push(...p);uv.push((uv[i*2]+uv[j*2])/2,(uv[i*2+1]+uv[j*2+1])/2);
+   thOf.push(th);yOf.push(y);
+   const id=thOf.length-1;midCache.set(k,id);return id;};
+  const nearLeg=t=>{
+   const vs=t.map(P);
+   if(Math.min(...vs.map(v=>v[1]))>yy.hip+.02)return false;
+   const cx=(vs[0][0]+vs[1][0]+vs[2][0])/3,cy=(vs[0][1]+vs[1][1]+vs[2][1])/3,
+         cz=(vs[0][2]+vs[1][2]+vs[2][2])/3;
+   if(Math.abs(cx)>.30||Math.abs(cz)>.42||cy>yy.hip+.02)return false;
+   if(legDist([cx,cy,cz])<.040)return true;
+   return vs.some(v=>legDist(v)<.025);};
+  const subdivide=(t,depth)=>{
+   if(depth<0&&nearLeg(t)){
+    const[a,b,c]=t,ab=mid(a,b),bc=mid(b,c),ca=mid(c,a);
+    subdivide([a,ab,ca],depth+1);subdivide([ab,b,bc],depth+1);
+    subdivide([ca,bc,c],depth+1);subdivide([ab,bc,ca],depth+1);return;}
+   idx.push(...t);};
+  for(const t of tris)subdivide(t,0);
+ }
  /* Compact to referenced vertices only. The grid builder emits every
     grid vertex, but slit omission / under-seat clipping / chair
     subdivision drop triangles, leaving unreferenced vertices that NeDO
@@ -1658,7 +1781,7 @@ function placeFrog(theta,y,off=.005,ang=0){const{p,n}=surfNormal(theta,y,off),f=
 function buildAccessories(){accessories.traverse(o=>{if(o.geometry)o.geometry.dispose();});accessories.clear();const yy=Y();
  const pipeMat=new THREE.MeshStandardMaterial({color:S.pipingColor,roughness:.55});
  const pipeR=.00042*S.pipingW; /* pipingW mm = approx diameter: default 6 -> 2.5mm radius / 5mm dia, not 13mm rod */
- const clothMat=new THREE.MeshPhysicalMaterial({map:garmentTex,side:THREE.DoubleSide,roughness:garmentMat.roughness,sheen:garmentMat.sheen,sheenRoughness:.55,specularIntensity:.55,bumpMap:weaveTex,bumpScale:.012});
+ const clothMat=new THREE.MeshPhysicalMaterial({map:garmentTex,side:THREE.DoubleSide,roughness:garmentMat.roughness,sheen:garmentMat.sheen,sheenRoughness:.55,specularIntensity:.55,bumpMap:weaveTex,bumpScale:.012,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
  /* collar + neckline yoke: cloth surface bridging the collar base ring
     to the garment top edge all around. Without it the collar floated
     detached above the garment top opening, leaving an uncovered skin/

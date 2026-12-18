@@ -227,6 +227,8 @@ footer a{color:var(--gold)}
 <label>腰帶顏色<input type="color" data-k="beltColor" value="#2b231c"></label>
 <label class="check"><input type="checkbox" data-k="pockets">隱形側袋 Pockets</label>
 <label class="check"><input type="checkbox" data-k="safetyShorts">配安全褲／底裙（防走光建議）</label>
+<label>鞋款 Shoes<select data-k="shoe"><option value="none">無鞋（赤腳）</option><option value="low">低跟 Low heel（約3.5cm）</option><option value="high" selected>高跟 High heel（約7cm）</option></select></label>
+<label>鞋色 Shoe colour<input type="color" data-k="shoeColor" value="#1c1a1a"></label>
 </div></div></details>
 </div>
 
@@ -387,20 +389,37 @@ collar:'standard',collarH:4.5,collarStiff:70,collarPiping:true,
 sleeve:'cross',sleeveLen:22,sleeveW:100,cuffPiping:true,
 placket:'slant',pipingRows:1,pipingW:6,pipingColor:'#c9a45c',laceTrim:false,embroidery:false,embroideryPos:'chest',
 closure:'frog',frogStyle:'bar',frogCount:5,frogSize:100,frogColor:'#c9a45c',frogMaterial:'cord',frogPos:'placket',
-belt:false,beltColor:'#2b231c',pockets:false,safetyShorts:false,
+belt:false,beltColor:'#2b231c',pockets:false,safetyShorts:false,shoe:'high',shoeColor:'#1c1a1a',
 patScale:4,patRot:0,patOX:0,patOY:0,patOpacity:85,patBlend:'source-over',patMode:'tile',
 pose:'stand',backHem:'sweep',patternName:'牡丹 Peony'};
 const FABRICS={
 silk:{zh:'真絲',sheen:70,stiff:25,elas:5,rough:.42,preset:'silk',density:.12,triKe:8,triKa:16,edgeKe:1e-4,friction:.35,damping:.2,note:'真絲光澤柔和、垂墜佳，但無彈性、抗撕裂較低，衩頭必須加固並加內襯。'},
 brocade:{zh:'織錦緞',sheen:60,stiff:55,elas:3,rough:.52,preset:'silk',density:.22,triKe:14,triKa:28,edgeKe:6e-4,friction:.45,damping:.3,note:'織錦緞挺括華貴，婚嫁常用；無彈性，坐姿須特別順襬。'},
-cotton:{zh:'棉',sheen:15,stiff:45,elas:8,rough:.8,preset:'cotton',density:.20,triKe:10,triKa:20,edgeKe:3e-4,friction:.6,damping:.2,note:'棉透氣易打理，歸拔效果好；無彈性，鬆量要足。'},
+cotton:{zh:'棉',sheen:15,stiff:45,elas:8,rough:.87,preset:'cotton',density:.20,triKe:10,triKa:20,edgeKe:3e-4,friction:.6,damping:.2,note:'棉透氣易打理，歸拔效果好；無彈性，鬆量要足。'},
 linen:{zh:'麻',sheen:10,stiff:60,elas:5,rough:.9,preset:'cotton',density:.18,triKe:12,triKa:24,edgeKe:5e-4,friction:.65,damping:.25,note:'麻涼爽挺括、易皺，夏日長衫首選；衩邊宜緄邊定型。'},
-wool:{zh:'羊毛呢',sheen:20,stiff:70,elas:15,rough:.85,preset:'denim',density:.38,triKe:22,triKa:44,edgeKe:1.4e-3,friction:.7,damping:.4,note:'羊毛呢保暖挺括，歸拔塑形佳，適合秋冬長款。'},
-velvet:{zh:'絲絨',sheen:85,stiff:40,elas:12,rough:.6,preset:'cotton',density:.30,triKe:12,triKa:24,edgeKe:8e-4,friction:.55,damping:.35,note:'絲絨光澤深邃，裁剪須順毛向；熨燙要墊布防倒毛。'},
-lace:{zh:'蕾絲',sheen:30,stiff:30,elas:20,rough:.7,preset:'silk',density:.08,triKe:6,triKa:12,edgeKe:8e-5,friction:.4,damping:.2,note:'蕾絲通透，必須配內襯；纖維較弱，衩頭加固不可少。'},
-chiffon:{zh:'雪紡',sheen:40,stiff:12,elas:10,rough:.55,preset:'silk',density:.06,triKe:5,triKa:10,edgeKe:5e-5,friction:.3,damping:.15,note:'雪紡輕盈飄逸，下襬易飛揚，宜加內襯與底裙。'},
+wool:{zh:'羊毛呢',sheen:20,stiff:70,elas:15,rough:.93,preset:'denim',density:.38,triKe:22,triKa:44,edgeKe:1.4e-3,friction:.7,damping:.4,note:'羊毛呢保暖挺括，歸拔塑形佳，適合秋冬長款。'},
+velvet:{zh:'絲絨',sheen:85,stiff:40,elas:12,rough:.86,preset:'cotton',density:.30,triKe:12,triKa:24,edgeKe:8e-4,friction:.55,damping:.35,note:'絲絨光澤深邃，裁剪須順毛向；熨燙要墊布防倒毛。'},
+lace:{zh:'蕾絲',sheen:30,stiff:30,elas:20,rough:.78,preset:'silk',density:.08,triKe:6,triKa:12,edgeKe:8e-5,friction:.4,damping:.2,note:'蕾絲通透，必須配內襯；纖維較弱，衩頭加固不可少。'},
+chiffon:{zh:'雪紡',sheen:40,stiff:12,elas:10,rough:.62,preset:'silk',density:.06,triKe:5,triKa:10,edgeKe:5e-5,friction:.3,damping:.15,note:'雪紡輕盈飄逸，下襬易飛揚，宜加內襯與底裙。'},
 stretch:{zh:'彈力緞',sheen:65,stiff:30,elas:65,rough:.4,preset:'silk',density:.18,triKe:4,triKa:8,edgeKe:1.5e-4,friction:.4,damping:.25,note:'彈力緞含氨綸，活動容錯高，爆衩風險明顯較低。'},
-school:{zh:'校服棉混紡',sheen:12,stiff:50,elas:6,rough:.85,preset:'cotton',density:.22,triKe:11,triKa:22,edgeKe:4e-4,friction:.62,damping:.22,note:'校服棉混紡耐洗耐穿、無彈性纖維；配白色底裙與安全褲防走光。'}};
+school:{zh:'校服棉混紡',sheen:12,stiff:50,elas:6,rough:.88,preset:'cotton',density:.22,triKe:11,triKa:22,edgeKe:4e-4,friction:.62,damping:.22,note:'校服棉混紡耐洗耐穿、無彈性纖維；配白色底裙與安全褲防走光。'}};
+/* Per-fabric shading: each material must read as itself, not one
+   glossy plastic with a roughness slider. spec = specular strength
+   (kept low: cloth has no hard hot spot), sheenAmt/sheenRough =
+   grazing-angle pile/satin sheen (velvet rim, wool fuzz), bump =
+   weave structure, opacity/alpha = lace & chiffon translucency
+   over the lining. */
+const FABRIC_SHADE={
+silk:{spec:.12,sheenAmt:.62,sheenRough:.34,bump:'fine',bumpScale:.035,clear:.02,opacity:1},
+brocade:{spec:.10,sheenAmt:.50,sheenRough:.48,bump:'twill',bumpScale:.12,clear:.02,opacity:1},
+cotton:{spec:.05,sheenAmt:.14,sheenRough:.85,bump:'plain',bumpScale:.08,clear:0,opacity:1},
+linen:{spec:.04,sheenAmt:.08,sheenRough:.90,bump:'slub',bumpScale:.16,clear:0,opacity:1},
+wool:{spec:.03,sheenAmt:.42,sheenRough:.92,bump:'fuzzy',bumpScale:.12,clear:0,opacity:1},
+velvet:{spec:.03,sheenAmt:1.0,sheenRough:.30,bump:'fuzzy',bumpScale:.03,clear:0,opacity:1,darken:.80},
+lace:{spec:.08,sheenAmt:.30,sheenRough:.60,bump:'lace',bumpScale:.10,clear:0,opacity:.98,alpha:true},
+chiffon:{spec:.10,sheenAmt:.55,sheenRough:.45,bump:'crepe',bumpScale:.04,clear:0,opacity:.95},
+stretch:{spec:.16,sheenAmt:.66,sheenRough:.38,bump:'twill',bumpScale:.04,clear:.05,opacity:1},
+school:{spec:.06,sheenAmt:.12,sheenRough:.85,bump:'plain',bumpScale:.07,clear:0,opacity:1}};
 const LABELS={type:{cheongsam:'旗袍',changshan:'長衫'},fit:{loose:'寬鬆',regular:'合身',tight:'貼身'},
 hem:{straight:'平直',arc:'圓弧',wave:'波浪'},slitSides:{both:'雙側',left:'單側（左）',right:'單側（右）',none:'無開衩'},
 slitShape:{curved:'弧形撇衩',straight:'直線'},
@@ -412,7 +431,8 @@ frogStyle:{bar:'一字扣',leaf:'枝葉型',endless:'盤長結',huiwen:'回紋�
 frogMaterial:{cord:'布繩盤結',satin:'緞面繩',metal:'金屬',jade:'玉石珠',pearl:'珍珠'},
 frogPos:{placket:'領口＋襟',collar:'只領口',waist:'腰側',slit:'衩口',all:'領口＋襟＋衩口'},
 embroideryPos:{chest:'胸前',hem:'下襬',collar:'領口',all:'全身散點'},
-backHem:{sweep:'掃裙（後襬壓在大腿與椅面之間）',nosweep:'不掃裙（後襬垂椅後）'}};
+backHem:{sweep:'掃裙（後襬壓在大腿與椅面之間）',nosweep:'不掃裙（後襬垂椅後）'},
+shoe:{none:'無鞋',low:'低跟鞋',high:'高跟鞋'}};
 
 /* ---------- pattern canvas ---------- */
 const drawC=$('#draw'), dctx=drawC.getContext('2d');
@@ -420,7 +440,7 @@ const tileC=document.createElement('canvas'); tileC.width=tileC.height=512;
 const texC=document.createElement('canvas'); texC.width=texC.height=512;
 let undoStack=[];
 function pushUndo(){undoStack.push(drawC.toDataURL()); if(undoStack.length>30)undoStack.shift();}
-function flower(x,y,r,petal,center){dctx.save();dctx.translate(x,y);
+function flower(x,y,r,petal,center,rot=0){dctx.save();dctx.translate(x,y);dctx.rotate(rot);
  /* Layered peony: two petal rings with soft alpha + stamen dots,
     instead of a flat six-petal cartoon daisy. */
  for(const[rr,nn,al]of[[1,8,.55],[.72,7,.75],[.45,6,.9]]){
@@ -438,30 +458,66 @@ function leafMotif(x,y,r,ang,col){dctx.save();dctx.translate(x,y);dctx.rotate(an
  dctx.quadraticCurveTo(-r*.55,0,0,-r);dctx.fillStyle=col;dctx.globalAlpha=.65;dctx.fill();
  dctx.globalAlpha=.8;dctx.strokeStyle=col;dctx.lineWidth=2;
  dctx.beginPath();dctx.moveTo(0,-r*.9);dctx.lineTo(0,r*.9);dctx.stroke();dctx.restore();}
-function cloudMotif(x,y,r,col){dctx.save();dctx.translate(x,y);dctx.strokeStyle=col;dctx.lineWidth=5;dctx.lineCap='round';
+function cloudMotif(x,y,r,col,rot=0,flip=1){dctx.save();dctx.translate(x,y);dctx.rotate(rot);dctx.scale(flip,1);dctx.strokeStyle=col;dctx.lineWidth=Math.max(3,r*.18);dctx.lineCap='round';
  for(const[dx,dy,rr]of[[0,0,r],[r*.9,r*.25,r*.65],[-r*.9,r*.25,r*.65]]){dctx.beginPath();dctx.arc(dx,dy,rr,Math.PI*.15,Math.PI*1.55);dctx.stroke();
  dctx.beginPath();dctx.arc(dx,dy,rr*.55,Math.PI*1.5,Math.PI*.4,true);dctx.stroke();}dctx.restore();}
+/* Scattered (not wallpaper-grid) preset patterns: jittered placement,
+   varied motif scale/rotation, secondary buds/dots filling gaps, and
+   every motif drawn wrapped at +-512 so the tile stays seamless.
+   Deterministic seed per preset: same design every load. */
+function rngSeed(seed){let a=seed;return()=>{a|=0;a=a+0x6D2B79F5|0;
+ let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;
+ return((t^t>>>14)>>>0)/4294967296;};}
+function wrapped(fn,x,y){for(const dx of[-512,0,512])for(const dy of[-512,0,512])fn(x+dx,y+dy);}
 function presetPattern(name){pushUndo();const c=dctx;c.clearRect(0,0,512,512);S.patternName=name;
+ const R=rngSeed({peony:11,cloud:23,huiwen:37,bamboo:41,damask:53}[name]||7);
+ const jit=(v,a)=>v+(R()*2-1)*a;
  if(name==='peony'){S.patternName='牡丹 Peony';
-   for(let y=0;y<4;y++)for(let x=0;x<4;x++){const ox=(y%2)*64;
-    leafMotif(64+x*128+ox-64,96+y*128,34,.7,'#5d7a52');
-    leafMotif(96+x*128+ox-64,40+y*128,28,-.9,'#6d8a5e');
-    flower(64+x*128+ox-64,64+y*128,(x+y)%2?27:36,(x+y)%2?'#cf8b9e':'#dda7b5','#c9a45c');
-    cloudMotif(128+x*128+ox-64,128+y*128,17,'rgba(201,164,92,.65)');}}
- else if(name==='cloud'){S.patternName='雲紋 Clouds';for(let y=0;y<5;y++)for(let x=0;x<5;x++)cloudMotif(52+x*103+(y%2)*34,52+y*103,25,'rgba(232,207,159,.85)');}
- else if(name==='huiwen'){S.patternName='回紋幾何 Huiwen';c.strokeStyle='rgba(201,164,92,.9)';c.lineWidth=5;
-   for(let y=0;y<5;y++)for(let x=0;x<5;x++){const cx=52+x*103,cy=52+y*103;c.strokeRect(cx-32,cy-32,64,64);c.strokeRect(cx-18,cy-18,36,36);
-   c.beginPath();c.moveTo(cx-32,cy);c.lineTo(cx-18,cy);c.moveTo(cx,cy-18);c.lineTo(cx,cy+18);c.stroke();}}
+   for(let gy=0;gy<3;gy++)for(let gx=0;gx<3;gx++){
+    const x=jit(86+gx*171,34),y=jit(86+gy*171,34),r=30+R()*20,rot=R()*6.28;
+    wrapped((X,Y)=>{leafMotif(X-r*.9,Y+r*.55,r*.95,rot+.8,'#5d7a52');
+      leafMotif(X+r*.85,Y-r*.5,r*.8,rot-1.1,'#6d8a5e');
+      flower(X,Y,r,R()<.5?'#cf8b9e':'#dda7b5','#c9a45c',rot);},x,y);}
+   for(let i=0;i<14;i++){const x=R()*512,y=R()*512,r=11+R()*10,rot=R()*6.28;
+    wrapped((X,Y)=>{if(i%3===2)cloudMotif(X,Y,r*.8,'rgba(201,164,92,.6)',rot,R()<.5?-1:1);
+      else flower(X,Y,r,'#e3bcc6','#c9a45c',rot);},x,y);}
+   for(let i=0;i<16;i++){const x=R()*512,y=R()*512;
+    wrapped((X,Y)=>{c.beginPath();c.arc(X,Y,2.2+R()*1.6,0,7);
+      c.fillStyle='rgba(201,164,92,.38)';c.fill();},x,y);}}
+ else if(name==='cloud'){S.patternName='雲紋 Clouds';
+   for(let gy=0;gy<4;gy++)for(let gx=0;gx<4;gx++){
+    const x=jit(64+gx*128,30),y=jit(64+gy*128,30),r=17+R()*15,rot=(R()*2-1)*.5,fl=R()<.5?-1:1;
+    wrapped((X,Y)=>cloudMotif(X,Y,r,'rgba(232,207,159,.85)',rot,fl),x,y);}
+   for(let i=0;i<12;i++){const x=R()*512,y=R()*512,r=8+R()*7,rot=(R()*2-1)*.8,fl=R()<.5?-1:1;
+    wrapped((X,Y)=>cloudMotif(X,Y,r,'rgba(232,207,159,.5)',rot,fl),x,y);}}
+ else if(name==='huiwen'){S.patternName='回紋幾何 Huiwen';
+   for(let gy=0;gy<4;gy++)for(let gx=0;gx<4;gx++){
+    const x=64+gx*128+(gy%2?34:-10)+jit(0,7),y=jit(64+gy*128,8),sz=24+R()*13;
+    wrapped((X,Y)=>{c.strokeStyle='rgba(201,164,92,.9)';c.lineWidth=5;
+      c.strokeRect(X-sz,Y-sz,sz*2,sz*2);c.strokeRect(X-sz*.56,Y-sz*.56,sz*1.12,sz*1.12);
+      c.beginPath();c.moveTo(X-sz,Y);c.lineTo(X-sz*.56,Y);
+      c.moveTo(X,Y-sz*.56);c.lineTo(X,Y+sz*.56);c.stroke();},x,y);}
+   for(let i=0;i<16;i++){const x=R()*512,y=R()*512,r=6+R()*6;
+    wrapped((X,Y)=>{c.save();c.translate(X,Y);c.rotate(Math.PI/4);
+      c.strokeStyle='rgba(201,164,92,.55)';c.lineWidth=3;c.strokeRect(-r,-r,r*2,r*2);c.restore();},x,y);}}
  else if(name==='bamboo'){S.patternName='竹葉 Bamboo';
-   for(const bx of[70,200,330,455]){c.strokeStyle='rgba(96,138,104,.85)';c.lineWidth=7;
-    c.beginPath();c.moveTo(bx,512);c.quadraticCurveTo(bx+14,256,bx+4,0);c.stroke();
+   for(const bx of[48,152,262,372,472]){const lean=6+R()*12,w=5+R()*3.5,ph=R()*6.28;
+    c.strokeStyle='rgba(96,138,104,.85)';c.lineWidth=w;c.beginPath();
+    for(let y=0;y<=512;y+=16){const x=bx+lean*Math.sin(y/512*6.283+ph);
+     y===0?c.moveTo(x,y):c.lineTo(x,y);}c.stroke();
     c.lineWidth=3;c.strokeStyle='rgba(70,105,78,.9)';
-    for(let y=64;y<512;y+=86){c.beginPath();c.moveTo(bx-5,y);c.lineTo(bx+13,y-4);c.stroke();}
-    for(let i=0;i<6;i++){const y=40+i*82;
-     leafMotif(bx+26,y,30,1.15,'#7fae8d');leafMotif(bx-22,y+34,26,-1.25,'#6d9a7c');
-     leafMotif(bx+18,y+52,22,.75,'#8fbc9c');}}}
- else if(name==='damask'){S.patternName='素色暗紋 Damask';for(let y=0;y<5;y++)for(let x=0;x<5;x++)
-   flower(52+x*103+(y%2)*52,52+y*103,28,'rgba(255,255,255,.18)','rgba(255,255,255,.22)');}
+    for(let y=30+R()*40;y<512;y+=64+R()*46){const x=bx+lean*Math.sin(y/512*6.283+ph);
+     c.beginPath();c.moveTo(x-6,y);c.lineTo(x+12,y-4);c.stroke();}
+    const n=7+Math.floor(R()*3);
+    for(let i=0;i<n;i++){const y=R()*512,x=bx+lean*Math.sin(y/512*6.283+ph);
+     const side=R()<.5?-1:1,r=20+R()*17,ang=side*(.75+R()*.65);
+     wrapped((X,Y)=>leafMotif(X+side*r*.75,Y,r,ang,['#7fae8d','#6d9a7c','#8fbc9c'][i%3]),x,y);}}}
+ else if(name==='damask'){S.patternName='素色暗紋 Damask';
+   for(let gy=0;gy<3;gy++)for(let gx=0;gx<3;gx++){
+    const x=jit(86+gx*171,36),y=jit(86+gy*171,36),r=30+R()*16,rot=R()*6.28;
+    wrapped((X,Y)=>flower(X,Y,r,'rgba(255,255,255,.17)','rgba(255,255,255,.21)',rot),x,y);}
+   for(let i=0;i<12;i++){const x=R()*512,y=R()*512,r=13+R()*9,rot=R()*6.28;
+    wrapped((X,Y)=>flower(X,Y,r,'rgba(255,255,255,.12)','rgba(255,255,255,.16)',rot),x,y);}}
  else S.patternName='素色 Plain';
  refreshTexture();}
 let garmentTex=null;
@@ -552,82 +608,175 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.setClearColor(0x000000,0); /* CSS stage gradient shows through */
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
-const scene=new THREE.Scene();scene.fog=new THREE.Fog(0x241b14,7,16);
+const scene=new THREE.Scene();scene.fog=new THREE.Fog(0x2b2119,7.5,15);
 const camera=new THREE.PerspectiveCamera(38,1,.1,50);camera.position.set(1.45,1.32,3.15);
 const controls=new OrbitControls(camera,canvas);controls.target.set(0,.84,0);
 controls.enableDamping=true;controls.minDistance=1.2;controls.maxDistance=7;controls.maxPolarAngle=1.65;
-scene.add(new THREE.HemisphereLight(0xfff4e8,0x3a2e26,.9));
-const key=new THREE.DirectionalLight(0xfff0dd,1.75);key.position.set(2.2,3.4,2.6);key.castShadow=true;
-key.shadow.bias=-0.0004;key.shadow.normalBias=.025;key.shadow.radius=5;
+scene.add(new THREE.HemisphereLight(0xfff4e8,0x3a2e26,1.14));
+const key=new THREE.DirectionalLight(0xfff0dd,1.36);key.position.set(2.2,3.4,2.6);key.castShadow=true;
+key.shadow.bias=-0.0004;key.shadow.normalBias=.025;key.shadow.radius=9;
 key.shadow.mapSize.set(2048,2048);
 Object.assign(key.shadow.camera,{left:-1.6,right:1.6,top:2.2,bottom:-.4,near:.5,far:9});
 scene.add(key);
-const rim=new THREE.DirectionalLight(0x9fd8ff,.55);rim.position.set(-3,2,-2.5);scene.add(rim);
-const fill=new THREE.DirectionalLight(0xffe6cc,.35);fill.position.set(-2.2,1.2,2.6);scene.add(fill);
-/* Stage floor: radial-gradient disc fading into the backdrop, no hard
-   circular edge floating in black. */
-const groundC=document.createElement('canvas');groundC.width=groundC.height=256;
-{const gx=groundC.getContext('2d'),gr=gx.createRadialGradient(128,128,10,128,128,128);
- gr.addColorStop(0,'rgba(74,58,44,1)');gr.addColorStop(.55,'rgba(52,40,30,.95)');
- gr.addColorStop(1,'rgba(36,27,20,0)');gx.fillStyle=gr;gx.fillRect(0,0,256,256);}
-const groundTex=new THREE.CanvasTexture(groundC);groundTex.colorSpace=THREE.SRGBColorSpace;
-const ground=new THREE.Mesh(new THREE.CircleGeometry(3.4,64),
- new THREE.MeshStandardMaterial({map:groundTex,transparent:true,roughness:.95,depthWrite:false}));
+const rim=new THREE.DirectionalLight(0xbfe0ff,.78); /* cool rim: velvet/wool pile edge */rim.position.set(-3,2,-2.5);scene.add(rim);
+const fill=new THREE.DirectionalLight(0xffe6cc,.42);fill.position.set(-2.2,1.2,2.6);scene.add(fill);
+/* Studio stage: curved cyclorama backdrop (warm gradient, soft halo
+   arch behind the figure) + wood-plank floor fading into fog, so there
+   is no floating floor-disc horizon edge. Contact blob grounds the
+   figure/chair under the real soft shadow. */
+const backC=document.createElement('canvas');backC.width=1024;backC.height=512;
+{const bx=backC.getContext('2d'),gr=bx.createLinearGradient(0,0,0,512);
+ gr.addColorStop(0,'#171210');gr.addColorStop(.55,'#2b2119');gr.addColorStop(.82,'#33271c');gr.addColorStop(1,'#2e2318');
+ bx.fillStyle=gr;bx.fillRect(0,0,1024,512);
+ const halo=bx.createRadialGradient(512,300,20,512,300,330);
+ halo.addColorStop(0,'rgba(255,214,160,.34)');halo.addColorStop(.6,'rgba(255,214,160,.12)');
+ halo.addColorStop(1,'rgba(255,214,160,0)');bx.fillStyle=halo;bx.fillRect(0,0,1024,512);
+}
+const backTex=new THREE.CanvasTexture(backC);backTex.colorSpace=THREE.SRGBColorSpace;
+const backdrop=new THREE.Mesh(new THREE.CylinderGeometry(8.5,8.5,6,48,1,true),
+ new THREE.MeshBasicMaterial({map:backTex,side:THREE.BackSide,fog:false}));
+backdrop.position.y=2.4;scene.add(backdrop);
+const floorC=document.createElement('canvas');floorC.width=floorC.height=512;
+{const fx=floorC.getContext('2d');fx.fillStyle='#463628';fx.fillRect(0,0,512,512);
+ for(let row=0;row<6;row++){const y=row*86;
+  fx.fillStyle=['#4a392b','#483728','#4c3b2d','#49382a'][row%4];fx.fillRect(0,y,512,84);
+  fx.strokeStyle='rgba(24,17,12,.17)';fx.lineWidth=2;
+  fx.beginPath();fx.moveTo(0,y);fx.lineTo(512,y);fx.stroke();
+  fx.strokeStyle='rgba(24,17,12,.20)';
+  fx.beginPath();fx.moveTo((row*197)%512,y);fx.lineTo((row*197)%512,y+84);fx.stroke();
+  for(let i=0;i<26;i++){fx.strokeStyle=`rgba(30,20,13,${.035+((i*37)%10)/220})`;fx.lineWidth=1.2;
+   const gy=y+6+((i*53+row*29)%74);fx.beginPath();fx.moveTo(0,gy);
+   fx.bezierCurveTo(150,gy+((i%5)-2)*2,340,gy+((i%3)-1)*3,512,gy);fx.stroke();}}}
+const floorTex=new THREE.CanvasTexture(floorC);floorTex.colorSpace=THREE.SRGBColorSpace;
+floorTex.wrapS=floorTex.wrapT=THREE.RepeatWrapping;floorTex.repeat.set(15,15); /* ~19cm planks, not 37cm beams */floorTex.anisotropy=8;
+const ground=new THREE.Mesh(new THREE.CircleGeometry(8.45,64),
+ new THREE.MeshStandardMaterial({map:floorTex,roughness:.96})); /* disc meets cyclorama base: no horizon slash */
 ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const blobC=document.createElement('canvas');blobC.width=blobC.height=128;
+{const gx=blobC.getContext('2d'),gr=gx.createRadialGradient(64,64,6,64,64,64);
+ gr.addColorStop(0,'rgba(0,0,0,.42)');gr.addColorStop(.65,'rgba(0,0,0,.20)');
+ gr.addColorStop(1,'rgba(0,0,0,0)');gx.fillStyle=gr;gx.fillRect(0,0,128,128);}
+const blob=new THREE.Mesh(new THREE.PlaneGeometry(1.7,1.25),
+ new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(blobC),transparent:true,depthWrite:false}));
+blob.rotation.x=-Math.PI/2;blob.position.set(0,.004,.06);blob.renderOrder=1;scene.add(blob);
 const figure=new THREE.Group();scene.add(figure);
 garmentTex=new THREE.CanvasTexture(texC);garmentTex.wrapS=garmentTex.wrapT=THREE.RepeatWrapping;
 garmentTex.colorSpace=THREE.SRGBColorSpace;garmentTex.anisotropy=8;
-/* Fine woven bump so silk/cotton reads as cloth, not glossy plastic. */
-const weaveC=document.createElement('canvas');weaveC.width=weaveC.height=128;
-{const wx=weaveC.getContext('2d');wx.fillStyle='#808080';wx.fillRect(0,0,128,128);
- for(let i=0;i<128;i+=2){wx.fillStyle=i%4?'#8c8c8c':'#747474';wx.fillRect(i,0,1,128);
-  wx.fillStyle=i%4?'#747474':'#8c8c8c';wx.fillRect(0,i,128,1);}}
-const weaveTex=new THREE.CanvasTexture(weaveC);
-weaveTex.wrapS=weaveTex.wrapT=THREE.RepeatWrapping;weaveTex.repeat.set(170,170);weaveTex.anisotropy=4;
+/* Weave bump family: each fabric gets its own structure at a scale
+   that survives at viewing distance (the old single weave repeated
+   170x aliased to nothing). Deterministic pseudo-random speckle. */
+function makeWeave(kind){const c=document.createElement('canvas');c.width=c.height=128;
+ const x=c.getContext('2d');let seed=kind.length*7919+13;
+ const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff;};
+ x.fillStyle='#808080';x.fillRect(0,0,128,128);
+ if(kind==='fine'||kind==='plain'){const st=kind==='fine'?2:3;
+  for(let i=0;i<128;i+=st)for(let j=0;j<128;j+=st){
+   const v=((i+j)/st)%2?140:116;x.fillStyle=`rgb(${v},${v},${v})`;
+   x.fillRect(i,j,st,st);}}
+ else if(kind==='twill'){for(let i=-128;i<256;i+=4){
+   x.strokeStyle=(i/4)%2?'#8f8f8f':'#717171';x.lineWidth=2;
+   x.beginPath();x.moveTo(i,0);x.lineTo(i+128,128);x.stroke();}}
+ else if(kind==='slub'){for(let j=0;j<128;j+=2){const v=112+Math.floor(rnd()*32);
+   x.fillStyle=`rgb(${v},${v},${v})`;x.fillRect(0,j,128,2);}
+  for(let i=0;i<128;i+=3){x.fillStyle='rgba(90,90,90,.35)';x.fillRect(i,0,1,128);}}
+ else if(kind==='fuzzy'||kind==='crepe'){const n=kind==='fuzzy'?2600:1800;
+  for(let i=0;i<n;i++){const v=104+Math.floor(rnd()*48);
+   x.fillStyle=`rgba(${v},${v},${v},.8)`;
+   x.fillRect(rnd()*128,rnd()*128,kind==='fuzzy'?2.4:1.4,1.2);}}
+ else if(kind==='lace'){x.fillStyle='#8c8c8c';x.fillRect(0,0,128,128);
+  x.strokeStyle='#e8e8e8';x.lineWidth=2.4;
+  for(let i=-128;i<256;i+=16){x.beginPath();x.moveTo(i,0);x.lineTo(i+128,128);x.stroke();
+   x.beginPath();x.moveTo(i+128,0);x.lineTo(i,128);x.stroke();}
+  x.fillStyle='#fff';
+  for(let i=0;i<=128;i+=16)for(let j=0;j<=128;j+=16){
+   x.beginPath();x.arc(i,j,2.6,0,7);x.fill();}}
+ const t=new THREE.CanvasTexture(c);
+ t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;
+ const rep={fine:44,plain:30,twill:34,slub:16,fuzzy:24,crepe:46,lace:20}[kind]||30;
+ t.repeat.set(rep,rep);return t;}
+const weaveTexes={};for(const k of['fine','plain','twill','slub','fuzzy','crepe','lace'])
+ weaveTexes[k]=makeWeave(k);
+const weaveTex=weaveTexes.fine;
+/* Lace alpha: net threads opaque, holes translucent over lining. */
+const laceAlphaTex=makeWeave('lace');laceAlphaTex.repeat.set(28,28);
 const garmentMat=new THREE.MeshPhysicalMaterial({map:garmentTex,side:THREE.DoubleSide,roughness:.45,
- sheen:.3,sheenRoughness:.55,sheenColor:new THREE.Color(0xffe9c9),specularIntensity:.55,
+ sheen:.3,sheenRoughness:.55,sheenColor:new THREE.Color(0xffe9c9),specularIntensity:.34,
  bumpMap:weaveTex,bumpScale:.012,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
 let garmentMesh=new THREE.Mesh(new THREE.BufferGeometry(),garmentMat);
-garmentMesh.castShadow=true;garmentMesh.frustumCulled=false;figure.add(garmentMesh);
+garmentMesh.castShadow=true;garmentMesh.frustumCulled=false;garmentMesh.renderOrder=2;figure.add(garmentMesh);
 const liningMat=new THREE.MeshStandardMaterial({color:0xf5ead6,emissive:0x2a241c,side:THREE.BackSide,roughness:.8,
  polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:2});
 let liningMesh=new THREE.Mesh(new THREE.BufferGeometry(),liningMat);
-liningMesh.frustumCulled=false;figure.add(liningMesh);
+liningMesh.frustumCulled=false;liningMesh.renderOrder=1;figure.add(liningMesh);
 const skinMat=new THREE.MeshPhysicalMaterial({color:0xe2bda1,roughness:.62,clearcoat:.04,clearcoatRoughness:.8});
-const hairMat=new THREE.MeshPhysicalMaterial({color:0x2a1e16,roughness:.5,sheen:.5,
+const lipMat=new THREE.MeshStandardMaterial({color:0xa96a5e,roughness:.55});
+const browMat=new THREE.MeshStandardMaterial({color:0x54402f,roughness:.7});
+const lidMat=new THREE.MeshStandardMaterial({color:0xdbb294,roughness:.65});
+/* Hair strand texture: fine wavy streaks following the cap UVs, so the
+   hair reads as swept hair, not a glossy helmet. */
+const hairC=document.createElement('canvas');hairC.width=hairC.height=256;
+{const hx=hairC.getContext('2d');hx.fillStyle='#2c2018';hx.fillRect(0,0,256,256);
+ for(let i=0;i<150;i++){const x=(i*37)%256;
+  hx.strokeStyle=`rgba(${70+(i*29)%60},${48+(i*17)%40},${30+(i*13)%26},${.25+(i%5)/12})`;
+  hx.lineWidth=1+(i%3)*.7;hx.beginPath();hx.moveTo(x,-6);
+  hx.bezierCurveTo(x+((i%7)-3)*3,80,x+((i%5)-2)*4,170,x+((i%7)-3)*2,262);hx.stroke();}}
+const hairTex=new THREE.CanvasTexture(hairC);hairTex.colorSpace=THREE.SRGBColorSpace;
+hairTex.wrapS=hairTex.wrapT=THREE.RepeatWrapping;
+const hairMat=new THREE.MeshPhysicalMaterial({map:hairTex,color:0xbfae9f,roughness:.46,sheen:.55,
  sheenColor:new THREE.Color(0x8a6a4a),sheenRoughness:.5,side:THREE.DoubleSide});
-const lipMat=new THREE.MeshStandardMaterial({color:0xb98a7a,roughness:.6});
 let mannequin=new THREE.Group(),accessories=new THREE.Group(),sleeveGroup=new THREE.Group(),chair=new THREE.Group();
 figure.add(mannequin,accessories,sleeveGroup);scene.add(chair);
 /* Sleeves live outside `accessories`: accessories are rebuilt on alternate
    walk frames (piping/frogs), which made sleeves step at half frame rate
    against the smoothly-posed arms — visible as arm/sleeve shake. Sleeve
    meshes are persistent and re-posed every frame with the arms. */
-const sleeveMat=new THREE.MeshPhysicalMaterial({map:garmentTex,side:THREE.DoubleSide,roughness:.45,sheen:.3,sheenRoughness:.55,specularIntensity:.55,bumpMap:weaveTex,bumpScale:.012,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
-const cuffMat=new THREE.MeshStandardMaterial({color:0xc9a45c,roughness:.55});
+const sleeveMat=new THREE.MeshPhysicalMaterial({map:garmentTex,side:THREE.DoubleSide,roughness:.45,sheen:.3,sheenRoughness:.55,specularIntensity:.34,bumpMap:weaveTex,bumpScale:.012,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+const cuffMat=new THREE.MeshPhysicalMaterial({color:0xc9a45c,roughness:.42,sheen:.5,sheenRoughness:.5,specularIntensity:.25});
 let sleeveRefs=[];
 let limbRefs={},pinnedIndices=[],bodyGeomData=null,showMannequin=true,wire=false;
 let walkT=0,garmentDyn=null; /* walk phase + per-vertex (theta,y) for in-place garment updates */
 
 const H=()=>S.height/100;
-const Y=()=>{const h=H();return{neck:.845*h,shoulder:.815*h,bust:.72*h,waist:.605*h,hip:.515*h,knee:.285*h,ankle:.07*h,head:.925*h};};
+let yCache=null,yCacheH=0;
+const Y=()=>{const h=H();if(yCache&&yCacheH===h)return yCache;yCacheH=h;
+ return yCache={neck:.845*h,shoulder:.815*h,bust:.72*h,waist:.605*h,hip:.515*h,knee:.285*h,ankle:.07*h,head:.925*h};};
 const hemY=()=>Y().shoulder-S.length/100;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
-let circCache=new Map(),circKey='';
-function circAt(y){const ck=[S.type,S.fit,S.length,S.ease,S.bust,S.waist,S.hip,S.height].join('/');
- if(ck!==circKey){circKey=ck;circCache.clear();}
- const yk=y.toFixed(4);if(circCache.has(yk))return circCache.get(yk);
- const yy=Y(),fitAdj=S.fit==='loose'?5:S.fit==='tight'?-2.5:0,add=S.ease+fitAdj;
- const hemCirc=S.type==='changshan'?S.hip*1.05+add:S.hip*(S.length<90?.84:.72)+add*.5;
- const keys=[[yy.shoulder+.02,S.bust*.84+add*.6],[yy.bust,S.bust+add],[yy.waist,S.waist+add*.75],
-  [yy.hip,S.hip+add],[yy.knee,hemCirc+(S.hip-hemCirc)*.32],[Math.max(hemY(),.02),hemCirc],[0,hemCirc]]
-  .sort((a,b)=>b[0]-a[0]);
+let circCache=new Map(),circKey='',circKeys=null;
+function circAt(y){const ck=S.type+'/'+S.fit+'/'+S.length+'/'+S.ease+'/'+S.bust+'/'+S.waist+'/'+S.hip+'/'+S.height;
+ if(ck!==circKey){circKey=ck;circCache.clear();
+  const yy=Y(),fitAdj=S.fit==='loose'?5:S.fit==='tight'?-2.5:0,add=S.ease+fitAdj;
+  const hemCirc=S.type==='changshan'?S.hip*1.05+add:S.hip*(S.length<90?.84:.72)+add*.5;
+  /* Intermediate underbust/abdomen/high-hip keys + Catmull-Rom:
+     smoothstep between bust/waist/hip keys has zero slope at every
+     key, ringing the torso with bulge/crease bands and pointed
+     hip corners where waist flare meets hip. */
+  circKeys=[[yy.shoulder+.02,S.bust*.84+add*.6],[yy.bust+.045,S.bust*.97+add],
+   [yy.bust,S.bust+add],[yy.bust-.085,(S.bust+S.waist)/2+4+add*.85],
+   [yy.waist,S.waist+add*.75],[yy.waist-.075,(S.waist+S.hip)/2+1.5+add*.9],
+   [yy.hip+.045,S.hip*.985+add],[yy.hip,S.hip+add],
+   [yy.hip-.11,S.hip*.94+add*.8],[yy.knee,hemCirc+(S.hip-hemCirc)*.32],
+   [Math.max(hemY(),.02),hemCirc],[0,hemCirc]].sort((a,b)=>b[0]-a[0]);}
+ const yk=Math.round(y*4000);if(circCache.has(yk))return circCache.get(yk);
+ const keys=circKeys;let v=keys[keys.length-1][1];
  for(let i=0;i<keys.length-1;i++){const[y1,c1]=keys[i],[y2,c2]=keys[i+1];
-  if(y<=y1&&y>=y2){const t=(y1-y)/Math.max(1e-6,y1-y2);const v=c1+(c2-c1)*(t*t*(3-2*t));circCache.set(yk,v);return v;}}
- const v=keys[keys.length-1][1];circCache.set(yk,v);return v;}
-function radiiAt(y){const r=circAt(y)/(2*Math.PI)/100;return[ r*1.17, r*.87 ];}
-const isSitting=()=>['sit','sitSlant','cross'].includes(S.pose);
+  if(y<=y1&&y>=y2){const t=(y1-y)/Math.max(1e-6,y1-y2);
+   const c0=i>0?keys[i-1][1]:c1,c3=i+2<keys.length?keys[i+2][1]:c2;
+   v=.5*((2*c1)+(-c0+c2)*t+(2*c0-5*c1+4*c2-c3)*t*t+(-c0+3*c1-3*c2+c3)*t*t*t);
+   v=clamp(v,Math.min(c1,c2)-1.2,Math.max(c1,c2)+1.2);break;}}
+ circCache.set(yk,v);return v;}
+function radiiAt(y){const r=circAt(y)/(2*Math.PI)/100,yy=Y();
+ /* Ellipse ratio breathes with the body: rounder at bust/hip
+    (front/back projection), flatter oval at the waist. One fixed
+    ratio made the side profile a uniform tube. */
+ const bustW=Math.exp(-Math.pow((y-yy.bust)/.11,2));
+ const hipW=Math.exp(-Math.pow((y-yy.hip)/.12,2));
+ const waistW=Math.exp(-Math.pow((y-yy.waist)/.09,2));
+ const rxF=1.17-.035*bustW-.02*hipW+.03*waistW;
+ const rzF=.87+.055*bustW+.035*hipW-.045*waistW;
+ return[r*rxF,r*rzF];}
+const isSitting=()=>S.pose==='sit'||S.pose==='sitSlant'||S.pose==='cross';
 /* Sitting seat contact: seat top = ankle height + shin length - thigh
    underside radius at knee, so shins are vertical with feet flat AND the
    thigh underside rests on the seat. Hip centre sits one buttock radius
@@ -646,7 +795,7 @@ const sitOffset=()=>seatTopY()+.092*(H()/1.63)-Y().hip;
    through any chair part. Legs are boxes around the cylinders
    (conservative). */
 let chairBoxesCache=null,chairBoxesKey='';
-function chairBoxes(){const st=seatTopY(),off=sitOffset(),key=st+'/'+off;
+function chairBoxes(){const st=seatTopY(),off=sitOffset(),key=st*10000+off;
  if(chairBoxesCache&&chairBoxesKey===key)return chairBoxesCache;
  const ly=wy=>wy-off;
  const boxes=[{n:'seat',x:[-.24,.24],y:[ly(st-.04),ly(st)],z:[-.25,.21]}];
@@ -679,11 +828,13 @@ function resolveChair(p,theta){if(!isSitting())return p;
     else if(Math.abs(u)>.55&&Math.abs(x)>.16)x=(x<0?b.x[0]-c:b.x[1]+c);
     else y=b.y[1]+.012; /* rest clearly above seat top: interpolation sag between vertices otherwise dips into slab and leaf-dropping speckles holes */
    }else{
-    const pens=[[x-(b.x[0]-c),0,-1],[(b.x[1]+c)-x,0,1],
-     [y-(b.y[0]-c),1,-1],[(b.y[1]+c)-y,1,1],
-     [z-(b.z[0]-c),2,-1],[(b.z[1]+c)-z,2,1]];
-    pens.sort((a,b2)=>a[0]-b2[0]);
-    const[,axis,sgn]=pens[0],lim=sgn<0?0:1;
+    let bp=x-(b.x[0]-c),axis=0,sgn=-1;
+    const p2=(b.x[1]+c)-x;if(p2<bp){bp=p2;axis=0;sgn=1;}
+    const p3=y-(b.y[0]-c);if(p3<bp){bp=p3;axis=1;sgn=-1;}
+    const p4=(b.y[1]+c)-y;if(p4<bp){bp=p4;axis=1;sgn=1;}
+    const p5=z-(b.z[0]-c);if(p5<bp){bp=p5;axis=2;sgn=-1;}
+    const p6=(b.z[1]+c)-z;if(p6<bp){bp=p6;axis=2;sgn=1;}
+    const lim=sgn<0?0:1;
     if(axis===0)x=b.x[lim]+sgn*c;else if(axis===1)y=b.y[lim]+sgn*c;else z=b.z[lim]+sgn*c;
    }
    moved=true;}
@@ -701,7 +852,7 @@ function resolveChair(p,theta){if(!isSitting())return p;
    Cloth trapped under the thighs in sitting （掃裙 layer between thigh
    underside and seat) is exempt: it is meant to be under the leg. */
 let legSegCache=null,legSegKey='';
-function legSegments(){const key=S.pose+'/'+(S.pose==='walk'?walkT.toFixed(3):0)+'/'+S.height+'/'+S.hip;
+function legSegments(){const key=S.pose+(S.pose==='walk'?Math.round(walkT*1000):0)+'/'+S.height+'/'+S.hip+'/'+S.shoe;
  if(legSegCache&&legSegKey===key)return legSegCache;
  const j=jointPositions(walkT),bs=H()/1.63,k=bs*Math.pow(clamp(S.hip/92,.86,1.2),.5);
  const segs=[];
@@ -733,7 +884,7 @@ function legSegQ(sg,p){
  const so=off[0]*sg.side[0]+off[1]*sg.side[1]+off[2]*sg.side[2];
  const fo=off[0]*sg.front[0]+off[1]*sg.front[1]+off[2]*sg.front[2];
  const u=sg.u0+(sg.u1-sg.u0)*tt;
- let[rx,rzF,rzB]=legProfile(Math.min(u,2.14)).map(v=>v*sg.k);
+ const lp=legProfile(Math.min(u,2.14));let rx=lp[0]*sg.k;const rzF=lp[1]*sg.k,rzB=lp[2]*sg.k;
  if(u<.62&&so*sg.sgn<0)rx*=.93; /* flatter inner thigh, as in poseLeg */
  const rz=fo>=0?rzF:rzB;
  const q=Math.hypot(so/rx,fo/rz);
@@ -807,7 +958,7 @@ function resolveLegs(p,theta){const yy=Y();
    /* Softplus-smoothed deficit: a hard clamp at dist=clear creased
       the cloth in a ring around each knee where the push switched
       off. Smoothing over ~12mm spreads the transition. */
-   const def=clear-best,sm=.012;
+   const def=clear-best,sm=.020;
    const push=sm*Math.log1p(Math.exp(Math.max(-30,Math.min(30,def/sm))));
    x+=nx/nm*push;y+=ny/nm*push;z+=nz/nm*push;}
   return[x,y,z];}
@@ -820,12 +971,15 @@ function resolveLegs(p,theta){const yy=Y();
   for(const sg of legSegments()){
    if(x<sg.mn[0]||x>sg.mx[0]||y<sg.mn[1]||y>sg.mx[1]||z<sg.mn[2]||z>sg.mx[2])continue;
    const qq=legSegQ(sg,[x,y,z]);
-   if(qq.axial<-0.02||qq.axial>sg.len+.02)continue;
+   /* Ankle/hip cap segments still govern past their ends: hem cloth
+      at the raised (heeled) ankle sat beyond the shin segment end,
+      was skipped here, and audited inside the ankle cap. */
+   if((qq.axial<-0.02&&sg.u0!==0)||(qq.axial>sg.len+.02&&sg.u1<=2))continue;
    if(!nearest[sg.leg]||qq.q<nearest[sg.leg].qq.q)nearest[sg.leg]={sg,qq};}
   for(const{sg,qq}of Object.values(nearest)){
    if(x<sg.mn[0]||x>sg.mx[0]||y<sg.mn[1]||y>sg.mx[1]||z<sg.mn[2]||z>sg.mx[2])continue;
    const{c,so,fo,q,rdir,axial,rx,rz}=qq;
-   if(axial<-0.02||axial>sg.len+.02)continue;
+   if((axial<-0.02&&sg.u0!==0)||(axial>sg.len+.02&&sg.u1<=2))continue;
    const qT=1+clear/Math.max(rdir,.02);
    const band=.042/Math.max(rdir,.02); /* soft influence zone */
    if(q<qT+band){
@@ -868,7 +1022,7 @@ function resolveLegs(p,theta){const yy=Y();
    clipped in buildGarmentGeometry, so cloth disappears under the seat the way
    a sat-on skirt does instead of hanging as a stiff flap. */
 let walkJointCache=null,walkJointKey='';
-function walkJoints(){const key=walkT.toFixed(3)+'/'+S.height+'/'+S.shoulder;
+function walkJoints(){const key=walkT.toFixed(3)+'/'+S.height+'/'+S.shoulder+'/'+S.shoe;
  if(walkJointCache&&walkJointKey===key)return walkJointCache;
  walkJointCache=jointPositions(walkT);walkJointKey=key;return walkJointCache;}
 function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
@@ -897,20 +1051,20 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
       the leg resolver moulded cloth onto each knee as twin mounds.
       Wider, later knee arc + forward offset lets the panel bridge
       lap->knee->shin as one smooth fall. */
-   const kneeArc=.11*sp((sf-.45)/.11)-.001;
-   let frontZ=(.105+.78*(sf-kneeArc))*bs;
+   const kneeArc=.14*sp((sf-.48)/.14)-.001; /* wider, later arc: the tight .11 bend scooped twin dents above the school hem */
+   let frontZ=(.115+.76*(sf-kneeArc))*bs;
    /* Panel rests ON the thighs (gap ~15mm), not floating 4cm above:
       from the side, the slit otherwise reveals a tall cream lining
       ceiling over the thigh instead of thigh skin. Short garments
       sit lower/further forward so the lap stays covered. */
    const shortF=clamp((90-S.length)/25,0,1);
-   let frontY=yy.hip+(.058-.038*sf-.80*kneeArc-.035*shortF*smooth(0,.15,sf))*bs;
+   let frontY=yy.hip+(.066-.038*sf-.72*kneeArc-.060*smooth(.55,.85,sf)-.035*shortF*smooth(0,.15,sf))*bs;
    frontZ+=.030*shortF*smooth(0,.15,sf)*bs;
    /* Bridge over the knees: lift/forward only in the knee zone so
       the panel rests on the thighs but does not mould onto each
       kneecap as twin mounds. */
    const kneeBridge=Math.exp(-Math.pow((sf-.47)/.10,2));
-   frontY+=.016*kneeBridge*bs;frontZ+=.020*kneeBridge*bs;
+   frontY+=.020*kneeBridge*bs;frontZ+=.022*kneeBridge*bs;
    /* Hip bridge: thigh roots top out at hip+.070, above the lap shelf
       (hip+.05), so without a crown over each thigh the roots poked
       into the pocket between torso cloth and lap panel as a bare
@@ -921,20 +1075,36 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
    /* Soft floor pooling for very long garments instead of sinking. */
    const floorY=-sitOffset()+.010;
    frontY=floorY+.030*sp((frontY-floorY)/.030);
-   const edgeFall=.017*Math.pow(smooth(.35,1,Math.abs(u)),1.6)*smooth(0,.14,sf);
-   const crown=.004*Math.exp(-Math.pow((Math.abs(u)-.48)/.30,2))*smooth(0,.10,sf);
-   const valley=.004*Math.exp(-Math.pow(u/.22,2))*smooth(0,.10,sf);
+   /* Hem-edge smoothing: crown/valley/edge-fall/knee terms vary with u
+      and, at school length where the hem ends right at the knee arc,
+      they scalloped the front hem edge into twin knee scoops with
+      spiky side points. Damp every u-varying term as sf approaches
+      the hem so the edge itself is one smooth curve; the lap above
+      keeps its shaping. */
+   const dnHemF=Math.max(.12,(yy.hip-hemY())/bs);
+   const sfHemF=dnHemF-.10*smooth(.05,.50,dnHemF);
+   const hemDamp=1-.75*smooth(sfHemF-.30,sfHemF-.02,sf);
+   const edgeFall=.021*Math.pow(smooth(.35,1,Math.abs(u)),2.2)*smooth(0,.14,sf)*hemDamp;
+   const crown=.011*Math.exp(-Math.pow((Math.abs(u)-.48)/.30,2))*smooth(0,.10,sf)*hemDamp;
+   const valley=.0095*Math.exp(-Math.pow(u/.20,2))*smooth(0,.10,sf)*hemDamp;
    /* Knee bumps + crease below them so the horizontal lap and the
       curve down at the knees read from the FRONT, not as a straight
       standing column; vertical soft folds in the shin fall. */
-   const kneeBump=.008*Math.exp(-Math.pow((Math.abs(u)-.52)/.21,2))*Math.exp(-Math.pow((sf-.40)/.105,2));
-   const kneeCrease=.006*Math.exp(-Math.pow((sf-.49)/.038,2))*(.35+.65*Math.exp(-Math.pow((Math.abs(u)-.50)/.38,2)));
-   const shinFold=Math.sin(theta*7+.6)*.0035*smooth(.46,.68,sf);
+   const kneeBump=.003*Math.exp(-Math.pow((Math.abs(u)-.52)/.24,2))*Math.exp(-Math.pow((sf-.40)/.105,2))*hemDamp;
+   const kneeCrease=.0032*Math.exp(-Math.pow((sf-.49)/.058,2))*(.35+.65*Math.exp(-Math.pow((Math.abs(u)-.50)/.42,2)))*hemDamp;
+   const shinFold=Math.sin(theta*7+.6)*.0016*smooth(.46,.68,sf)*hemDamp;
+   /* Lap folds: a plain dark lap was one flat apron slab with a
+      horizontal hip crease. Soft vertical folds over the thighs +
+      diagonal tension folds hip->knee give the panel cloth shading
+      in every fabric (patterned laps gain depth too). */
+   const lapZone=smooth(.04,.20,sf)*(1-.55*smooth(.50,.80,sf));
+   const lapFold=(Math.sin(u*8.5+dn*2.6)*.0044+Math.sin(u*4.2-dn*5.5)*.0032)*lapZone*hemDamp;
+   frontY+=lapFold*Math.max(0,f);frontZ+=lapFold*.8*Math.max(0,f);
    /* Gentle radial folds in the bend zone + slight sag undulation. */
    const bend=Math.exp(-Math.pow((sf-.38)/.17,2));
-   const fold=Math.sin(theta*5+1.3)*.0022*bend+Math.sin(u*6+dn*3)*.0015*smooth(.05,.22,dn)*(1-smooth(.45,.75,dn));
-   frontY+=crown-valley-edgeFall+fold;
-   frontZ+=Math.cos(theta*5+1.3)*.0015*bend+kneeBump-kneeCrease+shinFold;
+   const fold=(Math.sin(theta*5+1.3)*.0026*bend+Math.sin(u*5+dn*2.2)*.0032*smooth(.05,.22,dn)*(1-smooth(.45,.75,dn)))*hemDamp;
+   frontY+=crown-valley-edgeFall+fold*smooth(-.1,.7,f);
+   frontZ+=(crown-valley)*.75-edgeFall*.35+Math.cos(theta*5+1.3)*.0015*bend*smooth(-.1,.7,f)+kneeBump-kneeCrease+shinFold;
    /* Side/back sectors: excess cloth folds/gathers ON the seat and the
       hanging flap beside/behind the chair is SHORT — a soft pointed
       flap ending just below seat level at school/mid lengths (reference
@@ -942,14 +1112,14 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
       by garment length; only very long 不掃裙 hems approach the floor
       behind the chair. Gather undulation where cloth bunches on seat. */
    const lenF=clamp((S.length-65)/75,0,1);
-   const gather=.0035*Math.sin(dn*13+Math.sin(theta)*3)*Math.exp(-Math.pow((dn-.34)/.24,2));
+   const gather=.0035*(S.pose==='sitSlant'?.42:1)*Math.sin(dn*9+Math.sin(theta)*3)*Math.exp(-Math.pow((dn-.34)/.24,2))*(1-.65*smooth(.42,.62,dn));
    const under=S.backHem==='sweep'; /* 掃裙 = 後襬壓在大腿與椅面之間 */
    /* 壓在腿下 under-legs: side/back cloth curves down behind the
       buttocks then FORWARD, trapped flat between thigh underside and
       seat top (layer at hip-.080, seat top is hip-.092). Hem ends
       under the legs; long hems gather flat and may peek at the seat
       front edge. Nothing hangs beside or behind the chair. */
-   const flatGather=.0015*Math.sin(dn*15+u*2)*smooth(.15,.32,dn);
+   const flatGather=.0012*Math.sin(dn*10+u*2)*smooth(.15,.32,dn)*(1-.6*smooth(.42,.62,dn));
    const sideFall=.050+.120*lenF+(S.backHem==='nosweep'?.035+.080*lenF:0);
    let sideY=yy.hip+(.014-sideFall*(1-Math.exp(-dn/.16))+gather)*bs;
    /* 不掃裙 side panel falls beside AND toward the back of the seat so
@@ -1074,6 +1244,7 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
     const wantB=.208*bs*Math.exp(-Math.pow((dn-.17)/.18,2))*smooth(.45,.95,Math.abs(u));
     if(Math.abs(x*xw)<wantB)xw=Math.min(2.3,wantB/Math.abs(x));}
    x*=xw;
+   if(f>.3)x*=1-.075*t*smooth(.28,.55,sf)*Math.pow(Math.abs(u),2); /* lap panel tapers toward hem, not a rectangle */
   }
   /* Slant/cross shifts ramp in from above the hip: starting them AT
      the hip shifted the lap panel away from the unshifted torso
@@ -1163,14 +1334,20 @@ function slitHalfAt(depth){
 function slitSidesList(){return S.slitSides==='both'?[Math.PI/2,-Math.PI/2]
  :S.slitSides==='right'?[Math.PI/2]:S.slitSides==='left'?[-Math.PI/2]:[];}
 function surf(theta,y,off=0){const[rx,rz]=radiiAt(y);
- let x=(rx+off)*Math.sin(theta),z=(rz+off)*Math.cos(theta);
- const yy=Y();if(y>yy.bust){const t=smooth(yy.bust,yy.shoulder,y);z*=1-.26*t;
+ const si=Math.sin(theta),co=Math.cos(theta);
+ let x=(rx+off)*si,z=(rz+off)*co;
+ const yy=Y();
+ /* Anatomy the ellipse lacks: bust projects forward, buttocks
+    backward, abdomen stays flatter — side profile reads as a body,
+    not a turned vase. Piping/frogs use surf() so they follow. */
+ if(co>0)z+=.011*Math.exp(-Math.pow((y-yy.bust+.01)/.075,2))*co*co;
+ else z-=.010*Math.exp(-Math.pow((y-yy.hip+.015)/.085,2))*co*co;if(y>yy.bust){const t=smooth(yy.bust,yy.shoulder,y);z*=1-.26*t;
   /* Shoulder cap: garment ellipse rx (~.14) ended 5 cm short of the
      shoulder point (.19), leaving the sleeve dome separated by a black
      gap. Near the top rows, widen toward the shoulder point and slope
      down at the sides so neck->shoulder->sleeve is one continuous line. */
   const cap=smooth(yy.shoulder-.16,yy.shoulder+.015,y)*Math.pow(Math.abs(Math.sin(theta)),3);
-  x*=1+.24*cap;y-=.050*cap;
+  x*=1+.20*cap;y-=.050*cap;
   /* Lower the front/back top edge so it doesn't form pointed wing peaks
      beside the collar (top-down view); shoulder seam slopes neck->point. */
   y-=.040*smooth(yy.shoulder-.11,yy.shoulder+.015,y)*Math.pow(Math.abs(Math.cos(theta)),2.5);}
@@ -1190,7 +1367,7 @@ function surf(theta,y,off=0){const[rx,rz]=radiiAt(y);
     glossy cylinder. Sitting has its own drape model; slit piping and
     frogs use surf() too, so they follow the folds exactly. */
  if(!isSitting()){
-  const foldAmp=.0038*smooth(yy.hip+.03,yy.hip-.20,y)
+  const foldAmp=.0046*smooth(yy.hip+.03,yy.hip-.20,y)
    *(.45+.55*smooth(hemY()-.02,hemY()+.30,y))
    +.0016*Math.exp(-Math.pow((y-yy.waist-.03)/.05,2));
   const fph=S.pose==='walk'?walkT*3.2:0;
@@ -1214,7 +1391,7 @@ function surf(theta,y,off=0){const[rx,rz]=radiiAt(y);
    for(const side of slitSidesList()){
     const dd=Math.atan2(Math.sin(theta-side),Math.cos(theta-side));
     const half=slitHalfAt(depth);
-    const w=smooth(half+.38,half,Math.abs(dd)); /* wide blend: narrow band stretched the transition strip into pointed ribbons beside the seat */
+    const w=smooth(half+.38,half,Math.abs(dd)); /* wide blend: narrow band stretched the transition strip into pointed ribbons beside the seat (widening further pulled side-back cloth into the chair leg corner in slant/不掃裙) */
     if(w<=0)continue;
     const front=Math.cos(theta)>=0,sgn=Math.sign(Math.sin(theta)||1);
     /* Edge-curve parameter by distance below the hip, NOT slit depth:
@@ -1285,7 +1462,7 @@ function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY();
     if(S.hem==='arc')yy2+=.035*hf*Math.abs(Math.cos(th));
     if(S.hem==='wave')yy2+=.022*hf*Math.sin(th*6);
     /* Sitting hem is soft cloth: gentle undulation, not a rigid line. */
-    if(isSitting())yy2+=.002*hf*hf*Math.sin(th*4+1.1)+.001*hf*Math.sin(th*7);}
+    if(isSitting())yy2+=.0011*hf*hf*Math.sin(th*4+1.1)+.0006*hf*Math.sin(th*7);}
    const p=surf(th,yy2);pos.push(...p);uv.push(c/cols,1-f);thOf.push(th);yOf.push(yy2);
    if(r<2&&c<cols)pinnedIndices.push(r*(cols+1)+c);}}
  /* Arc-length UVs for the sitting drape: grid UVs compress where the
@@ -1300,19 +1477,55 @@ function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY();
   const W=cols+1,P3=i=>[pos[i*3],pos[i*3+1],pos[i*3+2]];
   const chord=(a,b)=>{const A=P3(a),B=P3(b);
    return Math.hypot(A[0]-B[0],A[1]-B[1],A[2]-B[2]);};
+  /* u by arc length over the TORSO circumference, not the posed row
+     perimeter: a lap row wraps lap + side walls + trapped layer, so
+     its perimeter is ~1.4x the torso's and normalising by it shrank
+     du/ds, inflating lap motifs ~1.5x. du/ds = 1/Cref matches torso. */
+  const Cref=Math.max(.4,circAt(yy.hip)/100);
   for(let r=0;r<=rows;r++){const y=top+(bot-top)*(r/rows);
    const m=smooth(yy.hip+.18,yy.hip+.02,y);if(m<=0)continue;
    let cum=0;const cums=[0];
    for(let c=1;c<=cols;c++){cum+=chord(r*W+c-1,r*W+c);cums.push(cum);}
-   const per=cum||1;
    for(let c=0;c<=cols;c++){const i=r*W+c;
-    uv[i*2]=uv[i*2]*(1-m*.78)+(cums[c]/per)*(m*.78);}}
+    uv[i*2]=uv[i*2]*(1-m*.90)+(cums[c]/Cref)*(m*.90);}}
   const Lref=Math.max(.2,top-bot);
   for(let c=0;c<=cols;c++){let cum=0;
    for(let r=0;r<=rows;r++){const i=r*W+c,y=top+(bot-top)*(r/rows);
     if(r>0)cum+=chord((r-1)*W+c,i);
     const m=smooth(yy.hip+.18,yy.hip+.02,y);if(m<=0)continue;
-    uv[i*2+1]=uv[i*2+1]*(1-m*.72)+(1-cum/Lref)*(m*.72);}}}
+    uv[i*2+1]=uv[i*2+1]*(1-m*.90)+(1-cum/Lref)*(m*.90);}}
+  /* Relax UVs over the posed grid (inverse-distance weighted): row/
+     column arc lengths alone leave the side wall sheared where columns
+     converge onto the slit edge curves, smearing motifs into stripes.
+     Smoothing redistributes UV so neighbouring cloth carries similar
+     pattern density in every direction. Torso rows stay anchored;
+     seam neighbours are offset by the row's u span. */
+  const rowSpan=[];for(let r=0;r<=rows;r++)rowSpan.push(uv[(r*W+cols)*2]-uv[r*W*2]);
+  /* Precompute neighbour weights once (chord calls inside the
+     iteration loop made sitting rebuilds seconds slower). */
+  const nV=(rows+1)*W,wgt=new Float32Array(nV*4);
+  for(let r=0;r<=rows;r++)for(let c=0;c<=cols;c++){const i=r*W+c;
+   const nb=[c>0?i-1:-1,c<cols?i+1:-1,r>0?i-W:-1,r<rows?i+W:-1];
+   for(let k=0;k<4;k++){if(nb[k]<0)continue;
+    const d=chord(i,nb[k]);wgt[i*4+k]=d>.09?0:1/(d+.012);}}
+  let uvSrc=new Float32Array(uv.length);
+  for(let iter=0;iter<8;iter++){
+   uvSrc.set(uv);const src=uvSrc;
+   for(let r=0;r<=rows;r++){const y=top+(bot-top)*(r/rows);
+    const m=smooth(yy.hip+.18,yy.hip+.02,y);if(m<=0)continue;
+    const k=.5*m,base=r*W;
+    for(let c=0;c<=cols;c++){const i=base+c;
+     let wSum=0,uSum=0,vSum=0;
+     const wl=wgt[i*4],wr=wgt[i*4+1],wu=wgt[i*4+2],wd=wgt[i*4+3];
+     if(wl){wSum+=wl;uSum+=wl*src[(i-1)*2];vSum+=wl*src[(i-1)*2+1];}
+     if(wr){wSum+=wr;uSum+=wr*src[(i+1)*2];vSum+=wr*src[(i+1)*2+1];}
+     if(wu){wSum+=wu;uSum+=wu*src[(i-W)*2];vSum+=wu*src[(i-W)*2+1];}
+     if(wd){wSum+=wd;uSum+=wd*src[(i+W)*2];vSum+=wd*src[(i+W)*2+1];}
+     if(!wSum)continue;
+     uv[i*2]=src[i*2]*(1-k)+(uSum/wSum)*k;
+     uv[i*2+1]=src[i*2+1]*(1-k)+(vSum/wSum)*k;}
+    uv[(base+cols)*2]=uv[base*2]+rowSpan[r];
+    uv[(base+cols)*2+1]=uv[base*2+1];}}}
  const slitTop=bot+S.slit/100;
  const sideEnabled=th=>{const dR=Math.abs(Math.atan2(Math.sin(th-Math.PI/2),Math.cos(th-Math.PI/2)));
   const dL=Math.abs(Math.atan2(Math.sin(th+Math.PI/2),Math.cos(th+Math.PI/2)));
@@ -1338,13 +1551,20 @@ function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY();
  if(isSitting()){
   const boxes=chairBoxes(),midCache=new Map();
   const P=i=>[pos[i*3],pos[i*3+1],pos[i*3+2]];
-  const insideBox=p=>boxes.some(b=>p[0]>b.x[0]-.0025&&p[0]<b.x[1]+.0025&&p[1]>b.y[0]-.0025&&p[1]<b.y[1]+.0025&&p[2]>b.z[0]-.0025&&p[2]<b.z[1]+.0025);
-  const triHits=t=>{const[a,b,c]=t.map(P),N=6;
-   const mn=[Math.min(a[0],b[0],c[0]),Math.min(a[1],b[1],c[1]),Math.min(a[2],b[2],c[2])];
-   const mx=[Math.max(a[0],b[0],c[0]),Math.max(a[1],b[1],c[1]),Math.max(a[2],b[2],c[2])];
-   if(!boxes.some(bx=>mn[0]<bx.x[1]+.003&&mx[0]>bx.x[0]-.003&&mn[1]<bx.y[1]+.003&&mx[1]>bx.y[0]-.003&&mn[2]<bx.z[1]+.003&&mx[2]>bx.z[0]-.003))return false;
+  const insideBox=(px,py,pz)=>{for(const b of boxes)
+   if(px>b.x[0]-.0025&&px<b.x[1]+.0025&&py>b.y[0]-.0025&&py<b.y[1]+.0025&&pz>b.z[0]-.0025&&pz<b.z[1]+.0025)return true;
+   return false;};
+  const triHits=t=>{const N=5; /* dense N=14 recheck at the end catches corner entries */
+   const ax=pos[t[0]*3],ay=pos[t[0]*3+1],az=pos[t[0]*3+2];
+   const bx=pos[t[1]*3],by=pos[t[1]*3+1],bz=pos[t[1]*3+2];
+   const cx=pos[t[2]*3],cy=pos[t[2]*3+1],cz=pos[t[2]*3+2];
+   const mnx=Math.min(ax,bx,cx),mny=Math.min(ay,by,cy),mnz=Math.min(az,bz,cz);
+   const mxx=Math.max(ax,bx,cx),mxy=Math.max(ay,by,cy),mxz=Math.max(az,bz,cz);
+   let near=false;
+   for(const b of boxes)if(mnx<b.x[1]+.003&&mxx>b.x[0]-.003&&mny<b.y[1]+.003&&mxy>b.y[0]-.003&&mnz<b.z[1]+.003&&mxz>b.z[0]-.003){near=true;break;}
+   if(!near)return false;
    for(let i=0;i<=N;i++)for(let j=0;j<=N-i;j++){const u=i/N,v=j/N,w=1-u-v;
-    if(insideBox([a[0]*u+b[0]*v+c[0]*w,a[1]*u+b[1]*v+c[1]*w,a[2]*u+b[2]*v+c[2]*w]))return true;}
+    if(insideBox(ax*u+bx*v+cx*w,ay*u+by*v+cy*w,az*u+bz*v+cz*w))return true;}
    return false;};
   /* True when a triangle straddles the under-seat contact boundary:
      subdivide it so the cloth edge where it disappears under the seat
@@ -1367,13 +1587,26 @@ function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY();
    thOf.push(th);yOf.push(y);
    const id=thOf.length-1;midCache.set(k,id);return id;};
   const legBoxes=legSegments().map(sg=>({mn:[0,1,2].map(i=>Math.min(sg.a[i],sg.b[i])-.10),mx:[0,1,2].map(i=>Math.max(sg.a[i],sg.b[i])+.10)}));
-  const triLegHit=t=>{const[a,b,c]=t.map(P);
-   const mn=[Math.min(a[0],b[0],c[0]),Math.min(a[1],b[1],c[1]),Math.min(a[2],b[2],c[2])];
-   const mx=[Math.max(a[0],b[0],c[0]),Math.max(a[1],b[1],c[1]),Math.max(a[2],b[2],c[2])];
-   if(!legBoxes.some(bx=>mn[0]<bx.mx[0]&&mx[0]>bx.mn[0]&&mn[1]<bx.mx[1]&&mx[1]>bx.mn[1]&&mn[2]<bx.mx[2]&&mx[2]>bx.mn[2]))return false;
+  const triLegHit=t=>{
+   const ax=pos[t[0]*3],ay=pos[t[0]*3+1],az=pos[t[0]*3+2];
+   const bx=pos[t[1]*3],by=pos[t[1]*3+1],bz=pos[t[1]*3+2];
+   const cx=pos[t[2]*3],cy=pos[t[2]*3+1],cz=pos[t[2]*3+2];
+   const mnx=Math.min(ax,bx,cx),mny=Math.min(ay,by,cy),mnz=Math.min(az,bz,cz);
+   const mxx=Math.max(ax,bx,cx),mxy=Math.max(ay,by,cy),mxz=Math.max(az,bz,cz);
+   let near=false;
+   for(const b of legBoxes)if(mnx<b.mx[0]&&mxx>b.mn[0]&&mny<b.mx[1]&&mxy>b.mn[1]&&mnz<b.mx[2]&&mxz>b.mn[2]){near=true;break;}
+   if(!near)return false;
+   const yLim=yy.hip-.070*(H()/1.63);
+   /* Centroid gate: legDist is ~1-Lipschitz, so if the centroid is
+      further from the leg than the triangle radius, no interior
+      sample can be inside — skip 15 legDist calls for most tris. */
+   const gx=(ax+bx+cx)/3,gy=(ay+by+cy)/3,gz=(az+bz+cz)/3;
+   if(gy>yLim){const R=Math.max(Math.hypot(ax-gx,ay-gy,az-gz),
+     Math.hypot(bx-gx,by-gy,bz-gz),Math.hypot(cx-gx,cy-gy,cz-gz));
+    if(legDist([gx,gy,gz])>R+.008)return false;}
    for(let i=0;i<=4;i++)for(let j=0;j<=4-i;j++){const u=i/4,v=j/4,w=1-u-v;
-    const p=[a[0]*u+b[0]*v+c[0]*w,a[1]*u+b[1]*v+c[1]*w,a[2]*u+b[2]*v+c[2]*w];
-    if(p[1]>yy.hip-.070*(H()/1.63)&&legDist(p)<-.002)return true;}
+    const py=ay*u+by*v+cy*w;
+    if(py>yLim&&legDist([ax*u+bx*v+cx*w,py,az*u+bz*v+cz*w])<-.002)return true;}
    return false;};
   const subdivide=(t,depth)=>{
    const hit=triHits(t);
@@ -1391,6 +1624,158 @@ function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY();
    if(cy<underY&&cz<.21&&cz>-.235&&Math.abs(cx)<.25)return;
    idx.push(...t);};
   for(const t of tris)subdivide(t,0);
+  /* Sliver triangles spanning a drape-routing cliff (seat edge / slit
+     anchor transition) used to be DROPPED, leaving visible holes/tears
+     in the lap and side cloth (school-preset sitting close-up). A
+     parametric midpoint lies on the same drape surface, so subdivide
+     slivers into cloth that follows the cliff instead of deleting
+     coverage; only sub-triangles that truly enter a chair volume or
+     end under the seat footprint are dropped, at millimetre scale. */
+  for(let round=0;round<2;round++){
+   const out=[];let changed=false;
+   for(let i=0;i<idx.length;i+=3){
+    const t=[idx[i],idx[i+1],idx[i+2]];
+    const ax=pos[t[0]*3],ay=pos[t[0]*3+1],az=pos[t[0]*3+2];
+    const bx=pos[t[1]*3],by=pos[t[1]*3+1],bz=pos[t[1]*3+2];
+    const cx=pos[t[2]*3],cy=pos[t[2]*3+1],cz=pos[t[2]*3+2];
+    const mx2=Math.max((ax-bx)**2+(ay-by)**2+(az-bz)**2,
+     (bx-cx)**2+(by-cy)**2+(bz-cz)**2,(cx-ax)**2+(cy-ay)**2+(cz-az)**2);
+    const ux=bx-ax,uy=by-ay,uz=bz-az,vx=cx-ax,vy=cy-ay,vz=cz-az;
+    const ar2=.25*((uy*vz-uz*vy)**2+(uz*vx-ux*vz)**2+(ux*vy-uy*vx)**2);
+    if(round<2&&(mx2>.0169||(mx2>.003025&&ar2<.0004*mx2*mx2))){
+     changed=true;
+     const[a,b,c]=t,ab=mid(a,b),bc=mid(b,c),ca=mid(c,a);
+     for(const st of[[a,ab,ca],[ab,b,bc],[ca,bc,c],[ab,bc,ca]]){
+      const[SA,SB,SC]=st.map(P);
+      const cx=(SA[0]+SB[0]+SC[0])/3,cy=(SA[1]+SB[1]+SC[1])/3,cz=(SA[2]+SB[2]+SC[2])/3;
+      if(cy<underY&&cz<.21&&cz>-.235&&Math.abs(cx)<.25)continue;
+      if(round===1&&triHits(st))continue;
+      out.push(...st);}
+    }else if(mx2>.0484&&ar2<.0001*mx2*mx2){
+     /* still a cliff-spanning ribbon after subdivision: drop only
+        this extreme case, it is not cloth */
+    }else out.push(...t);}
+   idx.length=0;for(const v of out)idx.push(v);
+   if(!changed)break;}
+  /* Conforming T-junction splits: midpoint subdivision above is
+     non-conforming — a subdivided triangle's edge midpoint lies on
+     the drape, but the unsubdivided neighbour's straight chord cuts
+     across the curved drape, opening crack/hole slivers along
+     refinement boundaries (the dark tears through lap/side cloth).
+     Only a boundary edge can be such a chord (the subdivided side
+     contributes A-V and V-B), and only long chords crack visibly.
+     Split those triangles at the parametric-midpoint boundary
+     vertex. Splitting only subdivides existing area, so it cannot
+     bridge the slit or add cloth where none was. Edge keys are
+     sorted in a typed array: a Map over every edge made sitting
+     rebuilds ~1s slower. */
+  const seenStamp=new Int32Array(pos.length/3);let stampMark=0;
+  for(let round=0;round<2;round++){
+   const nt=idx.length/3,keys=new Float64Array(idx.length);
+   for(let t=0;t<nt;t++)for(let k=0;k<3;k++){
+    const a=idx[t*3+k],b=idx[t*3+(k+1)%3];
+    keys[t*3+k]=(a<b?a*100000+b:b*100000+a)*100000+t;}
+   keys.sort();
+   const boundary=[]; /* [tri,a,b,opp] directed as in the triangle */
+   for(let i=0;i<keys.length;){
+    let j=i+1;while(j<keys.length&&
+     Math.floor(keys[j]/100000)===Math.floor(keys[i]/100000))j++;
+    if(j-i===1){
+     const t=keys[i]%100000;
+     for(let k=0;k<3;k++){
+      const a=idx[t*3+k],b=idx[t*3+(k+1)%3];
+      if((a<b?a*100000+b:b*100000+a)===Math.floor(keys[i]/100000)){
+       boundary.push([t,a,b,idx[t*3+(k+2)%3]]);break;}}}
+    i=j;}
+   const cell=.025,hash=new Map();stampMark++;
+   for(const[,a,b]of boundary)for(const v of[a,b]){
+    if(seenStamp[v]===stampMark)continue;seenStamp[v]=stampMark;
+    const k=(Math.floor(pos[v*3]/cell)+64)+
+     (Math.floor(pos[v*3+1]/cell)+64)*256+
+     (Math.floor(pos[v*3+2]/cell)+64)*65536;
+    if(!hash.has(k))hash.set(k,[]);
+    hash.get(k).push(v);}
+   const repl=new Map();
+   for(const[t,a,b,opp]of boundary){
+    if(repl.has(t))continue;
+    const ax=pos[a*3],ay=pos[a*3+1],az=pos[a*3+2];
+    const ex=pos[b*3]-ax,ey=pos[b*3+1]-ay,ez=pos[b*3+2]-az;
+    const len=Math.hypot(ex,ey,ez);if(len<.016)continue;
+    let dth=thOf[b]-thOf[a];
+    if(dth>Math.PI)dth-=Math.PI*2;else if(dth<-Math.PI)dth+=Math.PI*2;
+    const steps=Math.max(1,Math.ceil(len/cell));
+    stampMark++;let best=null;
+    for(let si=0;si<=steps;si++){
+     const f=si/steps,sx=ax+ex*f,sy=ay+ey*f,sz=az+ez*f;
+     const cx=Math.floor(sx/cell),cy=Math.floor(sy/cell),cz=Math.floor(sz/cell);
+     for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)for(let dz=-1;dz<=1;dz++){
+      const cand=hash.get((cx+dx+64)+(cy+dy+64)*256+(cz+dz+64)*65536);
+      if(!cand)continue;
+      for(const v of cand){
+       if(v===a||v===b||v===opp||seenStamp[v]===stampMark)continue;
+       seenStamp[v]=stampMark;
+       const px=pos[v*3]-ax,py=pos[v*3+1]-ay,pz=pos[v*3+2]-az;
+       const tt=(px*ex+py*ey+pz*ez)/(len*len);
+       if(tt<.16||tt>.84)continue;
+       const dist=Math.hypot(px-ex*tt,py-ey*tt,pz-ez*tt);
+       if(dist>.030)continue; /* crack width = midpoint deviation from chord */
+       let vth=thOf[v]-(thOf[a]+dth*tt);
+       vth=Math.atan2(Math.sin(vth),Math.cos(vth));
+       if(Math.abs(vth)>.07)continue; /* T vertex = parametric midpoint of AB */
+       if(Math.abs(yOf[v]-(yOf[a]+(yOf[b]-yOf[a])*tt))>.025)continue;
+       if(!best||dist<best.dist)best={v,dist};}}}
+    if(best)repl.set(t,[a,best.v,opp,best.v,b,opp]);}
+   if(!repl.size)break;
+   const out=[];
+   for(let t=0;t<nt;t++){
+    const r=repl.get(t);
+    if(r)out.push(...r);else out.push(idx[t*3],idx[t*3+1],idx[t*3+2]);}
+   idx.length=0;for(const v of out)idx.push(v);}
+  /* Chair re-check after sliver subdivision: sub-triangles created
+     there bypassed the subdivision leaf chair test, and some entered
+     chair volumes in slant/不掃裙 (audit: 252 interior samples inside,
+     worst 3.9mm). Subdivide chair-hitting triangles parametrically
+     until they wrap the contact contour; drop only millimetre-scale
+     leaves still inside, as the main subdivision does. */
+  const triHitsDense=t=>{
+   const ax=pos[t[0]*3],ay=pos[t[0]*3+1],az=pos[t[0]*3+2];
+   const bx=pos[t[1]*3],by=pos[t[1]*3+1],bz=pos[t[1]*3+2];
+   const cx=pos[t[2]*3],cy=pos[t[2]*3+1],cz=pos[t[2]*3+2];
+   const mnx=Math.min(ax,bx,cx),mny=Math.min(ay,by,cy),mnz=Math.min(az,bz,cz);
+   const mxx=Math.max(ax,bx,cx),mxy=Math.max(ay,by,cy),mxz=Math.max(az,bz,cz);
+   let near=false;
+   for(const b of boxes)if(mnx<b.x[1]+.004&&mxx>b.x[0]-.004&&mny<b.y[1]+.004&&mxy>b.y[0]-.004&&mnz<b.z[1]+.004&&mxz>b.z[0]-.004){near=true;break;}
+   if(!near)return false;
+   /* Dense sampling: the coarse triHits grid missed sub-millimetre
+      corner entries at the chair leg (slant/不掃裙 audit). */
+   const N=14;
+   for(let i=0;i<=N;i++)for(let j=0;j<=N-i;j++){
+    const u=i/N,v=j/N,w=1-u-v;
+    if(insideBox(ax*u+bx*v+cx*w,ay*u+by*v+cy*w,az*u+bz*v+cz*w))
+     return true;}
+   return false;};
+  for(let round=0;round<3;round++){
+   const out=[];let changed=false;
+   for(let i=0;i<idx.length;i+=3){
+    const t=[idx[i],idx[i+1],idx[i+2]];
+    if(!triHitsDense(t)){out.push(...t);continue;}
+    changed=true;
+    const ax=pos[t[0]*3],ay=pos[t[0]*3+1],az=pos[t[0]*3+2];
+    const bx=pos[t[1]*3],by=pos[t[1]*3+1],bz=pos[t[1]*3+2];
+    const cx=pos[t[2]*3],cy=pos[t[2]*3+1],cz=pos[t[2]*3+2];
+    const mx=Math.sqrt(Math.max((ax-bx)**2+(ay-by)**2+(az-bz)**2,
+     (bx-cx)**2+(by-cy)**2+(bz-cz)**2,(cx-ax)**2+(cy-ay)**2+(cz-az)**2));
+    const ux=bx-ax,uy=by-ay,uz=bz-az,vx=cx-ax,vy=cy-ay,vz=cz-az;
+    const ar=.5*Math.sqrt((uy*vz-uz*vy)**2+(uz*vx-ux*vz)**2+(ux*vy-uy*vx)**2);
+    /* Cliff-spanning ribbons at the seat corner cannot be subdivided
+       out of the chair volume (the drape routing itself jumps there);
+       drop those, keep subdividing genuine cloth. Lap slivers that
+       do not enter the chair are retained by the sliver pass above. */
+    if(round===2||mx<.025||ar<.02*mx*mx)continue;
+    const[a,b,c]=t,ab=mid(a,b),bc=mid(b,c),ca=mid(c,a);
+    out.push(a,ab,ca,ab,b,bc,ca,bc,c,ab,bc,ca);}
+   idx.length=0;for(const v of out)idx.push(v);
+   if(!changed)break;}
  }else{
   /* Walking/standing leg non-penetration at TRIANGLE level: resolved
      vertices alone still let triangle interiors cut across the thigh
@@ -1424,21 +1809,6 @@ function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY();
    idx.push(...t);};
   for(const t of tris)subdivide(t,0);
  }
- /* Drop cliff-spanning sliver triangles (sitting): a >7.5cm edge with
-    altitude <~5% of it is not cloth, it is the fan between two drape
-    routings (seat edge / post / anchor transition) — the pointed
-    ribbons beside the chair. Dropping leaves cloth ending at the
-    contact contour, like the chair-hit leaf drop. */
- if(isSitting()){const keep=[];
-  for(let i=0;i<idx.length;i+=3){const a=idx[i],b=idx[i+1],c=idx[i+2];
-   const A=[pos[a*3],pos[a*3+1],pos[a*3+2]],B=[pos[b*3],pos[b*3+1],pos[b*3+2]],C=[pos[c*3],pos[c*3+1],pos[c*3+2]];
-   const mx=Math.max(Math.hypot(A[0]-B[0],A[1]-B[1],A[2]-B[2]),
-     Math.hypot(B[0]-C[0],B[1]-C[1],B[2]-C[2]),Math.hypot(C[0]-A[0],C[1]-A[1],C[2]-A[2]));
-   const ux=B[0]-A[0],uy=B[1]-A[1],uz=B[2]-A[2],vx=C[0]-A[0],vy=C[1]-A[1],vz=C[2]-A[2];
-   const ar=.5*Math.hypot(uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx);
-   if(mx>.14||(mx>.06&&ar<.022*mx*mx))continue;
-   keep.push(a,b,c);}
-  idx.length=0;for(const v of keep)idx.push(v);}
  /* Drop isolated cloth islands: chair/under-seat triangle dropping
     can sever small peninsulas of the trapped layer into free-floating
     fragments that read as lining shards beside the leg (user
@@ -1447,21 +1817,21 @@ function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY();
  {const nt=idx.length/3,parent=new Int32Array(nt);
   for(let i=0;i<nt;i++)parent[i]=i;
   const find=a=>{while(parent[a]!==a){parent[a]=parent[parent[a]];a=parent[a];}return a;};
-  const firstTri=new Map();
+  const firstTri=new Int32Array(pos.length/3).fill(-1);
   for(let t=0;t<nt;t++)for(let k=0;k<3;k++){const v=idx[t*3+k];
-   if(firstTri.has(v)){const a=find(t),b=find(firstTri.get(v));if(a!==b)parent[a]=b;}
-   else firstTri.set(v,t);}
-  const area=new Map();let totalArea=0;
-  for(let t=0;t<nt;t++){const[a,b,c]=[idx[t*3],idx[t*3+1],idx[t*3+2]];
+   if(firstTri[v]>=0){const a=find(t),b=find(firstTri[v]);if(a!==b)parent[a]=b;}
+   else firstTri[v]=t;}
+  const area=new Float64Array(nt);let totalArea=0;
+  for(let t=0;t<nt;t++){const a=idx[t*3],b=idx[t*3+1],c=idx[t*3+2];
    const ux=pos[b*3]-pos[a*3],uy=pos[b*3+1]-pos[a*3+1],uz=pos[b*3+2]-pos[a*3+2];
    const vx=pos[c*3]-pos[a*3],vy=pos[c*3+1]-pos[a*3+1],vz=pos[c*3+2]-pos[a*3+2];
-   const ar=.5*Math.hypot(uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx);
-   totalArea+=ar;const r=find(t);area.set(r,(area.get(r)||0)+ar);}
+   const ar=.5*Math.sqrt((uy*vz-uz*vy)**2+(uz*vx-ux*vz)**2+(ux*vy-uy*vx)**2);
+   totalArea+=ar;area[find(t)]+=ar;}
   let mainRoot=-1,mainArea=0;
-  for(const[r,ar]of area)if(ar>mainArea){mainArea=ar;mainRoot=r;}
+  for(let r=0;r<nt;r++)if(area[r]>mainArea){mainArea=area[r];mainRoot=r;}
   const keepIdx=[];
   for(let t=0;t<nt;t++){const r=find(t);
-   if(r===mainRoot||area.get(r)>=totalArea*.004)keepIdx.push(idx[t*3],idx[t*3+1],idx[t*3+2]);}
+   if(r===mainRoot||area[r]>=totalArea*.004)keepIdx.push(idx[t*3],idx[t*3+1],idx[t*3+2]);}
   idx.length=0;for(const v of keepIdx)idx.push(v);}
  /* Compact to referenced vertices only. The grid builder emits every
     grid vertex, but slit omission / under-seat clipping / chair
@@ -1500,7 +1870,11 @@ function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY();
     the slit (user screenshot). Flip any sitting triangle whose normal
     points inward relative to the body-outward direction at its theta,
     so outer cloth faces the viewer on both panels and the lining
-    (BackSide subset of the same index) faces inward as it should. */
+    (BackSide subset of the same index) faces inward as it should.
+    (Consistent BFS orientation was tried and reverted: the folded
+    sheet's consistent side is the culled side over whole panels.)
+    Below the hip the outward direction tilts up over the lap, so
+    folded lap-top triangles render instead of leaving dark holes. */
  if(isSitting()){
   for(let i=0;i<cIdx.length;i+=3){
    const a=cIdx[i],b=cIdx[i+1],c=cIdx[i+2];
@@ -1511,7 +1885,10 @@ function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY();
    if(Math.max(garmentDyn.theta[a],garmentDyn.theta[b],garmentDyn.theta[c])
      -Math.min(garmentDyn.theta[a],garmentDyn.theta[b],garmentDyn.theta[c])>Math.PI)
     th+=Math.PI; /* seam wrap: average theta is opposite */
-   const ox=Math.sin(th),oy=.30,oz=Math.cos(th);
+   const yC=(garmentDyn.y[a]+garmentDyn.y[b]+garmentDyn.y[c])/3;
+   const lap=smooth(yy.hip+.02,yy.hip-.28,yC);
+   const ox=Math.sin(th),oz=Math.cos(th);
+   const oy=.30+lap*(.85*Math.max(0,oz)+.25*Math.abs(ox)-.35*Math.max(0,-oz));
    if(nx*ox+ny*oy+nz*oz<0){cIdx[i+1]=c;cIdx[i+2]=b;}}}
  const g=new THREE.BufferGeometry();
  g.setAttribute('position',new THREE.Float32BufferAttribute(cPos,3));
@@ -1602,6 +1979,12 @@ function jointPositions(t=0){const yy=Y(),lower=isSitting()?sitOffset():0,ly=g=>
  else{const sw=S.pose==='walk'?Math.sin(t*3.2)*.20:0;
   kneeL=[-.085,yy.knee,sw*.6];kneeR=[.085,yy.knee,-sw*.6];
   ankL=[-.08,yy.ankle,sw];ankR=[.08,yy.ankle,-sw];}
+ /* Heels raise the ankle joint (and pull it back over the heel) so the
+    shin meets the shoe where anatomy says it should; the dangling
+    crossed foot keeps its free hang. */
+ {const lift=shoeLift()*(H()/1.63);
+  if(lift>0){ankL[1]+=lift;ankR[1]+=lift;ankL[2]-=lift*.32;ankR[2]-=lift*.32;
+   if(S.pose==='cross'){ankL[1]-=lift;ankL[2]+=lift*.32;}}}
  /* Arms by forward kinematics, not independent elbow/wrist offsets.
     The old code swung elbow and wrist in OPPOSITE z directions
     (elbow back / wrist forward, then reversing), so the forearm
@@ -1629,7 +2012,7 @@ function jointPositions(t=0){const yy=Y(),lower=isSitting()?sitOffset():0,ly=g=>
   shL:aL.sh,shR:aR.sh,elL:aL.el,elR:aR.el,wrL:aL.wr,wrR:aR.wr};}
 
 /* ---------- realistic hands / legs / feet (procedural) ---------- */
-const nailMat=new THREE.MeshPhysicalMaterial({color:0xe3b498,roughness:.38,clearcoat:.3});
+const nailMat=new THREE.MeshPhysicalMaterial({color:0xe4bda4,roughness:.34,clearcoat:.45});
 const unitSphere=new THREE.SphereGeometry(1,18,14);
 const unitCyl=new THREE.CylinderGeometry(.97,1,1,14,1);
 function bodyScale(){return H()/1.63;}
@@ -1828,69 +2211,210 @@ function makeFoot(sideSign){const g=new THREE.Group();
  geo.computeVertexNormals();
  const body=new THREE.Mesh(geo,skinMat);body.castShadow=true;g.add(body);
  ellipsoid(g,skinMat,[0,-.059,-.034],[.025,.015,.023]); /* heel pad */
- ellipsoid(g,skinMat,[sideSign*.019,-.001,-.004],[.006,.010,.009]); /* outer ankle bone, subtle */
- ellipsoid(g,skinMat,[-sideSign*.018,.005,-.002],[.0055,.009,.0085]); /* inner ankle bone, subtle */
- const toeOff=[.026,.013,.0005,-.0115,-.022],toeLen=[.034,.030,.026,.022,.017],
+ ellipsoid(g,skinMat,[sideSign*.0155,-.001,-.004],[.0038,.007,.0065]); /* outer ankle bone, subtle */
+ ellipsoid(g,skinMat,[-sideSign*.016,.005,-.002],[.0045,.008,.0075]); /* inner ankle bone, subtle */
+ const toeOff=[.020,.010,.0005,-.009,-.017],toeLen=[.024,.023,.020,.017,.013],
        toeR=[.0108,.0088,.0083,.0076,.0067];
  for(let i=0;i<5;i++){const bx=-sideSign*toeOff[i],r=toeR[i],L=toeLen[i];
-  const splay=sideSign*(i-1)*.0025;
-  const base=[bx,-.057,.138],mid=[bx+splay*.5,-.059,.138+L*.55],
-        tip=[bx+splay,-.062,.138+L];
+  const splay=sideSign*(i-1)*.0016;
+  const base=[bx,-.059,.132],mid=[bx+splay*.5,-.061,.132+L*.55],
+        tip=[bx+splay,-.064,.132+L];
   seg(g,base,mid,r);seg(g,mid,tip,r*.90);
   ellipsoid(g,skinMat,tip,[r*.95,r*.88,r*1.0]);
   ellipsoid(g,nailMat,[tip[0],tip[1]+r*.68,tip[2]-r*.4],
    [r*.55,r*.22,r*.68],[.5,0,0]);}
  return g;}
+/* ---------- shoes: elegant pump / Mary Jane in foot-local space ----------
+   Local frame matches makeFoot: origin at ankle, +z forward, bare sole
+   at y=-.075. The upper is a heightfield over (z,u): a closed dome at
+   the toe box and heel counter blending into an open trough (topline
+   walls + insole floor) at the waist, so the foot sits IN the shoe
+   with toes/instep anatomy visible and nothing pokes through. Sole is
+   a lofted slab with a raised arch waist; heel is a tapered curved
+   loft. Low = Mary Jane strap, high = vamp bow. */
+function heelH(){return S.shoe==='high'?.070:S.shoe==='low'?.035:0;}
+function shoePitch(){const hh=heelH();return hh?Math.atan((hh-.006)/.168):0;}
+function shoeContactMin(pitch){const hh=heelH(),soleY=hh?-.081:-.075;
+ const contacts=[[.135,soleY],[.10,soleY],[-.036,-.075-hh],[-.054,(hh?-.068:-.075)-hh]];
+ let m=1e9;for(const[z,y]of contacts)m=Math.min(m,y*Math.cos(pitch)-z*Math.sin(pitch));
+ return m;}
+function shoeLift(){return heelH()?-shoeContactMin(shoePitch())-.075:0;}
+function makeShoe(sideSign){const g=new THREE.Group(),hh=heelH();
+ const upperMat=new THREE.MeshPhysicalMaterial({color:S.shoeColor,roughness:.34,
+  clearcoat:.55,clearcoatRoughness:.35,side:THREE.DoubleSide});
+ const soleMat=new THREE.MeshStandardMaterial({color:0x2a2019,roughness:.65});
+ const insoleMat=new THREE.MeshStandardMaterial({color:0xcbb59a,roughness:.85,side:THREE.DoubleSide});
+ const keyAt=(keys,z)=>{if(z<=keys[0][0])return keys[0][1];
+  for(let i=0;i<keys.length-1;i++){const[z1,v1]=keys[i],[z2,v2]=keys[i+1];
+   if(z<=z2){const t=(z-z1)/(z2-z1);return v1+(v2-v1)*(t*t*(3-2*t));}}
+  return keys[keys.length-1][1];};
+ const rxK=[[-.066,.008],[-.058,.018],[-.045,.024],[-.030,.027],[-.010,.028],
+  [.010,.0285],[.030,.029],[.050,.0305],[.070,.0325],[.090,.034],[.110,.0345],
+  [.130,.035],[.148,.033],[.162,.029],[.173,.016]];
+ const topK=[[-.066,-.032],[-.058,-.006],[-.045,.008],[-.030,.010],[-.010,.011],
+  [.010,.009],[.030,.004],[.050,-.002],[.070,-.009],[.090,-.016],[.110,-.023],
+  [.130,-.028],[.148,-.034],[.162,-.043],[.173,-.058]];
+ const lineK=[[-.052,.008],[-.036,-.014],[-.020,-.030],[0,-.038],[.030,-.037],
+  [.048,-.028],[.064,-.019],[.076,-.014]];
+ const wK=[[-.052,0],[-.040,.014],[-.020,.020],[0,.0215],[.028,.020],
+  [.046,.014],[.062,.006],[.076,0]];
+ const line=z=>keyAt(lineK,z),wHalf=z=>keyAt(wK,z);
+ const open=z=>smooth(.080,.050,z)*smooth(-.056,-.040,z);
+ /* upper heightfield */
+ {const zs=[-.066,-.060,-.052,-.044,-.036,-.028,-.020,-.012,-.004,.004,.012,
+    .020,.028,.036,.044,.052,.060,.068,.076,.084,.092,.100,.110,.120,.130,
+    .140,.149,.157,.164,.169,.173];
+  const cols=41,pos=[],idx=[];
+  for(const z of zs){const rx=keyAt(rxK,z),top=keyAt(topK,z),ln=line(z),
+    w=wHalf(z),o=open(z),soleEdge=-.072,floor=-.0695;
+   for(let c=0;c<cols;c++){const u=Math.sin(c/(cols-1)*Math.PI-Math.PI/2);
+    const x=u*rx,au=Math.abs(x);
+    const dome=soleEdge+(top-soleEdge)*Math.pow(Math.max(0,1-u*u),.55);
+    let prof;
+    if(au<=w)prof=w>1e-4?ln-(ln-floor)*Math.pow(Math.max(0,1-Math.pow(au/w,2)),.65):ln;
+    else prof=soleEdge+(ln-soleEdge)*Math.pow(Math.sin(clamp((rx-au)/Math.max(1e-4,rx-w),0,1)*Math.PI/2),.75);
+    pos.push(x,(1-o)*dome+o*prof,z);}}
+  for(let r=0;r<zs.length-1;r++)for(let c=0;c<cols-1;c++){
+   const a=r*cols+c,b=a+1,d=a+cols,e=d+1;idx.push(a,d,b,b,d,e);}
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  geo.setIndex(idx);geo.computeVertexNormals();
+  const m=new THREE.Mesh(geo,upperMat);m.castShadow=true;g.add(m);
+  /* insole visible inside the opening, under the foot */
+  const izs=zs.filter(z=>z>-.05&&z<.09),ipos=[],iidx=[],icols=13;
+  for(const z of izs){const w=Math.max(.004,wHalf(z)-.002);
+   for(let c=0;c<icols;c++){const u=c/(icols-1)*2-1;
+    ipos.push(u*w,-.0685+.0015*u*u,z);}}
+  for(let r=0;r<izs.length-1;r++)for(let c=0;c<icols-1;c++){
+   const a=r*icols+c,b=a+1,d=a+icols,e=d+1;iidx.push(a,d,b,b,d,e);}
+  const igeo=new THREE.BufferGeometry();
+  igeo.setAttribute('position',new THREE.Float32BufferAttribute(ipos,3));
+  igeo.setIndex(iidx);igeo.computeVertexNormals();
+  g.add(new THREE.Mesh(igeo,insoleMat));
+  /* topline piping: one closed loop heel -> side -> vamp -> side */
+  const pts=[[0,.0095,-.0535]];
+  for(let z=-.046;z<=.0641;z+=.008)pts.push([wHalf(z)+.0012,line(z)+.0012,z]);
+  for(let i=1;i<6;i++){const a=i/6*Math.PI;
+   pts.push([Math.cos(a)*.0085,line(.064)+.0012+Math.sin(a)*.004,.064+Math.sin(a)*.012]);}
+  for(let z=.064;z>=-.0461;z-=.008)pts.push([-wHalf(z)-.0012,line(z)+.0012,z]);
+  const trimMat=new THREE.MeshPhysicalMaterial({
+   color:new THREE.Color(S.shoeColor).multiplyScalar(.72),roughness:.4,clearcoat:.4});
+  const trim=tube(pts,.0016,trimMat,true);if(trim)g.add(trim);}
+ /* sole slab with arch waist */
+ {const waist=hh*.48;
+  const botK=[[-.066,-.070],[-.058,-.076],[-.045,-.078],[-.030,-.077+waist*.55],
+   [-.010,-.076+waist],[.020,-.078+waist*.4],[.050,-.080],[.090,-.081],
+   [.130,-.081],[.155,-.080],[.173,-.074]];
+  const zs=[-.066,-.056,-.044,-.032,-.020,-.008,.006,.020,.036,.052,.070,
+   .088,.106,.124,.140,.154,.166,.173];
+  const cols=24,pos=[],idx=[];
+  for(const z of zs){const rx=keyAt(rxK,z)+.0018,bot=keyAt(botK,z);
+   const top=-.0695+.007*(hh/.07)*Math.exp(-Math.pow((z+.01)/.035,2));
+   const cy=(top+bot)/2,ry=Math.max(.002,(top-bot)/2);
+   for(let c=0;c<cols;c++){const ph=c/cols*Math.PI*2,co=Math.cos(ph),si=Math.sin(ph);
+    pos.push(rx*Math.sign(co)*Math.pow(Math.abs(co),.75),
+     cy+ry*Math.sign(si)*Math.pow(Math.abs(si),.6),z);}}
+  for(let r=0;r<zs.length-1;r++)for(let c=0;c<cols;c++){
+   const a=r*cols+c,b=r*cols+(c+1)%cols,d=a+cols,e=b+cols;idx.push(a,b,d,b,e,d);}
+  const heelC=pos.length/3;pos.push(0,-.072,-.068);
+  const toeC=pos.length/3;pos.push(0,-.072,.172);
+  for(let c=0;c<cols;c++){idx.push(heelC,(c+1)%cols,c);
+   const a=(zs.length-1)*cols;idx.push(toeC,a+c,a+(c+1)%cols);}
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  geo.setIndex(idx);geo.computeVertexNormals();
+  const m=new THREE.Mesh(geo,soleMat);m.castShadow=true;g.add(m);}
+ /* tapered curved heel + tip */
+ {const rows=9,cols=20,pos=[],idx=[];
+  const yTop=-.070,yBot=-.075-hh;
+  for(let r=0;r<rows;r++){const t=r/(rows-1),y=yTop+(yBot-yTop)*t;
+   const zc=-.042+.007*Math.pow(t,1.5),rx=.016-.007*t,rz=.020-.008*t;
+   for(let c=0;c<cols;c++){const ph=c/cols*Math.PI*2;
+    pos.push(rx*Math.cos(ph),y,zc+rz*Math.sin(ph));}}
+  for(let r=0;r<rows-1;r++)for(let c=0;c<cols;c++){
+   const a=r*cols+c,b=r*cols+(c+1)%cols,d=a+cols,e=b+cols;idx.push(a,b,d,b,e,d);}
+  const capC=pos.length/3;pos.push(0,yBot-.001,-.035);
+  const a0=(rows-1)*cols;
+  for(let c=0;c<cols;c++)idx.push(capC,a0+(c+1)%cols,a0+c);
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  geo.setIndex(idx);geo.computeVertexNormals();
+  const m=new THREE.Mesh(geo,upperMat);m.castShadow=true;g.add(m);
+  const tip=new THREE.Mesh(new THREE.CylinderGeometry(.0095,.0105,.004,18),
+   new THREE.MeshStandardMaterial({color:0x17130f,roughness:.8}));
+  tip.position.set(0,yBot+.001,-.035);tip.scale.z=1.35;g.add(tip);}
+ /* low: Mary Jane strap + button; high: vamp bow */
+ if(S.shoe==='low'){const pts=[];
+  for(let i=0;i<=10;i++){const x=-.027+.054*i/10;
+   pts.push([x,-.033+.035*Math.pow(Math.max(0,1-Math.pow(x/.027,2)),.65),
+    .028-.004*(1-Math.pow(x/.027,2))]);}
+  const strap=tube(pts,.0038,upperMat);if(strap)g.add(strap);
+  ellipsoid(g,upperMat,[sideSign*.0285,-.029,.028],[.0035,.005,.005]);}
+ else{const bowMat=upperMat;
+  ellipsoid(g,bowMat,[-.011,-.008,.082],[.011,.004,.007],[-.5,0,.55]);
+  ellipsoid(g,bowMat,[.011,-.008,.082],[.011,.004,.007],[-.5,0,-.55]);
+  ellipsoid(g,bowMat,[0,-.009,.084],[.004,.004,.004]);}
+ return g;}
 function poseFoot(g,side,ank,knee){const k=bodyScale();g.scale.setScalar(k);
  const groundLocal=isSitting()?-sitOffset():0;
- let pitch=0,yaw=(side==='R'?1:-1)*.03,y=groundLocal+.075*k;
- if(S.pose==='walk'){pitch=clamp(-(ank[2]-knee[2])*1.35,-.34,.40);
-  y+=Math.max(0,Math.sin(pitch))*.09*k;}
+ const alpha=shoePitch();
+ let pitch=alpha,yaw=(side==='R'?1:-1)*.03,lift=0;
+ if(S.pose==='walk'){const gait=clamp(-(ank[2]-knee[2])*1.35,-.34,.40);
+  /* heel strike: toe up toward flat; toe-off: plantarflexion adds to
+     the shoe pitch. Swing phase lifts clear of the floor. */
+  pitch=alpha+gait*.82;
+  const ph=walkT*3.2,fwd=side==='L'?Math.cos(ph):-Math.cos(ph);
+  lift=.030*Math.pow(clamp(fwd,0,1),1.6)*k;}
  if(S.pose==='sitSlant')yaw=.48;
- if(S.pose==='cross'&&side==='L'){pitch=.55;yaw=.35;y=ank[1];}
+ if(S.pose==='cross'&&side==='L'){pitch=.55+alpha*.7;yaw=.35;
+  g.position.set(ank[0],ank[1],ank[2]);g.rotation.set(pitch,yaw,0);return;}
+ /* Contact solve: lowest sole/heel-tip point rests exactly on the
+    floor in stand/sit/slant and through walk stance (the old fixed
+    height let toes sink through the floor at toe-off). */
+ const y=groundLocal-shoeContactMin(pitch)*k+lift;
  g.position.set(ank[0],y,ank[2]);g.rotation.set(pitch,yaw,0);}
 /* Hand: lofted palm, thenar/hypothenar mounds, four curled segmented
    fingers and an opposed thumb. Local: wrist origin, fingers -y,
    palm facing +z, thumb on x = sideSign side. */
 function makeHand(sideSign){const g=new THREE.Group(),s=sideSign;
- /* Palm ~9 cm wrist->knuckles, ~8.4 cm wide; top stations taper into the
-    forearm so the wrist has no puppet-joint step. */
- const st=[[.052,.0185,.011],[.032,.021,.012],[.008,.026,.0135],[-.02,.034,.0145],
-  [-.048,.038,.0135],[-.072,.0385,.012],[-.09,.036,.0105],[-.097,.033,.009]];
+ /* Palm ~9 cm wrist->knuckles, tapered, dorsal side flatter than the
+    palm; top stations taper into the forearm (no puppet-joint step). */
+ const st=[[.052,.0175,.0105],[.032,.020,.0115],[.008,.025,.0125],[-.02,.032,.0135],
+  [-.048,.0355,.0125],[-.070,.0355,.011],[-.086,.033,.0095],[-.094,.029,.008]];
  const cols=18,rows=st.length,pos=[],idx=[];
  for(let r=0;r<rows;r++){const[y,rx,rz]=st[r];
   for(let c=0;c<cols;c++){const th=c/cols*Math.PI*2,co=Math.cos(th),si=Math.sin(th);
    pos.push(rx*Math.sign(co)*Math.pow(Math.abs(co),.72),y,
-    rz*Math.sign(si)*Math.pow(Math.abs(si),.72));}}
+    rz*Math.sign(si)*Math.pow(Math.abs(si),si>0?.72:.55));}}
  for(let r=0;r<rows-1;r++)for(let c=0;c<cols;c++){
   const a=r*cols+c,b=r*cols+(c+1)%cols,d=a+cols,e=b+cols;idx.push(a,b,d,b,e,d);}
- const capC=pos.length/3;pos.push(0,-.101,0);
+ const capC=pos.length/3;pos.push(0,-.098,0);
  for(let c=0;c<cols;c++)idx.push(capC,(rows-1)*cols+(c+1)%cols,(rows-1)*cols+c);
- /* Cap the wrist end too: the open rim showed as a dark ring / black
-    triangle where palm met forearm. */
  const topC=pos.length/3;pos.push(0,.058,0);
  for(let c=0;c<cols;c++)idx.push(topC,c,(c+1)%cols);
  const geo=new THREE.BufferGeometry();
  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setIndex(idx);
  geo.computeVertexNormals();
  const palm=new THREE.Mesh(geo,skinMat);palm.castShadow=true;g.add(palm);
- ellipsoid(g,skinMat,[s*.017,-.046,.001],[.011,.024,.008],[0,0,s*-.35]); /* thenar mound, embedded */
- ellipsoid(g,skinMat,[-s*.020,-.052,-.002],[.009,.019,.007],[0,0,s*.2]); /* hypothenar, embedded */
- /* Fingers shorter than palm, smooth tapered lofts (no visibly jointed
-    cylinders / claw profile), relaxed curl overlapping in side view. */
+ ellipsoid(g,skinMat,[s*.016,-.042,.002],[.010,.022,.0075],[0,0,s*-.32]); /* thenar mound */
+ ellipsoid(g,skinMat,[-s*.019,-.050,-.001],[.0085,.017,.0065],[0,0,s*.18]); /* hypothenar */
+ /* Fingers: narrower than their spacing so each finger reads separate
+    (old r=11mm on 18mm spacing fused into a paddle), slight splay,
+    per-finger relaxed curl (index straighter, pinky curliest),
+    knuckle bumps, almond nails on the dorsal side. */
  const fingerLoft=(pts,r0)=>{const curve=new THREE.CatmullRomCurve3(
    pts.map(q=>new THREE.Vector3(...q)));
-  const rowsF=22,colsF=14,posF=[],idxF=[];
+  const rowsF=24,colsF=14,posF=[],idxF=[];
   for(let i2=0;i2<=rowsF;i2++){const t=i2/rowsF,c=curve.getPoint(t),
     tan=curve.getTangent(t);
    let lat=new THREE.Vector3(1,0,0).addScaledVector(tan,-tan.x);
    if(lat.lengthSq()<.01)lat.set(0,0,1);lat.normalize();
    const fwd=new THREE.Vector3().crossVectors(tan,lat).normalize();
-   const rr=r0*(1-.16*t)*(t>.92?Math.sqrt(Math.max(.12,1-Math.pow((t-.92)/.08,2))):1);
+   const rr=r0*(1-.22*t)*(t>.90?Math.sqrt(Math.max(.10,1-Math.pow((t-.90)/.10,2))):1);
    for(let c2=0;c2<colsF;c2++){const ph=c2/colsF*Math.PI*2;
-    posF.push(c.x+lat.x*Math.cos(ph)*rr+fwd.x*Math.sin(ph)*rr*.92,
-     c.y+lat.y*Math.cos(ph)*rr+fwd.y*Math.sin(ph)*rr*.92,
-     c.z+lat.z*Math.cos(ph)*rr+fwd.z*Math.sin(ph)*rr*.92);}}
+    posF.push(c.x+lat.x*Math.cos(ph)*rr+fwd.x*Math.sin(ph)*rr*.90,
+     c.y+lat.y*Math.cos(ph)*rr+fwd.y*Math.sin(ph)*rr*.90,
+     c.z+lat.z*Math.cos(ph)*rr+fwd.z*Math.sin(ph)*rr*.90);}}
   for(let i2=0;i2<rowsF;i2++)for(let c2=0;c2<colsF;c2++){
    const a=i2*colsF+c2,b=i2*colsF+(c2+1)%colsF,d=a+colsF,e=b+colsF;
    idxF.push(a,b,d,b,e,d);}
@@ -1898,17 +2422,25 @@ function makeHand(sideSign){const g=new THREE.Group(),s=sideSign;
   gg.setAttribute('position',new THREE.Float32BufferAttribute(posF,3));
   gg.setIndex(idxF);gg.computeVertexNormals();
   const mm=new THREE.Mesh(gg,skinMat);mm.castShadow=true;g.add(mm);};
- const fx=[.0275,.0095,-.0085,-.026],flen=[.070,.078,.073,.055],
-       fr=[.0108,.0112,.0108,.0094],curl=[.08,.20,.36];
- for(let i=0;i<4;i++){let p=[s*fx[i],-.082,.001];const r=fr[i];
+ const fx=[.027,.009,-.009,-.0265],flen=[.068,.076,.071,.054],
+       fr=[.0086,.0090,.0086,.0074],
+       curls=[[.05,.15,.27],[.08,.19,.33],[.11,.23,.39],[.17,.30,.48]];
+ for(let i=0;i<4;i++){let p=[s*fx[i],-.080,.001];const r=fr[i];
   const pts=[p];const segLens=[.42,.33,.25];
-  for(let j=0;j<3;j++){const a=curl[j]+(i===3?.10:0),L=flen[i]*segLens[j];
-   p=[p[0]+s*(i-1.5)*.0010,p[1]-L*Math.cos(a),p[2]+L*Math.sin(a)];pts.push(p);}
+  for(let j=0;j<3;j++){const a=curls[i][j],L=flen[i]*segLens[j];
+   p=[p[0]+s*Math.sign(fx[i])*.0016,p[1]-L*Math.cos(a),p[2]+L*Math.sin(a)];pts.push(p);}
   fingerLoft(pts,r);
-  ellipsoid(g,nailMat,[p[0],p[1]+.002,p[2]-r*.70],[r*.56,r*.70,r*.24],[.55,0,0]);}
- const tb=[s*.028,-.034,.007],tm=[s*.040,-.062,.014],tt=[s*.035,-.088,.020];
- fingerLoft([tb,tm,tt],.0105);
- ellipsoid(g,nailMat,[tt[0]+s*.002,tt[1]+.003,tt[2]-.004],[.005,.0068,.0026],[.4,0,s*-.3]);
+  ellipsoid(g,skinMat,pts[1],[r*.96,r*.88,r*.86]); /* MCP knuckle */
+  ellipsoid(g,skinMat,pts[2],[r*.86,r*.78,r*.76]); /* PIP knuckle */
+  ellipsoid(g,nailMat,[p[0],p[1]+.0045,p[2]-r*.68],[r*.58,r*.80,r*.27],[.55,0,0]);}
+ /* webbing between finger bases */
+ for(const wx of[.018,0,-.018])ellipsoid(g,skinMat,[s*wx,-.086,.0005],[.008,.009,.006]);
+ /* Thumb: opposed, base low on the thenar mound, tip reaching toward
+    the index MCP, nail facing outward. */
+ const tb=[s*.019,-.026,.006],tm=[s*.036,-.049,.013],tt=[s*.034,-.075,.019];
+ fingerLoft([tb,tm,tt],.0092);
+ ellipsoid(g,skinMat,tm,[.0088,.0082,.0082]);
+ ellipsoid(g,nailMat,[tt[0]+s*.004,tt[1]+.004,tt[2]-.003],[.0048,.0068,.0026],[.4,0,s*-.35]);
  return g;}
 function poseHand(g,side,el,wr){const k=bodyScale();g.scale.setScalar(k);
  const yAxis=new THREE.Vector3(...el).sub(new THREE.Vector3(...wr)).normalize();
@@ -1919,36 +2451,104 @@ function poseHand(g,side,el,wr){const k=bodyScale();g.scale.setScalar(k);
  g.quaternion.setFromRotationMatrix(m);g.position.set(...wr);}
 function buildMannequin(){mannequin.clear();limbRefs={};const yy=Y(),j=jointPositions();
  const add=m=>{mannequin.add(m);return m;};
- const head=add(new THREE.Mesh(new THREE.SphereGeometry(.105,40,30),skinMat));
- head.position.set(0,yy.head+.004,0);head.scale.set(.86,1.10,.92);head.castShadow=true;
- /* Jaw/chin mass so the face tapers instead of ending as an egg;
-    subtle nose, lips and ears keep it a mannequin, not a mask. */
- ellipsoid(mannequin,skinMat,[0,yy.head-.055,.012],[.058,.048,.060]);
- ellipsoid(mannequin,skinMat,[0,yy.head-.012,.082],[.010,.018,.012],[.35,0,0]);
- ellipsoid(mannequin,lipMat,[0,yy.head-.054,.071],[.017,.005,.006]);
- for(const sd of[-1,1])ellipsoid(mannequin,skinMat,[sd*.080,yy.head-.012,-.002],[.011,.021,.015]);
- /* Hair: parametric cap whose hairline is a smooth designed curve
-    (high at the forehead, lower at sides, down to the nape) offset
-    from the skull — the old partial sphere intersected the head in
-    a jagged staircase hairline. Slight side-part sweep. */
- {const colsH=72,rowsH=22,posH=[],idxH=[];
-  const rxH=.105*.86+.005,ryH=.105*1.10+.005,rzH=.105*.92+.005;
+ /* Head: lofted profile (chin -> jaw -> cheek -> forehead -> crown)
+    instead of an egg sphere + jaw blob. Subtle brows, lash lines,
+    nose and lips keep it a stylized elegant mannequin, not uncanny. */
+ {const bs=H()/1.63,colsH2=48;
+  const prof=[[-.106,.014,.015,.017],[-.098,.036,.036,.013],[-.086,.051,.049,.006],
+   [-.070,.060,.056,.002],[-.052,.066,.060,0],[-.032,.070,.064,-.001],
+   [-.010,.072,.064,-.002],[.014,.072,.066,0],[.040,.070,.065,-.003],
+   [.064,.065,.062,-.004],[.084,.056,.054,-.005],[.100,.041,.041,-.005],
+   [.110,.022,.023,-.005],[.114,.004,.005,-.005]];
+  const rowsH2=40,posH2=[],idxH2=[];
+  const profAt=t=>{const f=t*(prof.length-1),i=Math.min(prof.length-2,Math.floor(f)),u=f-i,
+    sm=u*u*(3-2*u);return prof[i].map((v,k)=>v+(prof[i+1][k]-v)*sm);};
+  for(let r=0;r<=rowsH2;r++){const[dy,rx,rz,zc]=profAt(r/rowsH2);
+   for(let c=0;c<=colsH2;c++){const th=c/colsH2*Math.PI*2;
+    posH2.push(rx*bs*Math.sin(th),yy.head+dy*bs,(zc+rz*Math.cos(th))*bs);}}
+  for(let r=0;r<rowsH2;r++)for(let c=0;c<colsH2;c++){
+   const a=r*(colsH2+1)+c,b=a+1,d=a+colsH2+1,e=d+1;idxH2.push(a,b,d,b,e,d);}
+  const gHead=new THREE.BufferGeometry();
+  gHead.setAttribute('position',new THREE.Float32BufferAttribute(posH2,3));
+  gHead.setIndex(idxH2);gHead.computeVertexNormals();
+  const head=new THREE.Mesh(gHead,skinMat);head.castShadow=true;add(head);
+  const hy=dy=>yy.head+dy*bs;
+  /* brows: three tapered segments along a soft arc */
+  for(const sd of[-1,1]){const brow=tube([[sd*.013*bs,hy(.004),.0635*bs],
+    [sd*.028*bs,hy(.0085),.0645*bs],[sd*.045*bs,hy(.0045),.058*bs]],.0016*bs,browMat);
+   if(brow)add(brow);}
+  /* eyelids + lash line (no eyeballs: serene stylized face) */
+  for(const sd of[-1,1]){
+   const lash=tube([[sd*.016*bs,hy(-.016),.0625*bs],[sd*.030*bs,hy(-.0185),.0635*bs],
+    [sd*.044*bs,hy(-.015),.058*bs ]],.0009*bs,browMat);if(lash)add(lash);}
+  /* nose: bridge, tip, nostril base — visible in profile */
+  ellipsoid(mannequin,skinMat,[0,hy(-.020),.0615*bs],[.0062*bs,.018*bs,.0068*bs],[.28,0,0]);
+  ellipsoid(mannequin,skinMat,[0,hy(-.041),.066*bs],[.0076*bs,.0058*bs,.0058*bs]);
+  ellipsoid(mannequin,skinMat,[0,hy(-.049),.0615*bs],[.0122*bs,.0045*bs,.006*bs]);
+  /* lips: upper/lower with a soft mouth line */
+  ellipsoid(mannequin,lipMat,[0,hy(-.061),.0565*bs],[.0175*bs,.0032*bs,.0038*bs]);
+  ellipsoid(mannequin,lipMat,[0,hy(-.068),.0555*bs],[.0148*bs,.0038*bs,.0038*bs]);
+  /* ears: vertical ovals at eye-nose level, inner ear shadow */
+  for(const sd of[-1,1]){
+   ellipsoid(mannequin,skinMat,[sd*.070*bs,hy(-.020),-.004*bs],
+    [.0085*bs,.0195*bs,.0125*bs],[0,0,sd*-.08]);
+   ellipsoid(mannequin,lidMat,[sd*.076*bs,hy(-.020),-.003*bs],
+    [.0026*bs,.010*bs,.0062*bs],[0,0,sd*-.08]);}
+  /* jaw underside blending into the neck */
+  ellipsoid(mannequin,skinMat,[0,hy(-.090),.002*bs],[.037*bs,.018*bs,.038*bs]);}
+ /* Hair: parametric cap with a designed hairline — soft widow dip at
+    centre, recessed temples, sideburn points, tapered nape, slight
+    side-part sweep and front volume; strand texture along UVs. */
+ {const bs=H()/1.63,colsH=72,rowsH=26,posH=[],uvH=[],idxH=[];
+  const rxH=.078*bs,ryH=.118*bs,rzH=.074*bs;
   for(let r=0;r<=rowsH;r++){const t=r/rowsH;
    for(let c=0;c<=colsH;c++){const th=c/colsH*Math.PI*2,co=Math.cos(th),si=Math.sin(th);
-    const maxPhi=1.54-.30*Math.pow(Math.max(0,co),1.5)
-     +.40*Math.pow(Math.max(0,-co),1.5)+.07*si*Math.max(0,co);
+    const front=Math.max(0,co),back=Math.max(0,-co);
+    let maxPhi=1.62-.45*Math.pow(front,1.6)+.52*Math.pow(back,1.4)
+     +.03*Math.exp(-Math.pow(si/.25,2))*front
+     -.10*Math.exp(-Math.pow((Math.abs(si)-.72)/.22,2))*front
+     +.07*Math.exp(-Math.pow((Math.abs(si)-1)/.20,2))*Math.exp(-Math.pow(co/.38,2))
+     +.055*si*front;
     const phi=maxPhi*Math.pow(t,.92);
-    posH.push(rxH*Math.sin(phi)*si,yy.head+.004+ryH*Math.cos(phi),
-     rzH*Math.sin(phi)*co-.004);}}
+    const bulge=1+.028*Math.exp(-Math.pow((phi-.55)/.45,2))*front
+     +.03*back*Math.sin(phi);
+    posH.push(rxH*bulge*(1-.025*t*t)*Math.sin(phi)*si,yy.head+.004*bs+ryH*Math.cos(phi),
+     rzH*bulge*Math.sin(phi)*co-.004*bs);
+    uvH.push(c/colsH*3,t*1.6);}}
   for(let r=0;r<rowsH;r++)for(let c=0;c<colsH;c++){
    const a=r*(colsH+1)+c,b=a+1,d=a+colsH+1,e=d+1;idxH.push(a,b,d,b,e,d);}
   const gH=new THREE.BufferGeometry();
   gH.setAttribute('position',new THREE.Float32BufferAttribute(posH,3));
+  gH.setAttribute('uv',new THREE.Float32BufferAttribute(uvH,2));
   gH.setIndex(idxH);gH.computeVertexNormals();
-  const hair=new THREE.Mesh(gH,hairMat);hair.castShadow=true;add(hair);}
- const bun=add(new THREE.Mesh(new THREE.SphereGeometry(.042,24,18),hairMat));
- bun.position.set(0,yy.head+.078,-.080);bun.scale.set(1,.92,.92);bun.castShadow=true;
- const neck=add(limbMesh(S.neck/100/(2*Math.PI)*.82));setLimb(neck,[0,yy.shoulder-.03,0],[0,yy.head-.075,0]);
+  const hair=new THREE.Mesh(gH,hairMat);hair.castShadow=true;add(hair);
+  /* twisted bun, lower and fuller, with wrap + gold hairpin */
+  ellipsoid(mannequin,hairMat,[0,yy.head+.070*bs,-.080*bs],[.040*bs,.036*bs,.038*bs]);
+  ellipsoid(mannequin,hairMat,[.012*bs,yy.head+.082*bs,-.084*bs],[.030*bs,.026*bs,.030*bs],[.4,0,.5]);
+  const wrap=new THREE.Mesh(new THREE.TorusGeometry(.034*bs,.0085*bs,10,28),hairMat);
+  wrap.position.set(0,yy.head+.068*bs,-.078*bs);wrap.rotation.set(1.15,0,.35);
+  wrap.castShadow=true;add(wrap);
+  const pinMat=new THREE.MeshStandardMaterial({color:0xc9a45c,roughness:.35,metalness:.7});
+  const pin=tube([[-.045*bs,yy.head+.052*bs,-.096*bs],[0,yy.head+.074*bs,-.108*bs],
+   [.048*bs,yy.head+.094*bs,-.094*bs]],.0022*bs,pinMat);if(pin)add(pin);
+  ellipsoid(mannequin,new THREE.MeshPhysicalMaterial({color:0xf2e8da,roughness:.25,clearcoat:.6}),
+   [.050*bs,yy.head+.096*bs,-.093*bs],[.006*bs,.006*bs,.006*bs]);}
+ /* Neck: tapered loft flaring into trapezius slopes, no cylinder step
+    under the jaw (visible with low/none collars). */
+ {const bs=H()/1.63,colsN=32;
+  const profN=[[yy.shoulder-.055,.058,.045],[yy.shoulder-.020,.050,.040],
+   [yy.neck-.045,.0445,.037],[yy.neck+.005,.042,.035],[yy.head-.088,.043,.036]];
+  const posN=[],idxN=[];
+  profN.forEach(([y,rx,rz],r)=>{for(let c=0;c<=colsN;c++){const th=c/colsN*Math.PI*2;
+   posN.push(rx*bs*Math.sin(th),y,rz*bs*Math.cos(th)-.002*bs);}});
+  for(let r=0;r<profN.length-1;r++)for(let c=0;c<colsN;c++){
+   const a=r*(colsN+1)+c,b=a+1,d=a+colsN+1,e=d+1;idxN.push(a,b,d,b,e,d);}
+  const gN=new THREE.BufferGeometry();
+  gN.setAttribute('position',new THREE.Float32BufferAttribute(posN,3));
+  gN.setIndex(idxN);gN.computeVertexNormals();
+  const neckM=new THREE.Mesh(gN,skinMat);neckM.castShadow=true;add(neckM);
+  for(const sd of[-1,1])ellipsoid(mannequin,skinMat,
+   [sd*.072*bs,yy.shoulder-.040,-.004*bs],[.064*bs,.024*bs,.043*bs],[0,0,sd*-.30]);}
  // Torso follows the garment profile (scaled inside it) so it never pokes
  // through the narrower waist/abdomen, which showed as a bare band on 長衫.
  const torsoRows=24,torsoCols=40,tPos=[],tIdx=[];
@@ -1970,7 +2570,7 @@ function buildMannequin(){mannequin.clear();limbRefs={};const yy=Y(),j=jointPosi
  /* Upper-chest cap closing the torso top under the neckline, so looking
     into a V/none/low neckline shows chest, not a hollow pale bib. */
  {const[crx,crz]=radiiAt(yy.shoulder);
-  ellipsoid(mannequin,skinMat,[0,yy.shoulder-.078,0],[crx*.80,.048,crz*.68]);}
+  ellipsoid(mannequin,skinMat,[0,yy.shoulder-.095,0],[crx*.72,.040,crz*.60]);}
  const hips=add(new THREE.Mesh(new THREE.SphereGeometry(1,32,24),skinMat));
  const[hrx,hrz]=radiiAt(yy.hip);if(isSitting()){hips.scale.set(hrx*.82,.080,hrz*.85);hips.position.set(0,yy.hip+.008,0);}
  else{hips.scale.set(hrx*.95,.13,hrz*.95);hips.position.set(0,yy.hip,0);}
@@ -1984,40 +2584,74 @@ function buildMannequin(){mannequin.clear();limbRefs={};const yy=Y(),j=jointPosi
  for(const[side,hip,knee,ank]of[['L',j.hipL,j.kneeL,j.ankL],['R',j.hipR,j.kneeR,j.ankR]]){
   const leg=makeLegMesh(side==='R'?1:-1);add(leg);poseLeg(leg,hip,knee,ank);
   limbRefs['leg'+side]=leg;
-  const foot=makeFoot(side==='R'?1:-1);add(foot);poseFoot(foot,side,ank,knee);
+  const foot=makeFoot(side==='R'?1:-1);add(foot);
+  if(S.shoe!=='none')foot.add(makeShoe(side==='R'?1:-1));
+  poseFoot(foot,side,ank,knee);
   limbRefs['foot'+side]=foot;}
  if(S.safetyShorts&&!isSitting()){for(const[side,hip,knee]of[['L',j.hipL,j.kneeL],['R',j.hipR,j.kneeR]]){
    const m=makeSafetyMesh(side==='R'?1:-1);add(m);poseSafety(m,hip,knee);
    limbRefs['safety'+side]=m;}}
  mannequin.visible=showMannequin;
  chair.clear();
- if(isSitting()){const wood=new THREE.MeshStandardMaterial({color:0x6b4a33,roughness:.62});
+ if(isSitting()){/* Wood-grain chair: grain texture, cane seat inset,
+   turned leg rings, centre splat + arched top rail — all inside the
+   existing chair collider volumes, so cloth clearance is unchanged. */
+  if(!window.__woodTex){const wc=document.createElement('canvas');wc.width=wc.height=256;
+   const wx=wc.getContext('2d');wx.fillStyle='#6e4b32';wx.fillRect(0,0,256,256);
+   for(let i=0;i<70;i++){wx.strokeStyle=`rgba(${40+(i*29)%40},${24+(i*17)%26},14,${.12+(i%6)/28})`;
+    wx.lineWidth=1+(i%3);const y=(i*47)%256;wx.beginPath();wx.moveTo(0,y);
+    wx.bezierCurveTo(80,y+((i%5)-2)*3,170,y+((i%3)-1)*4,256,y+((i%4)-2)*2);wx.stroke();}
+   const wt=new THREE.CanvasTexture(wc);wt.colorSpace=THREE.SRGBColorSpace;
+   wt.wrapS=wt.wrapT=THREE.RepeatWrapping;window.__woodTex=wt;}
+  const wood=new THREE.MeshStandardMaterial({map:window.__woodTex,roughness:.58});
+  const woodDark=new THREE.MeshStandardMaterial({map:window.__woodTex,color:0x9a7a5e,roughness:.62});
   const st=seatTopY();
-  const seat=new THREE.Mesh(new THREE.BoxGeometry(.48,.04,.46),wood);seat.position.set(0,st-.02,-.02);seat.castShadow=true;chair.add(seat);
+  const seat=new THREE.Mesh(new THREE.BoxGeometry(.48,.04,.46),wood);seat.position.set(0,st-.02,-.02);seat.castShadow=true;seat.receiveShadow=true;chair.add(seat);
+  /* cane inset panel on the seat top (inside seat collider) */
+  if(!window.__caneTex){const cc=document.createElement('canvas');cc.width=cc.height=128;
+   const cx=cc.getContext('2d');cx.fillStyle='#a8845c';cx.fillRect(0,0,128,128);
+   cx.strokeStyle='rgba(90,64,38,.8)';cx.lineWidth=2;
+   for(let i=-128;i<256;i+=10){cx.beginPath();cx.moveTo(i,0);cx.lineTo(i+128,128);cx.stroke();
+    cx.beginPath();cx.moveTo(i+128,0);cx.lineTo(i,128);cx.stroke();}
+   const ct=new THREE.CanvasTexture(cc);ct.colorSpace=THREE.SRGBColorSpace;
+   ct.wrapS=ct.wrapT=THREE.RepeatWrapping;ct.repeat.set(3,3);window.__caneTex=ct;}
+  const cane=new THREE.Mesh(new THREE.BoxGeometry(.40,.006,.38),
+   new THREE.MeshStandardMaterial({map:window.__caneTex,roughness:.85}));
+  cane.position.set(0,st-.004,-.02);cane.receiveShadow=true;chair.add(cane);
   for(const[x,z]of[[-.21,-.2],[.21,-.2],[-.21,.17],[.21,.17]]){
-   const leg=new THREE.Mesh(new THREE.CylinderGeometry(.017,.013,st-.04,12),wood);
-   leg.position.set(x,(st-.04)/2,z);leg.castShadow=true;chair.add(leg);}
+   const leg=new THREE.Mesh(new THREE.CylinderGeometry(.018,.0125,st-.04,14),wood);
+   leg.position.set(x,(st-.04)/2,z);leg.castShadow=true;chair.add(leg);
+   for(const ry of[.10,st-.10]){const ring=new THREE.Mesh(
+     new THREE.TorusGeometry(.0155,.0035,8,18),woodDark);
+    ring.rotation.x=Math.PI/2;ring.position.set(x,ry,z);chair.add(ring);}
+   const foot=new THREE.Mesh(new THREE.CylinderGeometry(.016,.017,.018,14),woodDark);
+   foot.position.set(x,.009,z);chair.add(foot);}
   /* Rounded front seat edge + side/back stretchers, all inside the
      chair collider volumes so cloth can never cross them. */
   const edge=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,.48,14),wood);
   edge.rotation.z=Math.PI/2;edge.position.set(0,st-.02,.19);chair.add(edge);
-  for(const x of[-.21,.21]){const str=new THREE.Mesh(new THREE.CylinderGeometry(.011,.011,.37,10),wood);
+  for(const x of[-.21,.21]){const str=new THREE.Mesh(new THREE.CylinderGeometry(.011,.011,.37,10),woodDark);
    str.rotation.x=Math.PI/2;str.position.set(x,.155,-.015);chair.add(str);}
-  const bstr=new THREE.Mesh(new THREE.CylinderGeometry(.011,.011,.42,10),wood);
+  const bstr=new THREE.Mesh(new THREE.CylinderGeometry(.011,.011,.42,10),woodDark);
   bstr.rotation.z=Math.PI/2;bstr.position.set(0,.155,-.2);chair.add(bstr);
-  /* Open slat back (posts + rails) instead of a solid slab, so the
-     後襬 behind/over the seat edge is visible from behind. */
+  /* Open slat back (posts + rails + centre splat) instead of a solid
+     slab, so the 後襬 behind/over the seat edge is visible from behind. */
   for(const x of[-.21,.21]){
-   const post=new THREE.Mesh(new THREE.BoxGeometry(.035,.55,.035),wood);
-   post.position.set(x,st+.275,-.245);post.castShadow=true;chair.add(post);}
+   const post=new THREE.Mesh(new THREE.CylinderGeometry(.016,.019,.55,12),wood);
+   post.position.set(x,st+.275,-.245);post.castShadow=true;chair.add(post);
+   const finial=new THREE.Mesh(new THREE.SphereGeometry(.021,14,10),woodDark);
+   finial.position.set(x,st+.562,-.245);finial.scale.y=.85;chair.add(finial);}
   for(const[ry,rh]of[[st+.52,.07],[st+.33,.055]]){
    const rail=new THREE.Mesh(new THREE.BoxGeometry(.455,rh,.03),wood);
-   rail.position.set(0,ry,-.245);rail.castShadow=true;chair.add(rail);}}}
-
+   rail.position.set(0,ry,-.245);rail.castShadow=true;chair.add(rail);}
+  const splat=new THREE.Mesh(new THREE.BoxGeometry(.075,.20,.022),wood);
+  splat.position.set(0,st+.425,-.245);splat.castShadow=true;chair.add(splat);
+  const splatHole=new THREE.Mesh(new THREE.CylinderGeometry(.020,.020,.026,18),woodDark);
+  splatHole.rotation.x=Math.PI/2;splatHole.position.set(0,st+.45,-.245);chair.add(splatHole);}}
 function tube(points,radius,mat,closed=false){if(points.length<2)return null;
  const pts=closed?points:[points[0],...points,points[points.length-1]];
  const curve=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)),closed,'catmullrom',.08);
- const m=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.min(700,Math.max(16,points.length*4)),radius,8,closed),mat);
+ const m=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.min(440,Math.max(16,points.length*3)),radius,8,closed),mat);
  m.castShadow=true;return m;}
 /* Piping follows the drape; only piping pooled flat ON the seat surface
    is omitted (back-hem piping behind the edge and hem piping hanging
@@ -2081,15 +2715,15 @@ function pipingRuns(pts,radius,mat,closed=false,keepMask=null,keepAll=false){
  return runs.flatMap(r=>makeTube(r,false));}
 function placketPath(){const yy=Y(),n=yy.neck-.048,b=yy.bust,w=yy.waist,h=yy.hip;
  switch(S.placket){
- case 'slant':return[[0,n],[.28,n-.03],[.62,b+.05],[.95,b-.02],[1.28,w+.04],[1.45,w-.12]];
- case 'square':return[[0,n],[.55,n-.01],[.58,b+.02],[.95,b-.06],[1.35,w]];
- case 'round':return[[0,n],[.35,n-.05],[.62,b+.03],[.8,b-.08],[1.25,w]];
- case 'straight':return[[.16,n],[.16,b],[.16,w],[.16,h]];
- case 'double':return[[0,n],[.3,n-.03],[.65,b+.04],[.95,b-.03],[1.3,w]];
- case 'pipa':return[[0,n],[.42,n-.06],[.78,b+.02],[.72,b-.12],[1.05,w+.02],[1.4,w-.1]];
- case 'ruyi':return[[0,n],[.3,n-.02],[.55,b+.06],[.42,b-.02],[.7,b-.1],[1.05,w+.03],[1.4,w-.08]];
+ case 'slant':return[[0,n],[.24,n-.025],[.52,b+.07],[.82,b],[1.12,w+.05],[1.38,w-.10]];
+ case 'square':return[[0,n],[.42,n-.008],[.56,n-.03],[.58,b+.03],[.72,b-.05],[1.10,w+.01],[1.34,w-.06]];
+ case 'round':return[[0,n],[.30,n-.04],[.55,b+.05],[.72,b-.05],[1.05,w+.02],[1.30,w-.07]];
+ case 'straight':return[[.14,n],[.14,b],[.14,w],[.14,h]];
+ case 'double':return[[0,n],[.18,n-.03],[.40,b+.06],[.58,b-.01],[.74,w+.05],[.88,w-.05]];
+ case 'pipa':return[[0,n],[.36,n-.045],[.66,b+.04],[.78,b-.06],[.70,b-.16],[1.02,w+.01],[1.34,w-.09]];
+ case 'ruyi':return[[0,n],[.26,n-.015],[.50,b+.065],[.38,b+.005],[.52,b-.075],[.88,w+.03],[1.32,w-.08]];
  default:return[];}}
-function frogMesh(){const g=new THREE.Group(),s=S.frogSize/100*.58; /* real 盤扣 ~5-6cm across, not 11cm pretzels */
+function frogMesh(){const g=new THREE.Group(),s=S.frogSize/100*.60; /* real 盤扣 ~4-5cm across; the old scale read as pretzels/rings on the chest */
  const mats={cord:new THREE.MeshStandardMaterial({color:S.frogColor,roughness:.75}),
   satin:new THREE.MeshStandardMaterial({color:S.frogColor,roughness:.3}),
   metal:new THREE.MeshStandardMaterial({color:S.frogColor,roughness:.25,metalness:.9}),
@@ -2098,25 +2732,25 @@ function frogMesh(){const g=new THREE.Group(),s=S.frogSize/100*.58; /* real 盤�
  const mat=mats[S.frogMaterial]||mats.cord;
  const add=(geo,x=0,y=0,z=0,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1)=>{const m=new THREE.Mesh(geo,mat);
   m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.scale.set(sx,sy,sz);m.castShadow=true;g.add(m);return m;};
- const tor=(r,t,arc)=>new THREE.TorusGeometry(r,t,8,28,arc||Math.PI*2);
+ const tor=(r,t,arc)=>new THREE.TorusGeometry(r,t*1.35,9,28,arc||Math.PI*2); /* cord, not wire */
  switch(S.frogStyle){
- case 'leaf':add(new THREE.SphereGeometry(.02,16,12),-.025,0,0,0,0,.7,1.7,.55,.4);
-  add(new THREE.SphereGeometry(.02,16,12),.025,.008,0,0,0,-.7,1.7,.55,.4);add(tor(.012,.004),0,0,.006);break;
- case 'endless':add(new THREE.TorusKnotGeometry(.02,.0055,64,8,2,3));break;
- case 'huiwen':add(tor(.026,.005),0,0,0,0,0,Math.PI/4);add(new THREE.BoxGeometry(.02,.02,.008));break;
- case 'ruyi':add(tor(.020,.005,Math.PI*1.5),0,.006,0,0,0,1.7);add(new THREE.SphereGeometry(.011,16,12),0,-.02,.004);break;
- case 'gourd':add(new THREE.SphereGeometry(.015,18,14),0,.016,0);add(new THREE.SphereGeometry(.022,18,14),0,-.016,0);break;
- case 'butterfly':for(const[dx,dy,rz]of[[-.024,.014,.6],[.024,.014,-.6],[-.02,-.016,-.5],[.02,-.016,.5]])
-  add(new THREE.SphereGeometry(.02,16,12),dx,dy,0,0,0,rz,1.5,.7,.35);
-  add(new THREE.CapsuleGeometry(.005,.035,4,8),0,0,.006);break;
+ case 'leaf':add(new THREE.SphereGeometry(.016,16,12),-.021,0,0,0,0,.7,1.7,.55,.4);
+  add(new THREE.SphereGeometry(.016,16,12),.021,.007,0,0,0,-.7,1.7,.55,.4);add(tor(.009,.0034),0,0,.005);break;
+ case 'endless':add(new THREE.TorusKnotGeometry(.0155,.0044,64,8,2,3));break;
+ case 'huiwen':add(tor(.0185,.0042),0,0,0,0,0,Math.PI/4);add(new THREE.BoxGeometry(.015,.015,.007));break;
+ case 'ruyi':add(tor(.0155,.0042,Math.PI*1.5),0,.005,0,0,0,1.7);add(new THREE.SphereGeometry(.009,16,12),0,-.016,.003);break;
+ case 'gourd':add(new THREE.SphereGeometry(.012,18,14),0,.013,0);add(new THREE.SphereGeometry(.018,18,14),0,-.013,0);break;
+ case 'butterfly':for(const[dx,dy,rz]of[[-.019,.011,.6],[.019,.011,-.6],[-.016,-.013,-.5],[.016,-.013,.5]])
+  add(new THREE.SphereGeometry(.016,16,12),dx,dy,0,0,0,rz,1.5,.7,.35);
+  add(new THREE.CapsuleGeometry(.004,.028,4,8),0,0,.005);break;
  case 'plum':for(let i=0;i<5;i++){const a=i/5*Math.PI*2;
-   add(new THREE.SphereGeometry(.014,14,10),Math.cos(a)*.02,Math.sin(a)*.02,0,0,0,0,1,1,.45);}
-  add(new THREE.SphereGeometry(.009,14,10),0,0,.008);break;
- case 'shou':case 'doublejoy':add(new THREE.BoxGeometry(.045,.045,.01));
-  add(tor(.014,.004),0,0,.008);add(new THREE.BoxGeometry(.03,.006,.012),0,.012,.006);
-  if(S.frogStyle==='doublejoy')add(new THREE.BoxGeometry(.006,.03,.012),0,0,.006);break;
- default:add(new THREE.CapsuleGeometry(.0055,.042,4,10),0,0,0,0,0,Math.PI/2);
-  add(tor(.011,.004),-.033,0,0);add(new THREE.SphereGeometry(.0085,16,12),.033,0,.004);}
+   add(new THREE.SphereGeometry(.011,14,10),Math.cos(a)*.0155,Math.sin(a)*.0155,0,0,0,0,1,1,.45);}
+  add(new THREE.SphereGeometry(.007,14,10),0,0,.006);break;
+ case 'shou':case 'doublejoy':add(new THREE.BoxGeometry(.036,.036,.009));
+  add(tor(.010,.0034),0,0,.007);add(new THREE.BoxGeometry(.024,.005,.010),0,.010,.005);
+  if(S.frogStyle==='doublejoy')add(new THREE.BoxGeometry(.005,.024,.010),0,0,.005);break;
+ default:add(new THREE.CapsuleGeometry(.0062,.034,4,10),0,0,0,0,0,Math.PI/2);
+  add(tor(.009,.0034),-.028,0,0);add(new THREE.SphereGeometry(.0072,16,12),.028,0,.003);}
  g.scale.setScalar(s);return g;}
 function surfNormal(theta,y,off=0){const p=surf(theta,y,off);
  const pt=surf(theta+.03,y,off),py=surf(theta,y+.02,off);
@@ -2137,13 +2771,20 @@ function placeFrog(theta,y,off=.005,ang=0){const{p,n}=surfNormal(theta,y,off),f=
    frame from the same joints as the arms, so sleeve and arm move as one
    (rebuilding sleeves on alternate frames made them shake against the arm). */
 function sleeveProfileFn(type,len){
- const keys=[[-.09,.032],[-.04,.044],[0,.052],[.06,.054],[.13,.050]];
- const cuff={cross:.046,short:.046,cap:.053,long:.037,threequarter:.045,flare:.082,puff:.046}[type]||.050;
- if(type==='puff')keys.push([.10,.084],[len*.55,.088],[len*.85,.060]);
- else if(type==='flare')keys.push([.16,.054],[len*.75,.064]);
- else if(type==='long')keys.push([.28,.049],[.42,.043]);
- else if(type==='threequarter')keys.push([.28,.051]);
- else keys.push([len*.6,.050]);
+ /* No shoulder bulge: the old profile peaked .054 just past the
+    shoulder point then tapered, reading as a shelf/puff ridge where
+    the sleeve leaves the garment cap on every sleeve type. Radius
+    now rises gently to the shoulder and tapers monotonically;
+    puff/flare replace the taper keys instead of fighting them
+    (puff previously had .084 at s=.10, .050 at s=.13, .088 after —
+    a groove cut into the puff). */
+ const keys=[[-.09,.042],[-.04,.050],[0,.054],[.08,.052]]; /* sleeve must clear arm profile (.049) + ease or skin ovals poke through front/back */
+ const cuff={cross:.044,short:.044,cap:.049,long:.036,threequarter:.043,flare:.080,puff:.044}[type]||.048;
+ if(type==='puff')keys.push([.13,.072],[Math.max(.17,len*.55),.080],[len*.85,.056]);
+ else if(type==='flare')keys.push([.16,.050],[len*.75,.062]);
+ else if(type==='long')keys.push([.16,.047],[.28,.044],[.42,.040]);
+ else if(type==='threequarter')keys.push([.16,.047],[.28,.045]);
+ else keys.push([.16,.047],[len*.6,.045]);
  const ks=keys.filter(([s])=>s<len-.015);ks.push([len,cuff]);
  ks.sort((a,b)=>a[0]-b[0]); /* puff keys were pushed out of order -> groove */
  return s=>{for(let i=0;i<ks.length-1;i++){const[s1,r1]=ks[i],[s2,r2]=ks[i+1];
@@ -2153,7 +2794,8 @@ function buildSleeves(){sleeveGroup.traverse(o=>{if(o.geometry)o.geometry.dispos
  sleeveGroup.clear();sleeveRefs=[];const yy=Y();
  cuffMat.color.set(S.pipingColor);
  const pipeR=.00042*S.pipingW;
- if(S.sleeve==='sleeveless'){for(const side of[-1,1]){
+ if(S.sleeve==='sleeveless'){if(S.pipingRows===0){poseSleeves(jointPositions(walkT));return;}
+  for(const side of[-1,1]){
    /* Armhole piping: ellipse around the arm root, centre tucked inside
       the garment shoulder cap so only the outer arc shows. */
    const ring=new THREE.Mesh(new THREE.TorusGeometry(1,pipeR*1.05/.049,8,44),cuffMat);
@@ -2183,7 +2825,7 @@ function buildSleeves(){sleeveGroup.traverse(o=>{if(o.geometry)o.geometry.dispos
   gS.setAttribute('position',new THREE.BufferAttribute(posS,3));
   gS.setAttribute('uv',new THREE.Float32BufferAttribute(uvS,2));
   gS.setIndex(idxS);
-  const m=new THREE.Mesh(gS,sleeveMat);m.castShadow=true;m.frustumCulled=false;
+  const m=new THREE.Mesh(gS,sleeveMat);m.castShadow=true;m.frustumCulled=false;m.renderOrder=2;
   sleeveGroup.add(m);
   let ring=null;
   if(S.cuffPiping){const rad=Math.min(.105,prof(len)*w);
@@ -2198,15 +2840,18 @@ function poseSleeves(j){const yy=Y();
   const el=new THREE.Vector3(...(side<0?j.elL:j.elR));
   const wr=new THREE.Vector3(...(side<0?j.wrL:j.wrR));
   if(ref.armhole){const tan=el.clone().sub(sh).normalize();
-   const cen=sh.clone().add(new THREE.Vector3(-side*.026,.008,0))
+   const cen=sh.clone().add(new THREE.Vector3(-side*.042,.004,0))
     .addScaledVector(tan,.022);
    ref.ring.position.copy(cen);
-   ref.ring.scale.set(.048,.050,.049);
+   ref.ring.scale.set(.043,.045,.044);
    ref.ring.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),tan);
    continue;}
   /* Centreline starts deep inside the garment shoulder cap so the sleeve
      surface emerges through the shoulder slope with the intersection hidden. */
-  const start=new THREE.Vector3(side*(S.shoulder/200-.10),yy.shoulder-.028,sh.z*.35);
+  /* Start centre low, on the garment shoulder slope: starting at
+     shoulder-.028 put the tube top above the cap near the neck,
+     a horizontal shelf ridge across the shoulder. */
+  const start=new THREE.Vector3(side*(S.shoulder/200-.07),yy.shoulder-.056,sh.z*.35);
   const ext=wr.clone().add(wr.clone().sub(el).normalize().multiplyScalar(.15));
   const line=[start,sh,el,wr,ext],segLen=[];let total=0;
   for(let i=0;i<line.length-1;i++){const l=line[i].distanceTo(line[i+1]);segLen.push(l);total+=l;}
@@ -2220,8 +2865,20 @@ function poseSleeves(j){const yy=Y();
   const{len,prof,w,rowsS,colsS}=ref;
   const posS=ref.mesh.geometry.attributes.position.array;
   let endInfo=null;
+  /* Smooth the centreline through the shoulder/elbow bends: the raw
+     polyline kinked at the shoulder joint, creasing the tube top
+     into a shelf edge. Two [1,2,1] passes round the bend. */
+  const centers=[];
+  for(let r=0;r<=rowsS;r++)centers.push(sample(-.09+(len+.09)*r/rowsS).pos);
+  for(let pass=0;pass<2;pass++)
+   for(let r=1;r<rowsS;r++)
+    centers[r]=centers[r-1].clone().multiplyScalar(.25)
+     .add(centers[r].clone().multiplyScalar(.5))
+     .add(centers[r+1].clone().multiplyScalar(.25));
   for(let r=0;r<=rowsS;r++){const s=-.09+(len+.09)*r/rowsS;
-   const{pos:cen,tan}=sample(s);
+   const cen=centers[r];
+   const tan=(r<rowsS?centers[r+1].clone().sub(cen)
+    :cen.clone().sub(centers[r-1])).normalize();
    let lat=new THREE.Vector3().crossVectors(tan,new THREE.Vector3(0,0,1));
    if(lat.lengthSq()<1e-6)lat.set(1,0,0);lat.normalize();
    const fwd=new THREE.Vector3().crossVectors(tan,lat).normalize();
@@ -2241,9 +2898,9 @@ function poseSleeves(j){const yy=Y();
    ref.ring.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),endInfo.tan);}}}
 
 function buildAccessories(){accessories.traverse(o=>{if(o.geometry)o.geometry.dispose();});accessories.clear();const yy=Y();
- const pipeMat=new THREE.MeshStandardMaterial({color:S.pipingColor,roughness:.55});
+ const pipeMat=new THREE.MeshPhysicalMaterial({color:S.pipingColor,roughness:.42,sheen:.5,sheenRoughness:.5,specularIntensity:.25});
  const pipeR=.00042*S.pipingW; /* pipingW mm = approx diameter: default 6 -> 2.5mm radius / 5mm dia, not 13mm rod */
- const clothMat=new THREE.MeshPhysicalMaterial({map:garmentTex,side:THREE.DoubleSide,roughness:garmentMat.roughness,sheen:garmentMat.sheen,sheenRoughness:.55,specularIntensity:.55,bumpMap:weaveTex,bumpScale:.012,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+ const clothMat=new THREE.MeshPhysicalMaterial({map:garmentTex,side:THREE.DoubleSide,roughness:garmentMat.roughness,sheen:garmentMat.sheen,sheenRoughness:garmentMat.sheenRoughness,sheenColor:garmentMat.sheenColor,specularIntensity:garmentMat.specularIntensity,clearcoat:garmentMat.clearcoat,bumpMap:garmentMat.bumpMap,bumpScale:garmentMat.bumpScale,transparent:garmentMat.transparent,opacity:garmentMat.opacity,alphaMap:garmentMat.alphaMap,depthWrite:garmentMat.depthWrite,color:garmentMat.color,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
  /* collar + neckline yoke: cloth surface bridging the collar base ring
     to the garment top edge all around. Without it the collar floated
     detached above the garment top opening, leaving an uncovered skin/
@@ -2252,11 +2909,11 @@ function buildAccessories(){accessories.traverse(o=>{if(o.geometry)o.geometry.di
  {const cols=72,neckR=S.neck/100/(2*Math.PI);
   const innerPt=th=>{const front=Math.cos(th);
    let r=neckR*1.06+.006,y=yy.neck-.045;
-   if(S.collar==='none'){r=neckR*1.30+.014;y=yy.neck-.062-.028*Math.pow(Math.max(0,front),2);}
-   else if(S.collar==='v'){const w=Math.pow(Math.max(0,front),2.2);
-    y-=.165*w;r*=1+.55*w;}
+   if(S.collar==='none'){r=neckR*1.16+.008;y=yy.neck-.052-.016*Math.pow(Math.max(0,front),2);}
+   else if(S.collar==='v'){const w=Math.pow(Math.max(0,front),2.6);
+    y-=.125*w;r*=1+.34*w;}
    else if(S.collar==='drop'){const ad=Math.atan2(Math.sin(th),Math.cos(th));
-    const w=Math.exp(-ad*ad/.035);y-=.060*w;r*=1+.28*w;}
+    const w=Math.exp(-ad*ad/.022);y-=.048*w;r*=1+.20*w;}
    else if(S.collar==='low')y=yy.neck-.058;
    else if(S.collar==='square')r*=1+.22*Math.pow(Math.abs(Math.cos(2*th)),3);
    if(front<0)r*=.90; /* back ring hugs neck, no hollow opening */
@@ -2276,7 +2933,7 @@ function buildAccessories(){accessories.traverse(o=>{if(o.geometry)o.geometry.di
   gY.setAttribute('position',new THREE.Float32BufferAttribute(posY,3));
   gY.setAttribute('uv',new THREE.Float32BufferAttribute(uvY,2));
   gY.setIndex(idxY);gY.computeVertexNormals();
-  const yoke=new THREE.Mesh(gY,clothMat);yoke.castShadow=true;accessories.add(yoke);
+  const yoke=new THREE.Mesh(gY,clothMat);yoke.castShadow=true;yoke.renderOrder=2;accessories.add(yoke);
   /* Finished piping on intentional openings (none/V/drop/low). */
   if(S.collarPiping&&['none','v','drop','low'].includes(S.collar)){
    const pts=[];for(let c=0;c<cols;c++)pts.push(innerPt(c/cols*Math.PI*2));
@@ -2285,31 +2942,35 @@ function buildAccessories(){accessories.traverse(o=>{if(o.geometry)o.geometry.di
   /* collarH is the real band height in cm (the old formula turned a
      5.5cm high collar into a 9.4cm neck brace swallowing the chin). */
   const hBase=S.collarH/100*(S.collar==='low'?.6:S.collar==='high'?1.3:1)*(.92+S.collarStiff/500);
-  for(let c=0;c<=cols;c++){const th=c/cols*Math.PI*2;let r=neckR*1.06+.006,h=hBase;
+  for(let c=0;c<=cols;c++){const th=c/cols*Math.PI*2;let r=neckR*1.04+.004,h=hBase;
    const front=Math.cos(th);
-   if(S.collar==='round'){h*=.42+.58*Math.abs(Math.sin(th));r*=1.03;}
-   if(S.collar==='square'){r*=1+.22*Math.pow(Math.abs(Math.cos(2*th)),3);h*=.90+.10*Math.abs(Math.sin(th));}
-   if(S.collar==='yuanbao')h*=.60+.70*Math.max(0,front);
-   if(S.collar==='v')h*=clamp(1-Math.max(0,front)*1.9,0,1);
+   if(S.collar==='round'){h*=.30+.70*Math.pow(Math.abs(Math.sin(th)),1.4);r*=1.04;}
+   if(S.collar==='square'){r*=1+.24*Math.pow(Math.abs(Math.cos(2*th)),3);h*=.88+.12*Math.abs(Math.sin(th));}
+   if(S.collar==='yuanbao')h*=.48+.82*Math.pow(Math.max(0,front),1.5);
+   /* V/drop: band tapers smoothly INTO the neckline edge at the
+      front instead of ending in tall vertical wings beside the neck. */
+   if(S.collar==='v')h*=.55*clamp(1-Math.pow(Math.max(0,front),1.4)*1.45,.02,1);
    if(S.collar==='drop'){const ad=Math.atan2(Math.sin(th),Math.cos(th));
-    h*=clamp(1-Math.exp(-ad*ad/.02)*.95,.03,1);}
+    h*=clamp(1-Math.exp(-ad*ad/.014)*.97,.02,1);}
    if(S.collar==='low')r*=1.05;
-   if(front<0)r*=.94;
+   if(front<0)r*=.96;
    const x=r*1.14*Math.sin(th),z=r*.9*Math.cos(th);
-   /* Base overlaps the yoke inner ring (neck-.045) so no seam gap;
-      V/drop bases descend at the front with the yoke opening. */
    let baseY=yy.neck-.058;
-   if(S.collar==='v')baseY-=.155*Math.pow(Math.max(0,front),2.2);
+   if(S.collar==='v')baseY-=.118*Math.pow(Math.max(0,front),2.6);
    if(S.collar==='drop'){const ad=Math.atan2(Math.sin(th),Math.cos(th));
-    baseY-=.052*Math.exp(-ad*ad/.035);}
-   pos.push(x,baseY,z,x,baseY+Math.max(h,.0015),z);}
-  for(let c=0;c<cols;c++){const a=c*2;idx.push(a,a+2,a+1,a+1,a+2,a+3);}
+    baseY-=.042*Math.exp(-ad*ad/.022);}
+   /* Three rows: base hugs neck, top edge flares a touch — a real
+      collar band curves, it is not a straight cylinder. */
+   const hh=Math.max(h,.0015);
+   pos.push(x,baseY,z,x*1.012,baseY+hh*.55,z*1.012,x*1.032,baseY+hh,z*1.032);}
+  for(let c=0;c<cols;c++){const a=c*3;
+   idx.push(a,a+3,a+1,a+1,a+3,a+4,a+1,a+4,a+2,a+2,a+4,a+5);}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
   const uv=[],cu=(2*Math.PI*neckR)/(circAt(yy.bust)/100),cv=hBase/(S.length/100+.015);
-  for(let c=0;c<=cols;c++)uv.push(c/cols*cu,0,c/cols*cu,cv);
+  for(let c=0;c<=cols;c++)uv.push(c/cols*cu,0,c/cols*cu,cv*.55,c/cols*cu,cv);
   g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
-  const collar=new THREE.Mesh(g,clothMat);collar.castShadow=true;accessories.add(collar);
-  if(S.collarPiping){const pts=[];for(let c=0;c<cols;c++){const i=c*2+1;pts.push([pos[i*3],pos[i*3+1],pos[i*3+2]]);}
+  const collar=new THREE.Mesh(g,clothMat);collar.castShadow=true;collar.renderOrder=2;accessories.add(collar);
+  if(S.collarPiping){const pts=[];for(let c=0;c<cols;c++){const i=c*3+2;pts.push([pos[i*3],pos[i*3+1],pos[i*3+2]]);}
    const t=tube(pts,pipeR*.9,pipeMat,true);if(t)accessories.add(t);}}
  /* sleeves are persistent meshes (buildSleeves/poseSleeves), re-posed
     every frame with the arms; not rebuilt with accessories. */
@@ -2318,7 +2979,12 @@ function buildAccessories(){accessories.traverse(o=>{if(o.geometry)o.geometry.di
  const rows=+S.pipingRows;
  if(path.length&&rows>0){const variants=S.placket==='double'?[path,path.map(([t,y])=>[-t,y])]:[path];
   for(const v of variants)for(let r=0;r<rows;r++){const off=(r-(rows-1)/2)*.045;
-   const pts=v.map(([t,y])=>surf(t+off*(t>=0?1:-1),y,.006+r*.002));
+   /* Densify through a (theta,y) spline first: piping through the
+      sparse control points kinked angularly at the bust. */
+   const spline=new THREE.CatmullRomCurve3(v.map(([t,y])=>new THREE.Vector3(t,y,0)));
+   const pts=spline.getPoints(44).map(p=>{
+    const sn=surfNormal(p.x+off*(p.x>=0?1:-1),p.y,.002);
+    return sn.p.map((vv,i)=>vv+sn.n[i]*(.0045+r*.0018));});
    const t=tube(pts,pipeR,pipeMat);if(t)accessories.add(t);
    if(S.laceTrim){const laceMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.9,transparent:true,opacity:.75});
     const lt=tube(v.map(([tt,y])=>surf(tt+.07*(tt>=0?1:-1),y,.008)),pipeR*2.2,laceMat);if(lt)accessories.add(lt);}}}
@@ -2327,7 +2993,14 @@ function buildAccessories(){accessories.traverse(o=>{if(o.geometry)o.geometry.di
   /* Hem piping must break at the slit openings instead of bridging the gap
      (bridging + vertical slit piping read as a rectangular gold frame). */
   const hemHalf=slitHalfAt(1);
-  for(let c=0;c<144;c++){const th=c/144*Math.PI*2;pts.push(surf(th,hemY()+.002,.004));
+  for(let c=0;c<144;c++){const th=c/144*Math.PI*2;
+   /* Offset along the POSED surface normal: the radial surf() offset
+      is discarded by the sitting drape (ty/tz targets), so hem piping
+      lay exactly in the cloth surface, half-buried — only corner-
+      cutting fragments poked out as white needle shards on the lap. */
+   const hemOff=S.hem==='arc'?.035*Math.abs(Math.cos(th)):S.hem==='wave'?.022*Math.sin(th*6):0;
+   const sn=surfNormal(th,hemY()+hemOff+.002,.002);
+   pts.push(sn.p.map((v,i)=>v+sn.n[i]*.0035));
    let keep=true;
    if(S.slit>0)for(const side of slitSidesList()){
     const dd=Math.abs(Math.atan2(Math.sin(th-side),Math.cos(th-side)));
@@ -2357,19 +3030,35 @@ function buildAccessories(){accessories.traverse(o=>{if(o.geometry)o.geometry.di
  if((S.slitPiping||S.slitReinforce)&&S.slit>0&&S.slitSides!=='none'){
   const sides=slitSidesList();
   if(S.slitPiping)for(const side of sides)for(const sgn of[-1,1]){
-   /* Sitting: only the front 開衩 edge piping. The back edge dives
-      beside/behind the seat where its cloth is contact-clipped, so its
-      tube hung in air as gold cords with cut ends beside the hand. */
-   if(isSitting()&&sgn!== -Math.sign(side))continue;
+   /* Sitting: no slit-edge piping tube. The front edge is buried
+      under the lap panel wall overhang, so only a middle section of
+      tube poked through the lap top as a white needle fragment with
+      cut ends (school-preset close-up), however it was offset or
+      extended; the back edge dives beside/behind the seat where its
+      cloth is contact-clipped. Hem piping + the narrow lining band
+      define the sitting slit edge instead. */
+   if(isSitting())continue;
    const pts=[];
-   for(let i=0;i<=72;i++){const f=i/72,y=hemY()+S.slit/100*(1-f)-.004*(1-f);
+   /* Sitting: extend the front-edge piping up the side seam to the
+      hip. Starting at the parametric slit top posed it halfway along
+      the drape edge (anchor depth mapping), so only a buried middle
+      section poked through the lap panel as a white needle fragment
+      with a cut end. A continuous hip-to-hem line reads as the slit
+      edge piping; offset proud of the panel wall, tapering into the
+      cloth at the hip. */
+   const yTop=isSitting()?yy.hip-.010:hemY()+S.slit/100;
+   for(let i=0;i<=72;i++){const f=i/72;
+    const y=yTop+(hemY()-.004-yTop)*f;
+    const depth=clamp((hemY()+S.slit/100-y)/Math.max(.01,S.slit/100),0,1);
     /* Piping just inside the cloth edge (half-.008 rad), dense points
        following the posed edge separation via surf() so the tube hugs
        the exact cloth curve; keepAll so the tube is one continuous
        curve per edge — dropping seat-pooled points left jagged gold
        fragments pooled on the seat, sparse points left straight rods. */
-    const half=Math.max(.03,slitHalfAt(f)-.008);
-    pts.push(surf(side+sgn*half,y,.0006));}
+    const half=Math.max(.03,slitHalfAt(depth)-.008);
+    const sn=surfNormal(side+sgn*half,y,.001);
+    const off=isSitting()?.0055*(.25+.75*smooth(0,.15,f)):.003;
+    pts.push(sn.p.map((v,i)=>v+sn.n[i]*off));}
    for(const t of pipingRuns(pts,pipeR*.78,pipeMat,false,
     pts.map(p=>!underSeat(p)&&!(isSitting()&&p[1]<yy.hip-.055&&p[2]<.20)),true))accessories.add(t);}
   if(S.slitReinforce)for(const side of sides){
@@ -2377,22 +3066,39 @@ function buildAccessories(){accessories.traverse(o=>{if(o.geometry)o.geometry.di
       oriented to the cloth normal (was at side-.15 for both sides —
       on the back panel for the left slit — with arbitrary rotation). */
    const thF=side-Math.sign(side)*(slitHalfAt(.04)+.035);
-   const{p,n}=surfNormal(thF,hemY()+S.slit/100-.012,.002);
+   /* Sitting: the parametric slit top poses mid-lap, where the cone
+      poked through the panel as a beige spike; seat it at the hip
+      side seam, at the top of the extended slit piping. */
+   const{p,n}=surfNormal(thF,isSitting()?yy.hip-.020:hemY()+S.slit/100-.012,.002);
    const tri=new THREE.Mesh(new THREE.ConeGeometry(.009,.020,3),pipeMat);
-   tri.position.set(...p);tri.scale.set(1,1,.35);
+   tri.position.set(p[0]+n[0]*.004,p[1]+n[1]*.004,p[2]+n[2]*.004);
+   tri.scale.set(1,1,.35);
    tri.lookAt(p[0]+n[0],p[1]+n[1],p[2]+n[2]);tri.rotateX(Math.PI);
    accessories.add(tri);}}
  /* closures + frogs */
  const showFrogs=S.closure==='frog';
  if(showFrogs){
   if(S.frogPos==='placket'||S.frogPos==='all'){
-   if(path.length){const curve=new THREE.CatmullRomCurve3(path.map(([t,y])=>new THREE.Vector3(t,y,0)));
-    for(let i=0;i<S.frogCount;i++){const f=S.frogCount===1?0:i/(S.frogCount-1)*.96;
+   if(path.length&&S.placket==='double'){
+    /* 雙襟: one collar frog + PAIRED frogs seated across both curves
+       at matching heights (frogs on one side only left the other
+       curve bare and the pair read as a bib outline). */
+    placeFrog(0,yy.neck-.052,.008);
+    const pairs=Math.max(2,Math.ceil((S.frogCount-1)/2)+1);
+    for(const sgn of[1,-1]){
+     const curve=new THREE.CatmullRomCurve3(path.map(([t,y])=>new THREE.Vector3(sgn*t,y,0)));
+     for(let i=0;i<pairs;i++){const f=pairs===1?.5:.14+i/(pairs-1)*.76;
+      const p=curve.getPoint(f),tan=curve.getTangent(f);
+      const ang=Math.atan2(tan.y,tan.x*.16)+Math.PI/2;
+      placeFrog(p.x,p.y,.007,ang);}}}
+   else if(path.length){const curve=new THREE.CatmullRomCurve3(path.map(([t,y])=>new THREE.Vector3(t,y,0)));
+    for(let i=0;i<S.frogCount;i++){const f=S.frogCount===1?.1:.03+i/(S.frogCount-1)*.93;
      const p=curve.getPoint(f),tan=curve.getTangent(f);
      /* Frog axis across the placket line, not random horizontal. */
      const ang=Math.atan2(tan.y,tan.x*.16)+Math.PI/2;
-     placeFrog(p.x,p.y,.005,ang);}}
-   else for(let i=0;i<S.frogCount;i++)placeFrog(0,yy.neck-.055-i*.09);}
+     placeFrog(p.x,p.y,.007,ang);}}
+   else if(S.placket!=='none')for(let i=0;i<S.frogCount;i++)placeFrog(0,yy.neck-.055-i*.09);
+   else placeFrog(0,yy.neck-.052,.008); /* 無襟： collar frog only, back closure */}
   if(S.frogPos==='collar')placeFrog(0,yy.neck-.048,.010);
   if(S.frogPos==='waist')for(let i=0;i<Math.min(3,S.frogCount);i++)placeFrog(Math.PI/2,yy.waist+.05-i*.09);
   if((S.frogPos==='slit'||S.frogPos==='all')&&S.slit>0)
@@ -2430,14 +3136,25 @@ function buildAccessories(){accessories.traverse(o=>{if(o.geometry)o.geometry.di
   const pts=[surf(side-.35,yy.hip+.02,.008),surf(side-.3,yy.hip-.12,.008)];
   const t=tube(pts,.004,pipeMat);if(t)accessories.add(t);}
  if(S.embroidery){const em=new THREE.MeshStandardMaterial({color:S.pipingColor,roughness:.4,metalness:.35});
-  const spots=S.embroideryPos==='chest'?[[.45,yy.bust+.04]]:S.embroideryPos==='hem'?[[0,hemY()+.14],[.8,hemY()+.1],[-.8,hemY()+.1]]
+  const spots=S.embroideryPos==='chest'?[[.40,yy.bust+.035]]:S.embroideryPos==='hem'?[[0,hemY()+.14],[.8,hemY()+.1],[-.8,hemY()+.1]]
    :S.embroideryPos==='collar'?[[.3,yy.neck-.06],[-.3,yy.neck-.06]]
    :[[.5,yy.bust],[-.6,yy.waist+.1],[.3,yy.hip-.15],[-.4,hemY()+.2],[2.8,yy.bust]];
-  for(const[th,y]of spots){const ring=new THREE.Mesh(new THREE.TorusGeometry(.035,.005,8,32),em);
-   ring.position.set(...surf(th,y,.012));
-   ring.lookAt(ring.position.x+Math.sin(th),ring.position.y,ring.position.z+Math.cos(th));accessories.add(ring);
-   const dot=new THREE.Mesh(new THREE.SphereGeometry(.012,14,10),em);
-   dot.position.set(...surf(th,y,.016));accessories.add(dot);}}}
+  /* Small plum-blossom motif (~2.6cm): the old 7cm torus + ball read
+     as a giant gold ring/monocle on the chest. */
+  for(const[th,y]of spots){const{p,n}=surfNormal(th,y,.006);
+   const motif=new THREE.Group();motif.position.set(...p);
+   motif.lookAt(p[0]+n[0],p[1]+n[1],p[2]+n[2]);
+   for(let i=0;i<5;i++){const a=i/5*Math.PI*2+.5;
+    const petal=new THREE.Mesh(new THREE.SphereGeometry(.0075,14,10),em);
+    petal.position.set(Math.cos(a)*.0105,Math.sin(a)*.0105,.002);
+    petal.scale.set(1,1,.38);motif.add(petal);}
+   const dot=new THREE.Mesh(new THREE.SphereGeometry(.0042,12,10),em);
+   dot.position.z=.005;motif.add(dot);
+   for(const[dx,dy,rz]of[[-.016,-.013,.7],[.015,-.015,-.6]]){
+    const leaf=new THREE.Mesh(new THREE.SphereGeometry(.008,14,10),em);
+    leaf.position.set(dx,dy,.001);leaf.scale.set(1.7,.55,.3);
+    leaf.rotation.z=rz;motif.add(leaf);}
+   accessories.add(motif);}}}
 
 function riskScore(){const fab=FABRICS[S.fabric];
  let score=18;
@@ -2484,7 +3201,7 @@ function specText(){const fab=FABRICS[S.fabric],L=(k,v)=>LABELS[k]?.[v]||v;
 扣合：${L('closure',S.closure)}
 花鈕：${L('frogStyle',S.frogStyle)}｜數量 ${S.frogCount}｜大小 ${S.frogSize}%｜顏色 ${S.frogColor}｜材質 ${L('frogMaterial',S.frogMaterial)}｜位置 ${L('frogPos',S.frogPos)}
 開衩：${S.slit} cm｜${L('slitSides',S.slitSides)}｜${L('slitShape',S.slitShape)}｜衩邊緄邊 ${S.slitPiping?'有':'無'}｜衩頭三角套結加固 ${S.slitReinforce?'有（必須）':'無（不建議）'}
-坐姿後襬：${L('backHem',S.backHem)}\n其他：${S.belt?'腰帶 '+S.beltColor+'｜':''}${S.pockets?'隱形側袋｜':''}${S.safetyShorts?'配安全褲／底裙｜':''}爆衩相對風險估計 ${riskScore()}/100
+坐姿後襬：${L('backHem',S.backHem)}\n其他：${S.belt?'腰帶 '+S.beltColor+'｜':''}${S.pockets?'隱形側袋｜':''}${S.safetyShorts?'配安全褲／底裙｜':''}鞋：${L('shoe',S.shoe)}${S.shoe!=='none'?' '+S.shoeColor:''}｜爆衩相對風險估計 ${riskScore()}/100
 製作 notes：
 ・歸拔：臀部布料歸攏、衩邊拔長定型（拔衩），靜止貼腿、行走流暢散開；衩線微調 0.5–1 cm 帶弧度（撇衩）。
 ・衩頭內側燙牽條襯，側縫倒針，剪口留 1–2 mm，打三角套結分散應力。
@@ -2508,23 +3225,57 @@ function updateGarmentDynamic(){if(!garmentDyn||nedo.on)return;
     index) need refreshing so the inner surface shades with the cloth. */
  if(liningMesh.geometry!==garmentMesh.geometry)liningMesh.geometry.computeVertexNormals();
  bodyGeomData={positions:new Float32Array(attr.array),triangles:bodyGeomData.triangles};}
+let lastShadeKey='',lastGeomKey='',lastMannKey='';
+function applyFabric(){const fab=FABRICS[S.fabric],sh=FABRIC_SHADE[S.fabric]||FABRIC_SHADE.silk;
+ const sheenF=.25+.75*S.sheen/100;
+ for(const m of[garmentMat,sleeveMat]){
+  m.roughness=clamp(fab.rough-(S.sheen-50)/420,.30,.97);
+  m.sheen=sh.sheenAmt*sheenF;m.sheenRoughness=sh.sheenRough;
+  m.specularIntensity=sh.spec*(.55+.45*S.sheen/100);
+  m.clearcoat=sh.clear;m.clearcoatRoughness=.5;
+  m.bumpMap=weaveTexes[sh.bump];m.bumpScale=sh.bumpScale;
+  m.transparent=sh.opacity<1;m.opacity=sh.opacity;
+  m.alphaMap=sh.alpha?laceAlphaTex:null;
+  m.depthWrite=sh.opacity>=1;
+  m.color.setScalar(sh.darken||1);
+  /* Velvet/lace/chiffon sheen carries the dye colour (pile rim);
+     satin sheen is warm white. */
+  /* Sheen tinted by the dye: warm-white sheen washed black satin
+     (modern lap) and deep velvet to flat grey at grazing angles. */
+  m.sheenColor.set(S.baseColor).lerp(new THREE.Color(0xffe9c9),
+   S.fabric==='velvet'||S.fabric==='wool'?.42:.58);
+  m.specularColor.set(S.fabric==='brocade'?0xffe2b0:0xffffff);}
+ garmentMat.wireframe=wire;
+ const key=S.fabric+'/'+(sh.alpha?'a':'')+'/'+(sh.opacity<1?'t':'');
+ if(key!==lastShadeKey){lastShadeKey=key;
+  garmentMat.needsUpdate=true;sleeveMat.needsUpdate=true;}}
 function rebuild(){const fab=FABRICS[S.fabric];
- garmentMat.roughness=clamp(fab.rough-(S.sheen-50)/250,.22,.95);
- garmentMat.sheen=S.sheen/100*.4;garmentMat.wireframe=wire;
- sleeveMat.roughness=garmentMat.roughness;sleeveMat.sheen=garmentMat.sheen;
- liningMat.color.set(S.liningColor).multiplyScalar(S.pose==='cross'?.21:.34); /* .27 rendered cream lining as flat grey; cross lift exposes the band, so shade it deeper there */liningMat.emissive.set(S.liningColor).multiplyScalar(.004);
+ applyFabric();
+ liningMat.color.set(S.liningColor).multiplyScalar(S.pose==='cross'?.30:.44); /* shaded but not flat grey; cross lift exposes the band, so shade it deeper there */liningMat.emissive.set(S.liningColor).multiplyScalar(.004);
  /* With a lining, the outer cloth is FrontSide only and the lining
     mesh (BackSide, same geometry) is the one continuous inner
     surface seen inside the slit / under the hem. DoubleSide outer
     cloth fought the lining for back faces, showing pink lining
     patches through folded lap triangles. */
  garmentMat.side=S.lining?THREE.FrontSide:THREE.DoubleSide;
- garmentMat.needsUpdate=true;
- const g=buildGarmentGeometry();
- garmentMesh.geometry.dispose();garmentMesh.geometry=g;
- liningMesh.geometry=g.userData.liningGeometry||g;liningMesh.visible=S.lining;
+ /* Geometry cache: fabric/colour/sheen/collar/placket/frog edits do
+    not change the cloth mesh — rebuilding it (1.2s sitting in the
+    harness) on every slider tick made the panel feel frozen. Only
+    shape/pose/slit/shoe inputs rebuild geometry; accessories and
+    sleeves still rebuild so piping/frogs follow every edit. */
+ const geomKey=[S.type,S.fit,S.length,S.hem,S.ease,S.height,S.bust,S.waist,S.hip,
+  S.slit,S.slitSides,S.slitShape,S.pose,S.backHem,S.shoe].join('/');
+ if(geomKey!==lastGeomKey||!garmentMesh.geometry.attributes.position){
+  lastGeomKey=geomKey;
+  const g=buildGarmentGeometry();
+  garmentMesh.geometry.dispose();garmentMesh.geometry=g;
+  liningMesh.geometry=g.userData.liningGeometry||g;}
+ liningMesh.visible=S.lining;
  figure.position.y=isSitting()?sitOffset():0;
- buildMannequin();buildAccessories();buildSleeves();refreshTexture();updateRisk();fitWarnings();
+ const mannKey=[S.pose,S.height,S.bust,S.waist,S.hip,S.shoulder,S.type,S.fit,
+  S.ease,S.length,S.sleeve==='sleeveless',S.shoe,S.shoeColor,S.safetyShorts].join('/');
+ if(mannKey!==lastMannKey){lastMannKey=mannKey;buildMannequin();}
+ buildAccessories();buildSleeves();refreshTexture();updateRisk();fitWarnings();
  $('#fabricNote').textContent=fab.note;
  $('#closureNote').textContent={frog:'傳統花鈕兼具扣合與裝飾，手工盤結。',
   hiddenFrog:'隱藏花鈕縫製在領口或襟體內側的暗折、滾邊或雙層布料之間，正面只見緄邊線條。',
@@ -2561,19 +3312,19 @@ $('#unitIn').onclick=()=>{unit='in';$('#unitIn').classList.add('on');$('#unitCm'
 const PRESETS={
  school:{type:'changshan',fit:'regular',length:108,hem:'straight',ease:6,slit:32,slitSides:'both',slitShape:'curved',
   fabric:'school',baseColor:'#a8c8e8',pipingColor:'#ffffff',pipingRows:1,collar:'standard',collarH:4,sleeve:'cross',sleeveLen:24,
-  placket:'slant',closure:'frog',frogStyle:'bar',frogCount:5,frogColor:'#7fa8c9',lining:true,liningColor:'#ffffff',safetyShorts:true,patScale:4,pattern:'plain'},
+  placket:'slant',closure:'frog',frogStyle:'bar',frogCount:5,frogSize:100,frogColor:'#7fa8c9',lining:true,liningColor:'#ffffff',safetyShorts:true,embroidery:false,belt:false,pockets:false,laceTrim:false,shoe:'low',shoeColor:'#1c1a1a',patScale:4,pattern:'plain'},
  shanghai:{type:'cheongsam',fit:'tight',length:128,hem:'straight',ease:2.5,slit:48,fabric:'silk',baseColor:'#14532d',
   pipingColor:'#c9a45c',pipingRows:2,collar:'high',collarH:4.6,sleeve:'short',sleeveLen:16,placket:'slant',
-  closure:'frog',frogStyle:'ruyi',frogCount:6,frogColor:'#c9a45c',patScale:4.2,pattern:'peony'},
+  closure:'frog',frogStyle:'ruyi',frogCount:6,frogSize:100,frogColor:'#c9a45c',embroidery:false,belt:false,pockets:false,laceTrim:false,safetyShorts:false,shoe:'high',shoeColor:'#1c1a1a',patScale:4.2,pattern:'peony'},
  wedding:{type:'cheongsam',fit:'regular',length:138,hem:'arc',ease:3,slit:42,fabric:'brocade',baseColor:'#a31621',
   pipingColor:'#e5c15c',pipingRows:2,collar:'yuanbao',collarH:4.2,sleeve:'threequarter',sleeveLen:42,placket:'double',
-  closure:'frog',frogStyle:'doublejoy',frogCount:7,frogColor:'#e5c15c',embroidery:true,embroideryPos:'chest',patScale:4,pattern:'cloud'},
+  closure:'frog',frogStyle:'doublejoy',frogCount:7,frogSize:100,frogColor:'#e5c15c',embroidery:true,embroideryPos:'chest',belt:false,pockets:false,laceTrim:false,safetyShorts:false,shoe:'high',shoeColor:'#a31621',patScale:4,pattern:'cloud'},
  modern:{type:'cheongsam',fit:'regular',length:112,hem:'straight',ease:4,slit:36,fabric:'stretch',baseColor:'#22242a',
   pipingColor:'#22242a',pipingRows:0,collar:'low',collarH:3,sleeve:'sleeveless',sleeveLen:0,placket:'none',
-  closure:'metal',frogCount:4,patScale:4,pattern:'plain'},
+  closure:'metal',frogCount:4,frogSize:100,frogColor:'#43464e',cuffPiping:false,embroidery:false,belt:false,pockets:false,laceTrim:false,safetyShorts:false,shoe:'high',shoeColor:'#1c1a1a',liningColor:'#2a2c33',patScale:4,pattern:'plain'},
  summer:{type:'changshan',fit:'loose',length:115,hem:'arc',ease:9,slit:32,fabric:'linen',baseColor:'#e8e0cc',
   pipingColor:'#7fb3a3',pipingRows:1,collar:'round',collarH:3.5,sleeve:'cross',sleeveLen:26,placket:'round',
-  closure:'hiddenFrog',frogStyle:'leaf',frogCount:4,frogColor:'#7fb3a3',lining:false,patScale:4.2,pattern:'bamboo'}};
+  closure:'hiddenFrog',frogStyle:'leaf',frogCount:4,frogSize:100,frogColor:'#7fb3a3',lining:false,embroidery:false,belt:false,pockets:false,laceTrim:false,safetyShorts:false,shoe:'low',shoeColor:'#c8a186',patScale:4.2,pattern:'bamboo'}};
 $$('#presets button').forEach(b=>b.onclick=()=>{const p={...PRESETS[b.dataset.preset]};
   const pat=p.pattern;delete p.pattern;Object.assign(S,p);
   const f=FABRICS[S.fabric];S.sheen=f.sheen;S.stiffness=f.stiff;S.elasticity=f.elas;

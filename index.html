@@ -22,7 +22,9 @@ main{max-width:1440px;margin:0 auto;padding:0 1rem 3rem}
 .card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:1rem;box-shadow:0 10px 30px rgba(0,0,0,.35)}
 #viewWrap{position:sticky;top:.6rem}
 @media(max-width:900px){#viewWrap{position:static}}
-#gl{width:100%;height:640px;display:block;border-radius:12px;background:linear-gradient(180deg,#2e2620,#191410);touch-action:none}
+#gl{width:100%;height:640px;display:block;border-radius:12px;background:linear-gradient(180deg,#2e2620,#191410);touch-action:none;transition:opacity .18s ease,transform .28s ease}
+#gl.poseFade{opacity:.12;transform:scale(.992)}
+@media(prefers-reduced-motion:reduce){#gl{transition:none}}
 @media(max-width:600px){#gl{height:480px}}
 .toolbar{display:flex;flex-wrap:wrap;gap:.45rem;margin:.6rem 0}
 button,.btn{background:#3a2d21;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:.45rem .8rem;cursor:pointer;font:inherit;font-size:.92rem}
@@ -61,7 +63,35 @@ ol.steps li{margin:.5rem 0}
 pre#spec{white-space:pre-wrap;background:#120e0b;border:1px solid var(--line);border-radius:12px;padding:1rem;font-family:inherit;max-height:480px;overflow:auto}
 footer{text-align:center;color:var(--muted);padding:2rem 1rem;font-size:.9rem}
 footer a{color:var(--gold)}
-@media print{header,nav,.studio .controls,#viewWrap .toolbar,footer{display:none}body{background:#fff;color:#000}.card{box-shadow:none;border:none}pre#spec{max-height:none}}
+#glPrint{display:none}
+@media(max-width:900px){
+ /* Keep the preview pinned while scrolling controls on mobile:
+    the card dissolves (display:contents) so the canvas can stick
+    across the whole studio column. */
+ .studio{display:block}
+ #viewWrap{display:contents}
+ #gl{position:sticky;top:0;z-index:6;height:320px;border-radius:0 0 12px 12px;
+  box-shadow:0 8px 24px rgba(0,0,0,.45)}
+ #viewWrap .toolbar,#viewWrap .note,#viewWrap h3,#riskBar{margin-left:.2rem;margin-right:.2rem}
+}
+@media print{
+ @page{margin:12mm}
+ header,nav,footer,section.edu,#pattern{display:none!important}
+ body{background:#fff;color:#000}
+ main{padding:0;max-width:none}
+ .studio{display:grid;grid-template-columns:60mm 1fr;gap:6mm}
+ #viewWrap{position:static}
+ #viewWrap .toolbar,#viewWrap .note,#viewWrap h3,#riskBar{display:none!important}
+ #gl{display:none}
+ #glPrint{display:block;width:60mm;height:150mm;object-fit:cover;border-radius:4mm}
+ .controls>.card{display:none}
+ .controls>#exportCard{display:block}
+ .card{background:#fff;border:none;box-shadow:none;color:#000;padding:0}
+ #exportCard h2{color:#000}
+ #exportCard .toolbar{display:none}
+ pre#spec{background:#fff;color:#000;border:1px solid #999;max-height:none;
+  font-size:10.5pt;line-height:1.55}
+}
 </style>
 <script type="importmap">
 {"imports":{
@@ -87,16 +117,16 @@ footer a{color:var(--gold)}
 <canvas id="gl" aria-label="3D 長衫旗袍預覽，可拖曳旋轉、滾輪縮放"></canvas>
 <div class="toolbar" role="group" aria-label="視角">
 <button data-view="front">正面 Front</button><button data-view="side">側面 Side</button><button data-view="back">背面 Back</button>
-<button id="btnRotate" aria-pressed="false">自動旋轉</button>
-<button id="btnMannequin" class="on" aria-pressed="true">人台</button>
-<button id="btnWire" aria-pressed="false">線框</button>
+<button id="btnRotate" aria-pressed="false">自動旋轉 Rotate</button>
+<button id="btnMannequin" class="on" aria-pressed="true">人台 Mannequin</button>
+<button id="btnWire" aria-pressed="false">線框 Wireframe</button>
 </div>
 <div class="toolbar" role="group" aria-label="姿勢">
 <button data-pose="stand" class="on">站立 Standing</button>
 <button data-pose="walk">行走 Walking</button>
 <button data-pose="sit">優雅坐姿 Sitting gently</button>
 <button data-pose="sitSlant">斜放雙腿 Side-slant</button>
-<button data-pose="cross">翹二郎腿（風險示範）</button>
+<button data-pose="cross">翹二郎腿 Crossed legs（風險示範）</button>
 </div>
 <div class="toolbar" role="group" aria-label="坐姿後襬">
 <label>坐姿後襬 Back hem
@@ -106,8 +136,8 @@ footer a{color:var(--gold)}
 </select></label>
 </div>
 <div class="toolbar">
-<button id="btnNedo" aria-pressed="false">啟動 NeDO 布料模擬</button>
-<button id="btnShot">下載預覽 PNG</button>
+<button id="btnNedo" aria-pressed="false">啟動 NeDO 布料模擬 Cloth sim</button>
+<button id="btnShot">下載預覽 PNG Preview</button>
 </div>
 <p class="note" id="nedoStatus">NeDO 布料模擬未啟動；目前為參數化預覽。NeDO 需要 WebGPU（桌面版 Chrome／Edge 最佳）。</p>
 <p class="note" id="fitWarn" role="status"></p>
@@ -120,20 +150,20 @@ footer a{color:var(--gold)}
 <div class="card">
 <h2 style="color:var(--gold);margin-top:0">款式預設 Presets</h2>
 <div class="toolbar" id="presets">
-<button data-preset="school">香港校服長衫（粉藍）</button>
-<button data-preset="shanghai">經典海派旗袍</button>
-<button data-preset="wedding">婚嫁紅織錦</button>
-<button data-preset="modern">現代極簡暗扣款</button>
-<button data-preset="summer">夏日棉麻長衫</button>
+<button data-preset="school">香港校服長衫 School（粉藍）</button>
+<button data-preset="shanghai">經典海派旗袍 Shanghai</button>
+<button data-preset="wedding">婚嫁紅織錦 Wedding</button>
+<button data-preset="modern">現代極簡暗扣款 Modern</button>
+<button data-preset="summer">夏日棉麻長衫 Summer</button>
 </div>
 
 <details open><summary>衣型與尺寸 Garment &amp; Measurements</summary><div class="sec">
 <div class="grid">
 <label>衣型 Type<select data-k="type"><option value="cheongsam">旗袍（臀下明顯收窄）</option><option value="changshan">長衫（下襬較寬、直身）</option></select></label>
-<label>合身度 Fit<select data-k="fit"><option value="loose">寬鬆</option><option value="regular" selected>合身</option><option value="tight">貼身</option></select></label>
+<label>合身度 Fit<select data-k="fit"><option value="loose">寬鬆 Loose</option><option value="regular" selected>合身 Regular</option><option value="tight">貼身 Tight</option></select></label>
 <label>衣長 Length <span class="val" data-val="length"></span><input type="range" data-k="length" min="65" max="145" step="1" value="118"></label>
-<label>衣長預設<select id="lengthPreset"><option value="">自訂</option><option value="80">短款（大腿）</option><option value="100">及膝</option><option value="118">小腿</option><option value="138">及踝</option></select></label>
-<label>下襬形狀 Hem<select data-k="hem"><option value="straight">平直</option><option value="arc">圓弧</option><option value="wave">波浪</option></select></label>
+<label>衣長預設 Length preset<select id="lengthPreset"><option value="">自訂 Custom</option><option value="80">短款 Short（大腿）</option><option value="100">及膝 Knee</option><option value="118">小腿 Calf</option><option value="138">及踝 Ankle</option></select></label>
+<label>下襬形狀 Hem<select data-k="hem"><option value="straight">平直 Straight</option><option value="arc">圓弧 Arc</option><option value="wave">波浪 Wave</option></select></label>
 <label>鬆量 Ease（cm）<span class="val" data-val="ease"></span><input type="range" data-k="ease" min="0" max="14" step="0.5" value="4"></label>
 </div>
 <p class="note">三圍會自動調整胸、腰、臀曲線。單位：
@@ -145,19 +175,21 @@ footer a{color:var(--gold)}
 <label>臀圍 Hip<input type="number" data-k="hip" value="92" min="65" max="150" step="0.1"></label>
 <label>肩寬 Shoulder<input type="number" data-k="shoulder" value="38" min="28" max="55" step="0.1"></label>
 <label>頸圍 Neck<input type="number" data-k="neck" value="34" min="26" max="50" step="0.1"></label>
+<label>鞋款 Shoes<select data-k="shoe"><option value="none">無鞋 Barefoot</option><option value="low">低跟 Low heel（約3.5cm）</option><option value="high" selected>高跟 High heel（約7cm）</option></select></label>
+<label>鞋色 Shoe colour<input type="color" data-k="shoeColor" value="#1c1a1a"></label>
 </div>
 </div></details>
 
 <details open><summary>開衩 Side Slit</summary><div class="sec"><div class="grid">
 <label>開衩長度 Slit length <span class="val" data-val="slit"></span><input type="range" data-k="slit" min="0" max="70" step="1" value="38"></label>
-<label>開衩預設<select id="slitPreset"><option value="">自訂</option><option value="15">低衩（膝下至膝上）</option><option value="35">中衩（大腿中段）</option><option value="55">高衩（近胯）</option></select></label>
+<label>開衩預設 Slit preset<select id="slitPreset"><option value="">自訂 Custom</option><option value="15">低衩 Low（膝下至膝上）</option><option value="35">中衩 Mid（大腿中段）</option><option value="55">高衩 High（近胯）</option></select></label>
 <label>開衩側 Sides<select data-k="slitSides"><option value="both">雙側</option><option value="left">單側（左）</option><option value="right">單側（右）</option><option value="none">無開衩</option></select></label>
 <label>衩形 Shape<select data-k="slitShape"><option value="curved">弧形撇衩（拔衩效果）</option><option value="straight">直線</option></select></label>
-<label class="check"><input type="checkbox" data-k="slitReinforce" checked>衩頭三角套結加固</label>
-<label class="check"><input type="checkbox" data-k="slitPiping" checked>衩邊緄邊</label>
+<label class="check"><input type="checkbox" data-k="slitReinforce" checked>衩頭三角套結加固 Slit-top bar tack</label>
+<label class="check"><input type="checkbox" data-k="slitPiping" checked>衩邊緄邊 Slit piping</label>
 </div><p class="note">弧形撇衩模擬傳統「拔衩」：衩邊經熨拔拉長定型，靜止時自然貼腿微撇，行走時流暢散開。</p></div></details>
 
-<details><summary>布料與材質 Fabric</summary><div class="sec"><div class="grid">
+<details open><summary>布料與材質 Fabric</summary><div class="sec"><div class="grid">
 <label>材質 Material<select data-k="fabric">
 <option value="silk">真絲 Silk</option><option value="brocade">織錦緞 Brocade</option><option value="cotton">棉 Cotton</option>
 <option value="linen">麻 Linen</option><option value="wool">羊毛呢 Wool</option><option value="velvet">絲絨 Velvet</option>
@@ -168,44 +200,44 @@ footer a{color:var(--gold)}
 <label>垂墜／挺括 Drape–stiffness <span class="val" data-val="stiffness"></span><input type="range" data-k="stiffness" min="0" max="100" value="35"></label>
 <label>彈性 Elasticity <span class="val" data-val="elasticity"></span><input type="range" data-k="elasticity" min="0" max="100" value="10"></label>
 <label class="check"><input type="checkbox" data-k="lining" checked>內襯 Lining</label>
-<label>內襯顏色<input type="color" data-k="liningColor" value="#f5ead6"></label>
+<label>內襯顏色 Lining colour<input type="color" data-k="liningColor" value="#f5ead6"></label>
 </div><p class="note" id="fabricNote"></p></div></details>
 
-<details><summary>領 Collar（立領）</summary><div class="sec"><div class="grid">
-<label>領型<select data-k="collar">
-<option value="standard">標準立領</option><option value="round">圓領</option><option value="square">方領</option>
-<option value="yuanbao">元寶領</option><option value="low">低領</option><option value="high">高領</option>
-<option value="v">V領</option><option value="drop">水滴領</option><option value="none">無領</option></select></label>
+<details><summary>領 Collar（立領 Mandarin collar）</summary><div class="sec"><div class="grid">
+<label>領型 Collar type<select data-k="collar">
+<option value="standard">標準立領 Standard</option><option value="round">圓領 Round</option><option value="square">方領 Square</option>
+<option value="yuanbao">元寶領 Yuanbao</option><option value="low">低領 Low</option><option value="high">高領 High</option>
+<option value="v">V領 V-neck</option><option value="drop">水滴領 Drop</option><option value="none">無領 None</option></select></label>
 <label>領高 Collar height <span class="val" data-val="collarH"></span><input type="range" data-k="collarH" min="1" max="9" step="0.5" value="4.5"></label>
 <label>領挺度 Stiffness <span class="val" data-val="collarStiff"></span><input type="range" data-k="collarStiff" min="0" max="100" value="70"></label>
-<label class="check"><input type="checkbox" data-k="collarPiping" checked>領邊緄邊</label>
+<label class="check"><input type="checkbox" data-k="collarPiping" checked>領邊緄邊 Collar piping</label>
 </div></div></details>
 
 <details><summary>袖 Sleeves</summary><div class="sec"><div class="grid">
-<label>袖型<select data-k="sleeve">
-<option value="cross">十字袖（連身）</option><option value="long">長袖</option><option value="short">短袖</option>
-<option value="threequarter">四分袖（七分）</option><option value="sleeveless">無袖</option><option value="cap">蓋袖</option>
-<option value="flare">喇叭袖</option><option value="puff">泡泡袖</option></select></label>
+<label>袖型 Sleeve type<select data-k="sleeve">
+<option value="cross">十字袖 Cross-cut（連身）</option><option value="long">長袖 Long</option><option value="short">短袖 Short</option>
+<option value="threequarter">七分袖 3/4</option><option value="sleeveless">無袖 Sleeveless</option><option value="cap">蓋袖 Cap</option>
+<option value="flare">喇叭袖 Flare</option><option value="puff">泡泡袖 Puff</option></select></label>
 <label>袖長 Sleeve length <span class="val" data-val="sleeveLen"></span><input type="range" data-k="sleeveLen" min="0" max="65" value="22"></label>
 <label>袖寬 Sleeve width <span class="val" data-val="sleeveW"></span><input type="range" data-k="sleeveW" min="50" max="160" value="100"></label>
-<label class="check"><input type="checkbox" data-k="cuffPiping" checked>袖口緄邊</label>
+<label class="check"><input type="checkbox" data-k="cuffPiping" checked>袖口緄邊 Cuff piping</label>
 </div></div></details>
 
 <details><summary>襟與緄邊 Placket &amp; Piping</summary><div class="sec"><div class="grid">
-<label>襟型<select data-k="placket">
-<option value="slant">斜襟</option><option value="square">方襟</option><option value="round">圓襟</option>
-<option value="straight">直襟</option><option value="double">雙襟</option><option value="pipa">琵琶襟</option>
-<option value="ruyi">如意襟</option><option value="none">無襟（背拉鏈）</option></select></label>
+<label>襟型 Placket type<select data-k="placket">
+<option value="slant">斜襟 Slant</option><option value="square">方襟 Square</option><option value="round">圓襟 Round</option>
+<option value="straight">直襟 Straight</option><option value="double">雙襟 Double</option><option value="pipa">琵琶襟 Pipa</option>
+<option value="ruyi">如意襟 Ruyi</option><option value="none">無襟 None（背拉鏈）</option></select></label>
 <label>緄邊行數 Piping rows<select data-k="pipingRows"><option value="0">無緄</option><option value="1" selected>單緄</option><option value="2">雙緄</option><option value="3">三緄</option></select></label>
-<label>緄邊寬度 <span class="val" data-val="pipingW"></span><input type="range" data-k="pipingW" min="2" max="14" value="6"></label>
-<label>緄邊顏色<input type="color" data-k="pipingColor" value="#c9a45c"></label>
-<label class="check"><input type="checkbox" data-k="laceTrim">蕾絲花邊飾邊</label>
+<label>緄邊寬度 Piping width <span class="val" data-val="pipingW"></span><input type="range" data-k="pipingW" min="2" max="14" value="6"></label>
+<label>緄邊顏色 Piping colour<input type="color" data-k="pipingColor" value="#c9a45c"></label>
+<label class="check"><input type="checkbox" data-k="laceTrim">蕾絲花邊飾邊 Lace trim</label>
 <label class="check"><input type="checkbox" data-k="embroidery">刺繡 Embroidery</label>
-<label>刺繡位置<select data-k="embroideryPos"><option value="chest">胸前</option><option value="hem">下襬</option><option value="collar">領口</option><option value="all">全身散點</option></select></label>
+<label>刺繡位置 Embroidery at<select data-k="embroideryPos"><option value="chest">胸前</option><option value="hem">下襬</option><option value="collar">領口</option><option value="all">全身散點</option></select></label>
 </div></div></details>
 
 <details><summary>扣合系統與花鈕 Closures &amp; Frog Buttons（盤扣）</summary><div class="sec"><div class="grid">
-<label>扣合方式<select data-k="closure">
+<label>扣合方式 Closure<select data-k="closure">
 <option value="frog">傳統花鈕（盤扣）</option>
 <option value="hiddenFrog">隱藏花鈕（縫於領口／襟體內側暗折、滾邊或雙層布料之間）</option>
 <option value="metal">金屬暗扣（領口及斜襟內部子母扣＋腰側隱形拉鏈）</option>
@@ -215,28 +247,26 @@ footer a{color:var(--gold)}
 <option value="bar">一字扣</option><option value="leaf">枝葉型</option><option value="endless">盤長結</option>
 <option value="huiwen">回紋／方形</option><option value="ruyi">如意結</option><option value="gourd">葫蘆</option>
 <option value="butterfly">蝴蝶</option><option value="plum">梅花</option><option value="shou">壽字</option><option value="doublejoy">雙喜</option></select></label>
-<label>花鈕數量 <span class="val" data-val="frogCount"></span><input type="range" data-k="frogCount" min="1" max="12" value="5"></label>
-<label>花鈕大小 <span class="val" data-val="frogSize"></span><input type="range" data-k="frogSize" min="50" max="180" value="100"></label>
-<label>花鈕顏色<input type="color" data-k="frogColor" value="#c9a45c"></label>
-<label>花鈕材質<select data-k="frogMaterial"><option value="cord">布繩盤結</option><option value="satin">緞面繩</option><option value="metal">金屬</option><option value="jade">玉石珠</option><option value="pearl">珍珠</option></select></label>
-<label>花鈕位置<select data-k="frogPos"><option value="placket">領口＋襟</option><option value="collar">只領口</option><option value="waist">腰側</option><option value="slit">衩口</option><option value="all">領口＋襟＋衩口</option></select></label>
+<label>花鈕數量 Frog count <span class="val" data-val="frogCount"></span><input type="range" data-k="frogCount" min="1" max="12" value="5"></label>
+<label>花鈕大小 Frog size <span class="val" data-val="frogSize"></span><input type="range" data-k="frogSize" min="50" max="180" value="100"></label>
+<label>花鈕顏色 Frog colour<input type="color" data-k="frogColor" value="#c9a45c"></label>
+<label>花鈕材質 Frog material<select data-k="frogMaterial"><option value="cord">布繩盤結</option><option value="satin">緞面繩</option><option value="metal">金屬</option><option value="jade">玉石珠</option><option value="pearl">珍珠</option></select></label>
+<label>花鈕位置 Frog position<select data-k="frogPos"><option value="placket">領口＋襟</option><option value="collar">只領口</option><option value="waist">腰側</option><option value="slit">衩口</option><option value="all">領口＋襟＋衩口</option></select></label>
 </div><p class="note" id="closureNote"></p></div></details>
 
 <details><summary>其他客製化 Extras</summary><div class="sec"><div class="grid">
 <label class="check"><input type="checkbox" data-k="belt">腰帶／腰封 Belt</label>
-<label>腰帶顏色<input type="color" data-k="beltColor" value="#2b231c"></label>
+<label>腰帶顏色 Belt colour<input type="color" data-k="beltColor" value="#2b231c"></label>
 <label class="check"><input type="checkbox" data-k="pockets">隱形側袋 Pockets</label>
-<label class="check"><input type="checkbox" data-k="safetyShorts">配安全褲／底裙（防走光建議）</label>
-<label>鞋款 Shoes<select data-k="shoe"><option value="none">無鞋（赤腳）</option><option value="low">低跟 Low heel（約3.5cm）</option><option value="high" selected>高跟 High heel（約7cm）</option></select></label>
-<label>鞋色 Shoe colour<input type="color" data-k="shoeColor" value="#1c1a1a"></label>
+<label class="check"><input type="checkbox" data-k="safetyShorts">配安全褲／底裙 Safety shorts（防走光建議）</label>
 </div></div></details>
 </div>
 
 <div class="card" id="pattern" style="margin-top:1rem">
 <h2 style="color:var(--gold);margin-top:0">花紋工作室 Pattern Studio</h2>
 <div class="toolbar" id="patternPresets">
-<button data-pattern="peony">牡丹</button><button data-pattern="cloud">雲紋</button><button data-pattern="huiwen">回紋幾何</button>
-<button data-pattern="bamboo">竹葉</button><button data-pattern="damask">素色暗紋</button><button data-pattern="plain">素色（清除花紋）</button>
+<button data-pattern="peony">牡丹 Peony</button><button data-pattern="cloud">雲紋 Cloud</button><button data-pattern="huiwen">回紋幾何 Huiwen</button>
+<button data-pattern="bamboo">竹葉 Bamboo</button><button data-pattern="damask">素色暗紋 Damask</button><button data-pattern="plain">素色 Plain（清除花紋）</button>
 </div>
 <div class="grid">
 <label>重複大小 Repeat scale <span class="val" data-val="patScale"></span><input type="range" data-k="patScale" min="1" max="12" step="0.5" value="4"></label>
@@ -245,23 +275,24 @@ footer a{color:var(--gold)}
 <label>垂直偏移 Offset Y <span class="val" data-val="patOY"></span><input type="range" data-k="patOY" min="0" max="100" value="0"></label>
 <label>花紋不透明度 Opacity <span class="val" data-val="patOpacity"></span><input type="range" data-k="patOpacity" min="0" max="100" value="85"></label>
 <label>混合模式 Blend<select data-k="patBlend"><option value="source-over">正常</option><option value="multiply">正片疊底</option><option value="screen">濾色</option><option value="overlay">覆蓋</option><option value="soft-light">柔光</option></select></label>
-<label>鋪排方式<select data-k="patMode"><option value="tile">無縫平鋪 Tile</option><option value="single">單幅置中 Single</option></select></label>
+<label>鋪排方式 Layout<select data-k="patMode"><option value="tile">無縫平鋪 Tile</option><option value="single">單幅置中 Single</option></select></label>
 </div>
 <div class="drop" id="dropZone">拖放圖片到這裡，或 <label class="btn" for="uploadImg" style="display:inline-block">上傳圖片製成花紋</label>
 <input type="file" id="uploadImg" accept="image/*" hidden></div>
 <h3 style="color:#e8cf9f">繪製／修改花紋 Draw</h3>
 <canvas id="draw" width="512" height="512" aria-label="花紋繪圖畫布"></canvas>
 <div class="toolbar" role="group" aria-label="繪圖工具">
-<button data-tool="brush" class="on">畫筆</button><button data-tool="eraser">橡皮擦</button><button data-tool="line">直線</button>
-<button data-tool="rect">矩形</button><button data-tool="circle">圓形</button><button id="toolFill">填滿背景</button>
+<button data-tool="brush" class="on">畫筆 Brush</button><button data-tool="eraser">橡皮擦 Eraser</button><button data-tool="line">直線 Line</button>
+<button data-tool="rect">矩形 Rect</button><button data-tool="circle">圓形 Circle</button><button id="toolFill">填滿背景 Fill</button>
 <button id="toolUndo">復原 Undo</button><button id="toolClear">清除 Clear</button>
 </div>
 <div class="grid">
-<label>筆色<input type="color" id="brushColor" value="#c9a45c"></label>
-<label>筆寬 <span class="val" id="brushSizeVal">8</span><input type="range" id="brushSize" min="1" max="60" value="8"></label>
+<label>筆色 Brush colour<input type="color" id="brushColor" value="#c9a45c"></label>
+<label>筆寬 Brush width <span class="val" id="brushSizeVal">8</span><input type="range" id="brushSize" min="1" max="60" value="8"></label>
 <label class="check"><input type="checkbox" id="mirror">鏡像對稱 Mirror</label>
 </div>
-<div class="toolbar"><button id="btnPatternPng">下載花紋 PNG</button></div>
+<div class="toolbar"><button id="btnPatternPng">下載花紋 PNG Pattern</button></div>
+<p class="note" id="patternStatus" role="status"></p>
 
 <h3 style="color:#e8cf9f">Gemini AI 生成花紋</h3>
 <p class="note warn">⚠ 安全提示：請勿在公開網站硬編碼或公開你的 API key。建議在 Google AI Studio 為 key 設定 HTTP referrer 限制，或經自己的後端 proxy 呼叫。本頁不會預置任何 key。</p>
@@ -282,13 +313,13 @@ footer a{color:var(--gold)}
 <p class="note" id="geminiStatus" role="status"></p>
 </div>
 
-<div class="card" style="margin-top:1rem">
+<div class="card" id="exportCard" style="margin-top:1rem">
 <h2 style="color:var(--gold);margin-top:0">設計輸出 Export</h2>
 <div class="toolbar">
-<button id="btnJson">匯出設計 JSON</button>
-<label class="btn" for="importJson">匯入 JSON</label><input type="file" id="importJson" accept="application/json" hidden>
-<button id="btnCopySpec">複製裁縫規格表</button>
-<button id="btnPrint">列印規格表</button>
+<button id="btnJson">匯出設計 JSON Export</button>
+<label class="btn" for="importJson">匯入 JSON Import</label><input type="file" id="importJson" accept="application/json" hidden>
+<button id="btnCopySpec">複製裁縫規格表 Copy spec</button>
+<button id="btnPrint">列印規格表 Print spec</button>
 </div>
 <pre id="spec" aria-label="裁縫規格表"></pre>
 </div>
@@ -321,7 +352,7 @@ footer a{color:var(--gold)}
 <section class="edu card" id="making">
 <h2>製作方法 How a Cheongsam Is Made</h2>
 <ol class="steps">
-<li><strong>量身</strong>：量度頸圍、肩寬、胸圍、腰圍、臀圍、衣長、袖長，並記錄體型特徵（溜肩、挺胸、臀高低等）。傳統師傅只留少量鬆量，貼身款臀圍鬆量往往只有約 2–4 cm。</li>
+<li><strong>量身</strong>：量度頸圍、肩寬、胸圍、腰圍、臀圍、衣長、袖長，並記錄體型特徵（溜肩、挺胸、臀高低等）。傳統師傅只留少量鬆量，貼身款臀圍鬆量往往只有約 2–4 cm。注意胸與背的曲線並不相同：胸部向前突出、背腰向內凹、臀部向後突出，側面呈 S 曲線；同一個圍度，前後深度的分配不同，版型就完全不同——本模擬器的三圍曲線與規格表「前後深度分配」正是按此分配，而非前後對稱的橢圓。</li>
 <li><strong>紙樣與剪裁</strong>：按三圍起草前、後片與袖片；傳統十字袖連身裁剪，現代亦有裝袖。開衩線並非直落：衩頭以下側縫向內或外微調約 0.5–1 cm，並帶極微弧度，使下襬順應腿部曲線、衩口自然微撇（「撇衩」）。</li>
 <li><strong>歸拔（歸縫＋拔衩）</strong>：核心熱塑工藝。用大鐵熨斗的溫度、水分與力道，將臀部周圍布料「歸」攏縮短、將開衩邊緣「拔」長定型（拔衩主要針對前片，一手按布、一手持熨斗向外向下刮拔）。纖維冷卻後固定成微微內收的弧度：靜止時衩口自然貼腿合攏，行走時流暢散開再迅速回復，既防外翻起皺，也分散拉扯、減低爆衩風險。不同布料（絲、棉麻、呢絨）溫度與力度各異，須先試布。</li>
 <li><strong>衩頭加固</strong>：開衩頂端（衩頭／收衩點）受力最大。內側燙上小塊牽條襯或細針織襯穩定形狀；側縫縫至衩頭倒針加固，縫份剪口留 1–2 mm 不剪透；再打三角套結（bar tack）或縫如意雲頭分散應力。沒有加固的量產款最易由此崩線。</li>
@@ -410,21 +441,21 @@ school:{zh:'校服棉混紡',sheen:12,stiff:50,elas:6,rough:.88,preset:'cotton',
    weave structure, opacity/alpha = lace & chiffon translucency
    over the lining. */
 const FABRIC_SHADE={
-silk:{spec:.12,sheenAmt:.62,sheenRough:.34,bump:'fine',bumpScale:.035,clear:.02,opacity:1},
-brocade:{spec:.10,sheenAmt:.50,sheenRough:.48,bump:'twill',bumpScale:.12,clear:.02,opacity:1},
+silk:{spec:.075,sheenAmt:.62,sheenRough:.42,bump:'fine',bumpScale:.035,clear:.02,opacity:1},
+brocade:{spec:.07,sheenAmt:.50,sheenRough:.52,bump:'twill',bumpScale:.12,clear:.02,opacity:1},
 cotton:{spec:.05,sheenAmt:.14,sheenRough:.85,bump:'plain',bumpScale:.08,clear:0,opacity:1},
 linen:{spec:.04,sheenAmt:.08,sheenRough:.90,bump:'slub',bumpScale:.16,clear:0,opacity:1},
 wool:{spec:.03,sheenAmt:.42,sheenRough:.92,bump:'fuzzy',bumpScale:.12,clear:0,opacity:1},
 velvet:{spec:.03,sheenAmt:1.0,sheenRough:.30,bump:'fuzzy',bumpScale:.03,clear:0,opacity:1,darken:.80},
-lace:{spec:.08,sheenAmt:.30,sheenRough:.60,bump:'lace',bumpScale:.10,clear:0,opacity:.98,alpha:true},
-chiffon:{spec:.10,sheenAmt:.55,sheenRough:.45,bump:'crepe',bumpScale:.04,clear:0,opacity:.95},
-stretch:{spec:.16,sheenAmt:.66,sheenRough:.38,bump:'twill',bumpScale:.04,clear:.05,opacity:1},
+lace:{spec:.05,sheenAmt:.30,sheenRough:.60,bump:'lace',bumpScale:.10,clear:0,opacity:1,alpha:true},
+chiffon:{spec:.06,sheenAmt:.55,sheenRough:.50,bump:'crepe',bumpScale:.04,clear:0,opacity:.96},
+stretch:{spec:.085,sheenAmt:.66,sheenRough:.47,bump:'twill',bumpScale:.04,clear:.05,opacity:1},
 school:{spec:.06,sheenAmt:.12,sheenRough:.85,bump:'plain',bumpScale:.07,clear:0,opacity:1}};
 const LABELS={type:{cheongsam:'旗袍',changshan:'長衫'},fit:{loose:'寬鬆',regular:'合身',tight:'貼身'},
 hem:{straight:'平直',arc:'圓弧',wave:'波浪'},slitSides:{both:'雙側',left:'單側（左）',right:'單側（右）',none:'無開衩'},
 slitShape:{curved:'弧形撇衩',straight:'直線'},
 collar:{standard:'標準立領',round:'圓領',square:'方領',yuanbao:'元寶領',low:'低領',high:'高領',v:'V領',drop:'水滴領',none:'無領'},
-sleeve:{cross:'十字袖',long:'長袖',short:'短袖',threequarter:'四分袖',sleeveless:'無袖',cap:'蓋袖',flare:'喇叭袖',puff:'泡泡袖'},
+sleeve:{cross:'十字袖',long:'長袖',short:'短袖',threequarter:'七分袖',sleeveless:'無袖',cap:'蓋袖',flare:'喇叭袖',puff:'泡泡袖'},
 placket:{slant:'斜襟',square:'方襟',round:'圓襟',straight:'直襟',double:'雙襟',pipa:'琵琶襟',ruyi:'如意襟',none:'無襟（背拉鏈）'},
 closure:{frog:'傳統花鈕（盤扣）',hiddenFrog:'隱藏花鈕',metal:'金屬暗扣＋腰側隱形拉鏈',backZip:'正面無扣（背部拉鏈）',backButtons:'正面無扣（背部鈕扣）'},
 frogStyle:{bar:'一字扣',leaf:'枝葉型',endless:'盤長結',huiwen:'回紋／方形',ruyi:'如意結',gourd:'葫蘆',butterfly:'蝴蝶',plum:'梅花',shou:'壽字',doublejoy:'雙喜'},
@@ -469,7 +500,7 @@ function rngSeed(seed){let a=seed;return()=>{a|=0;a=a+0x6D2B79F5|0;
  let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;
  return((t^t>>>14)>>>0)/4294967296;};}
 function wrapped(fn,x,y){for(const dx of[-512,0,512])for(const dy of[-512,0,512])fn(x+dx,y+dy);}
-function presetPattern(name){pushUndo();const c=dctx;c.clearRect(0,0,512,512);S.patternName=name;
+function presetPattern(name){pushUndo();const ps=$('#patternStatus');if(ps)ps.textContent='';const c=dctx;c.clearRect(0,0,512,512);S.patternName=name;
  const R=rngSeed({peony:11,cloud:23,huiwen:37,bamboo:41,damask:53}[name]||7);
  const jit=(v,a)=>v+(R()*2-1)*a;
  if(name==='peony'){S.patternName='牡丹 Peony';
@@ -533,7 +564,7 @@ function refreshTexture(){const t=tileC.getContext('2d');t.clearRect(0,0,512,512
   garmentTex.offset.set(S.patOX/100,S.patOY/100);garmentTex.center.set(.5,.5);}
  updateSpec();}
 /* drawing tools */
-let tool='brush',drawing=false,startPt=null,snapshot=null;
+let tool='brush',drawing=false,startPt=null,snapshot=null,shapeSeq=0;
 $$('[data-tool]').forEach(b=>b.onclick=()=>{tool=b.dataset.tool;$$('[data-tool]').forEach(x=>x.classList.toggle('on',x===b));});
 $('#brushSize').oninput=e=>$('#brushSizeVal').textContent=e.target.value;
 function ptOf(e){const r=drawC.getBoundingClientRect();return[(e.clientX-r.left)*512/r.width,(e.clientY-r.top)*512/r.height];}
@@ -542,12 +573,15 @@ function strokeTo(x,y){const c=dctx;c.lineCap='round';c.lineJoin='round';c.lineW
  const draw=(a,b)=>{c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke();};
  draw(startPt,[x,y]); if($('#mirror').checked)draw([512-startPt[0],startPt[1]],[512-x,y]);
  c.globalCompositeOperation='source-over';startPt=[x,y];}
-drawC.addEventListener('pointerdown',e=>{pushUndo();drawing=true;drawC.setPointerCapture(e.pointerId);
+drawC.addEventListener('pointerdown',e=>{pushUndo();drawing=true;shapeSeq++;
+ try{drawC.setPointerCapture(e.pointerId);}catch{}
  startPt=ptOf(e);snapshot=drawC.toDataURL();
  if(tool==='brush'||tool==='eraser')strokeTo(startPt[0]+.1,startPt[1]+.1);});
 drawC.addEventListener('pointermove',e=>{if(!drawing)return;const[x,y]=ptOf(e);
  if(tool==='brush'||tool==='eraser'){strokeTo(x,y);refreshTexture();return;}
- const img=new Image();img.onload=()=>{dctx.clearRect(0,0,512,512);dctx.drawImage(img,0,0);
+ const seq=shapeSeq,img=new Image();
+ img.onload=()=>{if(seq!==shapeSeq)return; /* stale preview must not overwrite a newer stroke */
+  dctx.clearRect(0,0,512,512);dctx.drawImage(img,0,0);
   dctx.strokeStyle=$('#brushColor').value;dctx.lineWidth=+$('#brushSize').value;
   const shape=(sx)=>{dctx.beginPath();
    if(tool==='line'){dctx.moveTo(sx,startPt[1]);dctx.lineTo(sx===startPt[0]?x:512-x,y);}
@@ -556,30 +590,58 @@ drawC.addEventListener('pointermove',e=>{if(!drawing)return;const[x,y]=ptOf(e);
    dctx.stroke();};
   shape(startPt[0]);if($('#mirror').checked)shape(512-startPt[0]);refreshTexture();};
  img.src=snapshot;});
-drawC.addEventListener('pointerup',()=>{drawing=false;refreshTexture();});
+drawC.addEventListener('pointerup',e=>{if(drawing&&(tool==='line'||tool==='rect'||tool==='circle')){
+  const[x,y]=ptOf(e);drawC.dispatchEvent(new PointerEvent('pointermove',
+   {clientX:e.clientX,clientY:e.clientY,pointerId:e.pointerId}));}
+ drawing=false;refreshTexture();
+ if(S.patternName!=='自繪 Custom'){S.patternName='自繪 Custom';updateSpec();}});
+drawC.addEventListener('pointercancel',()=>{drawing=false;refreshTexture();});
 $('#toolFill').onclick=()=>{pushUndo();dctx.fillStyle=$('#brushColor').value;dctx.fillRect(0,0,512,512);refreshTexture();};
 $('#toolClear').onclick=()=>{pushUndo();dctx.clearRect(0,0,512,512);S.patternName='自繪 Custom';refreshTexture();};
 $('#toolUndo').onclick=()=>{const prev=undoStack.pop();if(!prev)return;const img=new Image();
  img.onload=()=>{dctx.clearRect(0,0,512,512);dctx.drawImage(img,0,0);refreshTexture();};img.src=prev;};
-function loadPatternImage(file){if(!file)return;const img=new Image();
+function patternStatus(msg,err){const el=$('#patternStatus');
+ el.className='note'+(err?' err':' ok');el.textContent=msg;}
+function loadPatternImage(file){if(!file)return;
+ if(file.type&&!file.type.startsWith('image/')){
+  patternStatus('上傳失敗：所選檔案不是圖片，請選 PNG／JPG 等圖片檔。',true);return;}
+ const img=new Image();
  img.onload=()=>{pushUndo();dctx.clearRect(0,0,512,512);
-  const sc=Math.max(512/img.width,512/img.height),w=img.width*sc,h=img.height*sc;
+  /* Tile mode cover-crops to fill the repeat; single mode fits the
+     whole motif inside the tile so nothing is cropped away. */
+  const sc=(S.patMode==='single'?Math.min:Math.max)(512/img.width,512/img.height),
+        w=img.width*sc,h=img.height*sc;
   dctx.drawImage(img,(512-w)/2,(512-h)/2,w,h);S.patternName='上傳圖片 Uploaded image';
-  URL.revokeObjectURL(img.src);refreshTexture();};
+  URL.revokeObjectURL(img.src);refreshTexture();
+  patternStatus(S.patMode==='single'
+   ?'已上傳圖片（單幅置中：整幅圖案完整保留）。'
+   :'已上傳圖片（無縫平鋪：已裁切填滿重複格，邊緣未必無縫，可用繪圖工具修邊）。');};
+ img.onerror=()=>{URL.revokeObjectURL(img.src);
+  patternStatus('上傳失敗：無法讀取這張圖片，請換一張再試。',true);};
  img.src=URL.createObjectURL(file);}
-$('#uploadImg').onchange=e=>loadPatternImage(e.target.files[0]);
+/* Reset value so choosing the same file again still fires change. */
+$('#uploadImg').onchange=e=>{loadPatternImage(e.target.files[0]);e.target.value='';};
 const dz=$('#dropZone');
 dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('over');});
 dz.addEventListener('dragleave',()=>dz.classList.remove('over'));
 dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('over');loadPatternImage(e.dataTransfer.files[0]);});
 $$('#patternPresets button').forEach(b=>b.onclick=()=>presetPattern(b.dataset.pattern));
 /* Gemini */
-if(localStorage.getItem('cheongsamGeminiKey')){$('#geminiKey').value=localStorage.getItem('cheongsamGeminiKey');$('#rememberKey').checked=true;}
-$$('#geminiStyles button').forEach(b=>b.onclick=()=>{$('#geminiPrompt').value=b.dataset.gstyle+$('#geminiPrompt').value.replace(/^[^:]*: /,'');});
+const keyStore={get(){try{return localStorage.getItem('cheongsamGeminiKey');}catch{return null;}},
+ set(v){try{v?localStorage.setItem('cheongsamGeminiKey',v)
+   :localStorage.removeItem('cheongsamGeminiKey');}catch{}}};
+if(keyStore.get()){$('#geminiKey').value=keyStore.get();$('#rememberKey').checked=true;}
+/* Unchecking must forget the stored key immediately, not on next generate. */
+$('#rememberKey').onchange=e=>{if(!e.target.checked)keyStore.set(null);};
+$$('#geminiStyles button').forEach(b=>b.onclick=()=>{
+ const styles=$$('#geminiStyles button').map(x=>x.dataset.gstyle);
+ let v=$('#geminiPrompt').value;
+ for(const st of styles)if(v.startsWith(st))v=v.slice(st.length);
+ $('#geminiPrompt').value=b.dataset.gstyle+v;});
 $('#btnGemini').onclick=async()=>{const key=$('#geminiKey').value.trim(),model=$('#geminiModel').value.trim()||'gemini-2.5-flash-image';
  const st=$('#geminiStatus');
  if(!key){st.className='note err';st.textContent='請先填上 Gemini API key（稍後填上亦可）；本頁不會預置 key。';return;}
- if($('#rememberKey').checked)localStorage.setItem('cheongsamGeminiKey',key);else localStorage.removeItem('cheongsamGeminiKey');
+ keyStore.set($('#rememberKey').checked?key:null);
  const parts=[{text:$('#geminiPrompt').value}];
  if($('#geminiEdit').checked)parts.push({inline_data:{mime_type:'image/png',data:tileC.toDataURL('image/png').split(',')[1]}});
  st.className='note';st.textContent='Gemini 生成中… Generating…';$('#btnGemini').disabled=true;
@@ -597,6 +659,8 @@ $('#btnGemini').onclick=async()=>{const key=$('#geminiKey').value.trim(),model=$
    const sc=Math.max(512/img.width,512/img.height),w=img.width*sc,h=img.height*sc;
    dctx.drawImage(img,(512-w)/2,(512-h)/2,w,h);S.patternName='Gemini AI 生成';
    refreshTexture();st.className='note ok';st.textContent='已生成並套用到衣身花紋，可再用繪圖工具修改。';};
+  img.onerror=()=>{st.className='note err';
+   st.textContent='生成失敗：回傳的圖片無法解碼，請再試一次。';};
   img.src=`data:${inline.mimeType||inline.mime_type||'image/png'};base64,${inline.data}`;
  }catch(err){st.className='note err';st.textContent='生成失敗：'+err.message+'（請檢查 key、模型名稱與配額）';}
  finally{$('#btnGemini').disabled=false;}};
@@ -609,9 +673,14 @@ renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.setClearColor(0x000000,0); /* CSS stage gradient shows through */
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
 const scene=new THREE.Scene();scene.fog=new THREE.Fog(0x2b2119,7.5,15);
-const camera=new THREE.PerspectiveCamera(38,1,.1,50);camera.position.set(1.45,1.32,3.15);
-const controls=new OrbitControls(camera,canvas);controls.target.set(0,.84,0);
-controls.enableDamping=true;controls.minDistance=1.2;controls.maxDistance=7;controls.maxPolarAngle=1.65;
+const camera=new THREE.PerspectiveCamera(38,1,.1,50);camera.position.set(1.18,1.18,2.62);
+const controls=new OrbitControls(camera,canvas);controls.target.set(0,.88,0);
+controls.enableDamping=true;controls.dampingFactor=.08;
+controls.minDistance=.55;controls.maxDistance=6.5;
+controls.minPolarAngle=.18;controls.maxPolarAngle=1.62; /* never under the floor */
+controls.enablePan=true;controls.screenSpacePanning=false;controls.panSpeed=.7;
+controls.rotateSpeed=.85;controls.zoomSpeed=.9;controls.autoRotateSpeed=1.1;
+controls.touches={ONE:THREE.TOUCH.ROTATE,TWO:THREE.TOUCH.DOLLY_PAN};
 scene.add(new THREE.HemisphereLight(0xfff4e8,0x3a2e26,1.14));
 const key=new THREE.DirectionalLight(0xfff0dd,1.36);key.position.set(2.2,3.4,2.6);key.castShadow=true;
 key.shadow.bias=-0.0004;key.shadow.normalBias=.025;key.shadow.radius=9;
@@ -734,7 +803,14 @@ const sleeveMat=new THREE.MeshPhysicalMaterial({map:garmentTex,side:THREE.Double
 const cuffMat=new THREE.MeshPhysicalMaterial({color:0xc9a45c,roughness:.42,sheen:.5,sheenRoughness:.5,specularIntensity:.25});
 let sleeveRefs=[];
 let limbRefs={},pinnedIndices=[],bodyGeomData=null,showMannequin=true,wire=false;
-let walkT=0,garmentDyn=null; /* walk phase + per-vertex (theta,y) for in-place garment updates */
+/* Rebuilt groups must release GPU resources: mannequin/chair were
+   cleared without disposal, so dragging sliders leaked geometries
+   and materials until the WebGL context died. Shared materials stay. */
+const SHARED_MATS=new Set([garmentMat,liningMat,skinMat,lipMat,browMat,lidMat,
+ hairMat,sleeveMat,cuffMat]);
+function disposeGroup(g){g.traverse(o=>{if(o.geometry)o.geometry.dispose();
+ if(o.material&&!SHARED_MATS.has(o.material))o.material.dispose();});g.clear();}
+let walkT=0,walkAmp=1,walkAmpTarget=1,garmentDyn=null; /* walkAmp ramps 0<->1 so gait starts/stops smoothly; default 1 = full stride for direct/audit use */ /* walk phase + per-vertex (theta,y) for in-place garment updates */
 
 const H=()=>S.height/100;
 let yCache=null,yCacheH=0;
@@ -768,14 +844,54 @@ function circAt(y){const ck=S.type+'/'+S.fit+'/'+S.length+'/'+S.ease+'/'+S.bust+
  circCache.set(yk,v);return v;}
 function radiiAt(y){const r=circAt(y)/(2*Math.PI)/100,yy=Y();
  /* Ellipse ratio breathes with the body: rounder at bust/hip
-    (front/back projection), flatter oval at the waist. One fixed
-    ratio made the side profile a uniform tube. */
+    (front/back projection), flatter oval at the waist. Depth/width
+    ~.71 bust, .59 waist, .68 hip (human torso range); the old
+    .82/.69/.79 read as a barrel from the side and made the back
+    one long convex arc. rx up / rz down keeps the ellipse
+    perimeter (circumference) essentially unchanged. */
  const bustW=Math.exp(-Math.pow((y-yy.bust)/.11,2));
  const hipW=Math.exp(-Math.pow((y-yy.hip)/.12,2));
  const waistW=Math.exp(-Math.pow((y-yy.waist)/.09,2));
- const rxF=1.17-.035*bustW-.02*hipW+.03*waistW;
- const rzF=.87+.055*bustW+.035*hipW-.045*waistW;
+ const rxF=1.235-.04*bustW-.025*hipW+.035*waistW;
+ const rzF=.795+.05*bustW+.03*hipW-.04*waistW;
  return[r*rxF,r*rzF];}
+/* Front/back depth distribution (user: 「The curve of breast and
+   back is not the same」). A centred ellipse gives bust and back
+   equal projection, so the breast was a small bump while the back
+   bulged in one arc with no waist hollow. depthShare(y) = the
+   fraction of total torso depth in FRONT of the body axis:
+   bust apex forward (.575), underbust/waist front flatter with a
+   hollowed back (.545 of a much smaller depth), buttock back
+   (.405). Total depth 2*rz is preserved at every level, so
+   三圍 circumference is unchanged — only its front/back split
+   moves. Keys follow anatomical landmarks, smoothstep-blended. */
+let shareCache=null,shareKey='';
+function depthShare(y){const yy=Y(),key=S.height;
+ if(shareKey!==key){shareKey=key;
+  shareCache=[[yy.shoulder+.03,.50],[yy.bust+.05,.515],[yy.bust-.012,.565],
+   [yy.bust-.085,.545],[yy.waist,.545],[yy.waist-.075,.50],
+   [yy.hip+.07,.46],[yy.hip-.008,.42],[yy.hip-.11,.45],
+   [yy.knee,.50],[0,.50]].sort((a,b)=>b[0]-a[0]);}
+ const ks=shareCache;
+ if(y>=ks[0][0])return ks[0][1];
+ for(let i=0;i<ks.length-1;i++){const[y1,s1]=ks[i],[y2,s2]=ks[i+1];
+  if(y<=y1&&y>=y2){const t=smooth(y1,y2,y);return s1+(s2-s1)*t;}}
+ return .50;}
+/* z scale for a point at cos(theta)=co: front points reach
+   2*share*rz, back points 2*(1-share)*rz, side seam stays at
+   rz*0 with a smooth (tanh) blend so no crease at the side. */
+function depthFactor(co,y){const s=depthShare(y);
+ return 1+(2*s-1)*Math.tanh(co*2.2)/Math.tanh(2.2);}
+/* Effective slit: the 衩頭 cannot rise above the hip crease.
+   A 70cm slit on a 65cm garment split the cloth to the chest;
+   clamp geometry to hip level and warn instead. */
+function slitEff(){return Math.max(0,Math.min(S.slit,S.length,
+ (Y().hip+.05-hemY())*100));}
+/* Shoulder joint follows bust/waist bulk when the shoulder input
+   alone would bury the arms inside the garment silhouette. */
+function effShoulder(){return Math.max(S.shoulder,
+ Math.min(58,S.bust*.46));}
+function hipJointX(){return .09*clamp(S.hip/92,.82,1.42);}
 const isSitting=()=>S.pose==='sit'||S.pose==='sitSlant'||S.pose==='cross';
 /* Sitting seat contact: seat top = ankle height + shin length - thigh
    underside radius at knee, so shins are vertical with feet flat AND the
@@ -854,7 +970,7 @@ function resolveChair(p,theta){if(!isSitting())return p;
 let legSegCache=null,legSegKey='';
 function legSegments(){const key=S.pose+(S.pose==='walk'?Math.round(walkT*1000):0)+'/'+S.height+'/'+S.hip+'/'+S.shoe;
  if(legSegCache&&legSegKey===key)return legSegCache;
- const j=jointPositions(walkT),bs=H()/1.63,k=bs*Math.pow(clamp(S.hip/92,.86,1.2),.5);
+ const j=jointPositions(walkT),bs=H()/1.63,k=bs*Math.pow(clamp(S.hip/92,.84,1.42),.5);
  const segs=[];
  const addSeg=(a,b,u0,u1,sgn)=>{
   const ab=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],len=Math.hypot(...ab)||1e-6;
@@ -1277,8 +1393,8 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
   const ph=walkT*3.2,d=Math.max(0,yy.hip-y);
   const w=smooth(yy.hip+.06,yy.hip-.30,y);
   const lag=Math.sin(ph-d*2.4);
-  x+=Math.sin(ph)*.020*w*w;
-  z+=lag*.034*w*w*(.35+.65*Math.abs(Math.cos(theta)));
+  x+=Math.sin(ph)*.020*w*w*walkAmp;
+  z+=lag*.034*w*w*(.35+.65*Math.abs(Math.cos(theta)))*walkAmp;
   /* Panels displaced BY the legs: front panel rides forward on the
      advancing thigh/shin, back panel pushed back by the trailing
      leg, so cloth drapes in front of / behind the leg instead of
@@ -1292,19 +1408,27 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
     const sideW=Math.exp(-Math.pow((Math.sin(theta)-Math.sign(hip[0])*.72)/.55,2));
     if(legZ>0)z+=legZ*.98*sideW*smooth(-.25,.55,Math.cos(theta))*w;
     if(legZ<0)z+=legZ*.98*sideW*smooth(-.25,.55,-Math.cos(theta))*w;}}
-  const tw=Math.sin(ph)*.07*w,ct=Math.cos(tw),st=Math.sin(tw);
+  const tw=Math.sin(ph)*.07*w*walkAmp,ct=Math.cos(tw),st=Math.sin(tw);
   const nx=x*ct+z*st,nz=-x*st+z*ct;x=nx;z=nz;
   /* slit panels flutter open/close with stride */
-  if(S.slit>0){const slitTop=hemY()+S.slit/100;
-   if(y<slitTop){const dep=clamp((slitTop-y)/Math.max(.01,S.slit/100),0,1);
-    z+=Math.cos(theta)*Math.sin(ph+ (Math.sin(theta)>0?0:Math.PI))*.016*dep*w;}}
-  /* floor pooling: very long hems rest on the floor, not through it */
-  let fy=.012+.025*(Math.log1p(Math.exp(-Math.abs((y-.012)/.025)))+Math.max((y-.012)/.025,0));
-  /* Long hems: front hem lifts over the foot, pooled cloth spreads
-     outward instead of forming a ring through the ankles */
-  if(y<.16){const pool=smooth(.16,.02,y);
-   fy+=pool*.085*smooth(-.1,.7,Math.cos(theta))*clamp((S.length-118)/22,0,1);
-   x*=1+.55*pool;z*=1+.30*pool;z-=pool*.07*smooth(-.1,.7,-Math.cos(theta));}
+  if(slitEff()>0){const slitTop=hemY()+slitEff()/100;
+   if(y<slitTop){const dep=clamp((slitTop-y)/Math.max(.01,slitEff()/100),0,1);
+    z+=Math.cos(theta)*Math.sin(ph+ (Math.sin(theta)>0?0:Math.PI))*.016*dep*w*walkAmp;}}
+  /* Floor pooling in figure-local coords: the body rises on heels
+     (figure.position.y = shoeLift), so the floor sits at
+     -shoeLift locally. Pooling engages only for cloth that would
+     actually reach the floor — a wedding hem that just kisses the
+     floor in heels must clear the shoes, not spread into a flat
+     triangular rug with pointed corners (user-visible defect). */
+  const floorL=-shoeLift()*bodyScale(),base=floorL+.014;
+  let fy=base+.022*(Math.log1p(Math.exp(-Math.abs((y-base)/.022)))+Math.max((y-base)/.022,0));
+  const pool=clamp((floorL+.045-y)/.10,0,1);
+  if(pool>0){const pf=pool*pool*(3-2*pool);
+   /* Front hem rides up over the shoe vamp; sides/back pool softly
+      with a short rounded train, never a pointed tail. */
+   fy+=pf*.058*smooth(-.15,.75,Math.cos(theta));
+   fy+=pf*.012*Math.sin(theta*5+ph*1.3); /* pooled folds, not a disc */
+   x*=1+.30*pf;z*=1+.16*pf;z-=pf*.038*smooth(-.1,.7,-Math.cos(theta));}
   return resolveLegs([x,fy,z],theta);
  }
  if(isSitting()){
@@ -1317,6 +1441,16 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
    const nx=x*Math.cos(ang)+z*Math.sin(ang)+.075*t,nz=-x*Math.sin(ang)+z*Math.cos(ang);x=nx;z=nz;}
   if(S.pose==='cross'&&p[1]<yy.hip){const t=smooth(yy.hip,yy.knee,p[1]);z+=.05*t*Math.max(0,Math.cos(Math.atan2(x,z||.001)));x+=.03*t;}
  }
+ if(S.pose==='stand'){
+  /* Standing floor pooling: hems longer than the (heeled) shoulder
+     height rest on the floor around the shoes instead of sinking
+     through it; front hem lifts over the shoe vamp. */
+  const floorL=-shoeLift()*bodyScale(),base=floorL+.012;
+  if(y<base+.05){const pool=clamp((base+.05-y)/.11,0,1),pf=pool*pool*(3-2*pool);
+   y=base+.020*(Math.log1p(Math.exp(-Math.abs((y-base)/.020)))+Math.max((y-base)/.020,0));
+   if(theta!==undefined){y+=pf*.045*smooth(-.15,.75,Math.cos(theta))
+     +pf*.010*Math.sin(theta*5+1.2);
+    x*=1+.26*pf;z*=1+.14*pf;z-=pf*.030*smooth(-.1,.7,-Math.cos(theta));}}}
  return resolveLegs([x,y,z],theta);}
 /* True when a posed point sits underneath the chair seat footprint; such
    cloth is clipped so no lining/garment flap hangs under the chair. */
@@ -1335,13 +1469,17 @@ function slitSidesList(){return S.slitSides==='both'?[Math.PI/2,-Math.PI/2]
  :S.slitSides==='right'?[Math.PI/2]:S.slitSides==='left'?[-Math.PI/2]:[];}
 function surf(theta,y,off=0){const[rx,rz]=radiiAt(y);
  const si=Math.sin(theta),co=Math.cos(theta);
- let x=(rx+off)*si,z=(rz+off)*co;
  const yy=Y();
- /* Anatomy the ellipse lacks: bust projects forward, buttocks
-    backward, abdomen stays flatter — side profile reads as a body,
-    not a turned vase. Piping/frogs use surf() so they follow. */
- if(co>0)z+=.011*Math.exp(-Math.pow((y-yy.bust+.01)/.075,2))*co*co;
- else z-=.010*Math.exp(-Math.pow((y-yy.hip+.015)/.085,2))*co*co;if(y>yy.bust){const t=smooth(yy.bust,yy.shoulder,y);z*=1-.26*t;
+ /* Front/back depth split (depthShare): bust apex forward,
+    back waist hollow, buttock back — a harmonious S-curve in
+    profile instead of breast and back mirroring each other.
+    Piping/frogs/collar use surf() so they follow the profile. */
+ let x=(rx+off)*si,z=(rz+off)*co*depthFactor(co,y);
+ /* Apex shaping on top of the split: breast point just below the
+    bust line, buttock crown just below the hip line, both
+    concentrated near the centre front/back (co^3). */
+ if(co>0)z+=.003*Math.exp(-Math.pow((y-yy.bust+.015)/.06,2))*co*co*co;
+ else z+=.004*Math.exp(-Math.pow((y-yy.hip+.01)/.07,2))*co*co*co;if(y>yy.bust){const t=smooth(yy.bust,yy.shoulder,y);z*=1-.26*t;
   /* Shoulder cap: garment ellipse rx (~.14) ended 5 cm short of the
      shoulder point (.19), leaving the sleeve dome separated by a black
      gap. Near the top rows, widen toward the shoulder point and slope
@@ -1354,10 +1492,10 @@ function surf(theta,y,off=0){const[rx,rz]=radiiAt(y);
  /* 撇衩: below the slit top, front/back panel edges flare gently away from
     the side seam so the slit reads as a real opening with the leg/lining
     visible in the gap, instead of a closed cylinder with piping rods. */
- if(!isSitting()&&S.slit>0&&S.slitSides!=='none'){
-  const slitTop=hemY()+S.slit/100;
-  if(y<slitTop){const depth=clamp((slitTop-y)/Math.max(.01,S.slit/100),0,1);
-   if(S.slit>0)for(const side of slitSidesList()){
+ if(!isSitting()&&slitEff()>0&&S.slitSides!=='none'){
+  const slitTop=hemY()+slitEff()/100;
+  if(y<slitTop){const depth=clamp((slitTop-y)/Math.max(.01,slitEff()/100),0,1);
+   if(slitEff()>0)for(const side of slitSidesList()){
     const dd=Math.atan2(Math.sin(theta-side),Math.cos(theta-side));
     const w=smooth(.62,.16,Math.abs(dd))*Math.pow(depth,.7);
     if(w>0){z+=Math.sign(Math.cos(theta)||1)*.015*w;
@@ -1384,9 +1522,9 @@ function surf(theta,y,off=0){const[rx,rz]=radiiAt(y);
     a clear wedge of thigh skin. Cloth near each edge is blended onto
     its edge curve; the blend band lets the panel surface transition
     smoothly into the edge instead of wrapping below it. */
- if(isSitting()&&S.slit>0&&S.slitSides!=='none'){
-  const slitTop=hemY()+S.slit/100;
-  if(y<slitTop+.02){const depth=clamp((slitTop-y)/Math.max(.01,S.slit/100),0,1);
+ if(isSitting()&&slitEff()>0&&S.slitSides!=='none'){
+  const slitTop=hemY()+slitEff()/100;
+  if(y<slitTop+.02){const depth=clamp((slitTop-y)/Math.max(.01,slitEff()/100),0,1);
    const bs=H()/1.63,lenF=clamp((S.length-65)/75,0,1);
    for(const side of slitSidesList()){
     const dd=Math.atan2(Math.sin(theta-side),Math.cos(theta-side));
@@ -1526,15 +1664,15 @@ function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY();
      uv[i*2+1]=src[i*2+1]*(1-k)+(vSum/wSum)*k;}
     uv[(base+cols)*2]=uv[base*2]+rowSpan[r];
     uv[(base+cols)*2+1]=uv[base*2+1];}}}
- const slitTop=bot+S.slit/100;
+ const slitTop=bot+slitEff()/100;
  const sideEnabled=th=>{const dR=Math.abs(Math.atan2(Math.sin(th-Math.PI/2),Math.cos(th-Math.PI/2)));
   const dL=Math.abs(Math.atan2(Math.sin(th+Math.PI/2),Math.cos(th+Math.PI/2)));
   return{dist:Math.min(S.slitSides==='both'||S.slitSides==='right'?dR:9,S.slitSides==='both'||S.slitSides==='left'?dL:9)};};
  const tris=[];
  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
   const th=(c+.5)/cols*Math.PI*2,y=top+(bot-top)*((r+.5)/rows);
-  if(S.slit>0&&S.slitSides!=='none'&&y<slitTop){
-   const depth=clamp((slitTop-y)/Math.max(.01,S.slit/100),0,1);
+  if(slitEff()>0&&S.slitSides!=='none'&&y<slitTop){
+   const depth=clamp((slitTop-y)/Math.max(.01,slitEff()/100),0,1);
    const half=slitHalfAt(depth);
    if(sideEnabled(th).dist<half)continue;}
   const a=r*(cols+1)+c,b=a+1,d=a+cols+1,e=d+1;
@@ -1925,8 +2063,8 @@ function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY();
     const thC=(garmentDyn.theta[a]+garmentDyn.theta[b]+garmentDyn.theta[c])/3;
     const yC=(garmentDyn.y[a]+garmentDyn.y[b]+garmentDyn.y[c])/3;
     let inBand=yC<hemY()+(S.pose==='cross'?.007:.016);
-    if(!inBand&&S.slit>0&&S.slitSides!=='none'&&yC<slitTop+.01){
-     const dep=clamp((slitTop-yC)/Math.max(.01,S.slit/100),0,1);
+    if(!inBand&&slitEff()>0&&S.slitSides!=='none'&&yC<slitTop+.01){
+     const dep=clamp((slitTop-yC)/Math.max(.01,slitEff()/100),0,1);
      const half=slitHalfAt(dep);
      for(const side of slitSidesList()){
       const dd=Math.abs(Math.atan2(Math.sin(thC-side),Math.cos(thC-side)));
@@ -1970,19 +2108,25 @@ function setLimb(m,a,b){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b
  m.position.copy(mid);m.scale.set(1,Math.max(.05,len),1);
  m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());}
 function jointPositions(t=0){const yy=Y(),lower=isSitting()?sitOffset():0,ly=g=>g-lower;
- const hipL=[-.09,yy.hip,0],hipR=[.09,yy.hip,0];let kneeL,kneeR,ankL,ankR;
+ /* Hip joints widen with hip measurement: fixed +-9cm left thin
+    stick legs inside a 150cm-hip garment (and vice versa). */
+ const hx=hipJointX();
+ const hipL=[-hx,yy.hip,0],hipR=[hx,yy.hip,0];let kneeL,kneeR,ankL,ankR;
  if(isSitting()){const bs=H()/1.63,ky=yy.hip-.045*bs;
-  kneeL=[-.085,ky,.37*bs];kneeR=[.085,ky,.37*bs];
-  ankL=[-.08,ly(.07*bs),.35*bs];ankR=[.08,ly(.07*bs),.35*bs];
+  kneeL=[-hx*.94,ky,.37*bs];kneeR=[hx*.94,ky,.37*bs];
+  ankL=[-hx*.89,ly(.07*bs),.35*bs];ankR=[hx*.89,ly(.07*bs),.35*bs];
   if(S.pose==='sitSlant'){kneeL=[.06,ky,.37*bs];kneeR=[.20,ky-.01,.35*bs];ankL=[.20,ly(.07*bs),.33*bs];ankR=[.30,ly(.07*bs),.30*bs];}
   if(S.pose==='cross'){kneeL=[.10,ky+.065*bs,.39*bs];ankL=[.30,ly(.30*bs),.30*bs];kneeR=[.02,ky-.02,.35*bs];ankR=[-.04,ly(.07*bs),.37*bs];}}
- else{const sw=S.pose==='walk'?Math.sin(t*3.2)*.20:0;
-  kneeL=[-.085,yy.knee,sw*.6];kneeR=[.085,yy.knee,-sw*.6];
-  ankL=[-.08,yy.ankle,sw];ankR=[.08,yy.ankle,-sw];}
+ else{const sw=S.pose==='walk'?Math.sin(t*3.2)*.20*walkAmp:0;
+  kneeL=[-hx*.94,yy.knee,sw*.6];kneeR=[hx*.94,yy.knee,-sw*.6];
+  ankL=[-hx*.89,yy.ankle,sw];ankR=[hx*.89,yy.ankle,-sw];}
  /* Heels raise the ankle joint (and pull it back over the heel) so the
     shin meets the shoe where anatomy says it should; the dangling
     crossed foot keeps its free hang. */
- {const lift=shoeLift()*(H()/1.63);
+ /* Sitting: ankle rises over the heel (seat height is barefoot-
+    based). Standing/walking the whole figure rises instead
+    (figure.position.y), so joints stay in barefoot proportions. */
+ if(isSitting()){const lift=shoeLift()*(H()/1.63);
   if(lift>0){ankL[1]+=lift;ankR[1]+=lift;ankL[2]-=lift*.32;ankR[2]-=lift*.32;
    if(S.pose==='cross'){ankL[1]-=lift;ankL[2]+=lift*.32;}}}
  /* Arms by forward kinematics, not independent elbow/wrist offsets.
@@ -1994,16 +2138,22 @@ function jointPositions(t=0){const yy=Y(),lower=isSitting()?sitOffset():0,ly=g=>
     shoulder), and the elbow is a hinge that only flexes the forearm
     FORWARD, a little more as the arm swings forward. Front/back
     stay anatomical: bicep/palm/thumb forward, triceps/olecranon back. */
- const bs=H()/1.63,ph=t*3.2,sn=S.pose==='walk'?Math.sin(ph):0;
+ const bs=H()/1.63,ph=t*3.2,sn=S.pose==='walk'?Math.sin(ph)*walkAmp:0;
  const arm=side=>{const A=.29; /* shoulder swing amplitude, rad */
   const alpha=-.02+(S.pose==='walk'?side*A*sn:0); /* + = arm forward */
   const fwd=clamp(alpha/A,0,1),back=clamp(-alpha/A,0,1);
-  const beta=S.pose==='walk'?.07+.13*fwd-.03*back:.10; /* elbow flexion, forward only */
-  const sh=[side*(S.shoulder/200-.005),yy.shoulder-.072,
+  const beta=S.pose==='walk'?.10+((.07+.13*fwd-.03*back)-.10)*walkAmp:.10; /* elbow flexion, forward only */
+  const sh=[side*(effShoulder()/200-.005),yy.shoulder-.072,
     S.pose==='walk'?side*.010*sn:0]; /* shoulder girdle counter-rotates */
-  const Lu=.235*bs,dxu=side*.068*bs,yzu=Math.sqrt(Math.max(1e-6,Lu*Lu-dxu*dxu));
+  /* Arm hang clears the garment silhouette: at bust/waist/hip
+     extremes the fixed hang buried elbows inside the cloth.
+     Elbow/wrist angle outward just enough to rest on the bulge. */
+  const rxW=radiiAt(yy.waist)[0],rxH=radiiAt(yy.hip)[0];
+  const dxuM=clamp(Math.max(.068*bs,rxW+.040-Math.abs(sh[0])),.045,.175);
+  const Lu=.235*bs,dxu=side*dxuM,yzu=Math.sqrt(Math.max(1e-6,Lu*Lu-dxu*dxu));
   const el=[sh[0]+dxu,sh[1]-yzu*Math.cos(alpha),sh[2]+yzu*Math.sin(alpha)];
-  const Lf=.238*bs,dxf=side*.016*bs,yzf=Math.sqrt(Math.max(1e-6,Lf*Lf-dxf*dxf));
+  const dxfM=clamp(Math.max(.016*bs,rxH+.032-Math.abs(el[0])),.008,.12);
+  const Lf=.238*bs,dxf=side*dxfM,yzf=Math.sqrt(Math.max(1e-6,Lf*Lf-dxf*dxf));
   const af=alpha+beta;
   const wr=[el[0]+dxf,el[1]-yzf*Math.cos(af),el[2]+yzf*Math.sin(af)];
   return{sh,el,wr};};
@@ -2013,6 +2163,7 @@ function jointPositions(t=0){const yy=Y(),lower=isSitting()?sitOffset():0,ly=g=>
 
 /* ---------- realistic hands / legs / feet (procedural) ---------- */
 const nailMat=new THREE.MeshPhysicalMaterial({color:0xe4bda4,roughness:.34,clearcoat:.45});
+SHARED_MATS.add(nailMat);
 const unitSphere=new THREE.SphereGeometry(1,18,14);
 const unitCyl=new THREE.CylinderGeometry(.97,1,1,14,1);
 function bodyScale(){return H()/1.63;}
@@ -2052,7 +2203,7 @@ function makeLegMesh(sideSign){const cols=24,rows=LEG_U.length;
  const m=new THREE.Mesh(g,skinMat);m.castShadow=true;m.frustumCulled=false;
  m.userData={cols,rows,sideSign};return m;}
 function poseLeg(mesh,hip,knee,ank){const{cols,rows,sideSign}=mesh.userData;
- const k=bodyScale()*Math.pow(clamp(S.hip/92,.86,1.2),.5);
+ const k=bodyScale()*Math.pow(clamp(S.hip/92,.84,1.42),.5);
  const Hv=new THREE.Vector3(...hip),Kv=new THREE.Vector3(...knee),Av=new THREE.Vector3(...ank);
  let centers=LEG_U.map(u=>u<=1?Hv.clone().lerp(Kv,u):Kv.clone().lerp(Av,u-1));
  for(let pass=0;pass<2;pass++)centers=centers.map((c,i)=>(i===0||i===rows-1)?c:
@@ -2161,7 +2312,7 @@ function makeSafetyMesh(sideSign){
  const m=makeLoftMesh(24,SHORTS_U.length,mat,sideSign);
  m.userData.botCap=-.035; /* hem cap recessed: open tube over thigh, no flat disc */
  m.userData.topCap=-.01;return m;}
-function poseSafety(mesh,hip,knee){const k=bodyScale()*Math.pow(clamp(S.hip/92,.86,1.2),.5);
+function poseSafety(mesh,hip,knee){const k=bodyScale()*Math.pow(clamp(S.hip/92,.84,1.42),.5);
  const yy=Y(),Hv=new THREE.Vector3(...hip),Kv=new THREE.Vector3(...knee);
  let centers=SHORTS_U.map(u=>Hv.clone().lerp(Kv,Math.max(0,u)));
  centers[0]=Hv.clone().add(new THREE.Vector3(0,isSitting()?.005:.045,isSitting()?-.03:0));
@@ -2213,8 +2364,13 @@ function makeFoot(sideSign){const g=new THREE.Group();
  ellipsoid(g,skinMat,[0,-.059,-.034],[.025,.015,.023]); /* heel pad */
  ellipsoid(g,skinMat,[sideSign*.0155,-.001,-.004],[.0038,.007,.0065]); /* outer ankle bone, subtle */
  ellipsoid(g,skinMat,[-sideSign*.016,.005,-.002],[.0045,.008,.0075]); /* inner ankle bone, subtle */
- const toeOff=[.020,.010,.0005,-.009,-.017],toeLen=[.024,.023,.020,.017,.013],
-       toeR=[.0108,.0088,.0083,.0076,.0067];
+ const toeOff=[.020,.010,.0005,-.009,-.017];
+ /* Inside a closed pump/Mary Jane the toes are compressed and held
+    back: full barefoot toe length poked skin ovals through the toe
+    box dome at its sloping front corners. */
+ const shod=S.shoe!=='none',toeK=shod?.68:1;
+ const toeLen=[.024,.023,.020,.017,.013].map(v=>v*toeK),
+       toeR=[.0108,.0088,.0083,.0076,.0067].map(v=>v*(shod?.88:1));
  for(let i=0;i<5;i++){const bx=-sideSign*toeOff[i],r=toeR[i],L=toeLen[i];
   const splay=sideSign*(i-1)*.0016;
   const base=[bx,-.059,.132],mid=[bx+splay*.5,-.061,.132+L*.55],
@@ -2253,7 +2409,7 @@ function makeShoe(sideSign){const g=new THREE.Group(),hh=heelH();
   [.130,.035],[.148,.033],[.162,.029],[.173,.016]];
  const topK=[[-.066,-.032],[-.058,-.006],[-.045,.008],[-.030,.010],[-.010,.011],
   [.010,.009],[.030,.004],[.050,-.002],[.070,-.009],[.090,-.016],[.110,-.023],
-  [.130,-.028],[.148,-.034],[.162,-.043],[.173,-.058]];
+  [.130,-.024],[.148,-.030],[.162,-.040],[.173,-.056]];
  const lineK=[[-.052,.008],[-.036,-.014],[-.020,-.030],[0,-.038],[.030,-.037],
   [.048,-.028],[.064,-.019],[.076,-.014]];
  const wK=[[-.052,0],[-.040,.014],[-.020,.020],[0,.0215],[.028,.020],
@@ -2356,7 +2512,7 @@ function makeShoe(sideSign){const g=new THREE.Group(),hh=heelH();
   ellipsoid(g,bowMat,[0,-.009,.084],[.004,.004,.004]);}
  return g;}
 function poseFoot(g,side,ank,knee){const k=bodyScale();g.scale.setScalar(k);
- const groundLocal=isSitting()?-sitOffset():0;
+ const groundLocal=isSitting()?-sitOffset():-shoeLift()*bodyScale();
  const alpha=shoePitch();
  let pitch=alpha,yaw=(side==='R'?1:-1)*.03,lift=0;
  if(S.pose==='walk'){const gait=clamp(-(ank[2]-knee[2])*1.35,-.34,.40);
@@ -2364,7 +2520,7 @@ function poseFoot(g,side,ank,knee){const k=bodyScale();g.scale.setScalar(k);
      the shoe pitch. Swing phase lifts clear of the floor. */
   pitch=alpha+gait*.82;
   const ph=walkT*3.2,fwd=side==='L'?Math.cos(ph):-Math.cos(ph);
-  lift=.030*Math.pow(clamp(fwd,0,1),1.6)*k;}
+  lift=.030*Math.pow(clamp(fwd,0,1),1.6)*k*walkAmp;}
  if(S.pose==='sitSlant')yaw=.48;
  if(S.pose==='cross'&&side==='L'){pitch=.55+alpha*.7;yaw=.35;
   g.position.set(ank[0],ank[1],ank[2]);g.rotation.set(pitch,yaw,0);return;}
@@ -2449,7 +2605,7 @@ function poseHand(g,side,el,wr){const k=bodyScale();g.scale.setScalar(k);
  const xAxis=new THREE.Vector3().crossVectors(yAxis,zAxis).normalize();
  const m=new THREE.Matrix4().makeBasis(xAxis,yAxis,zAxis);
  g.quaternion.setFromRotationMatrix(m);g.position.set(...wr);}
-function buildMannequin(){mannequin.clear();limbRefs={};const yy=Y(),j=jointPositions();
+function buildMannequin(){disposeGroup(mannequin);limbRefs={};const yy=Y(),j=jointPositions();
  const add=m=>{mannequin.add(m);return m;};
  /* Head: lofted profile (chin -> jaw -> cheek -> forehead -> crown)
     instead of an egg sphere + jaw blob. Subtle brows, lash lines,
@@ -2536,8 +2692,10 @@ function buildMannequin(){mannequin.clear();limbRefs={};const yy=Y(),j=jointPosi
  /* Neck: tapered loft flaring into trapezius slopes, no cylinder step
     under the jaw (visible with low/none collars). */
  {const bs=H()/1.63,colsN=32;
+  const nk=clamp(S.neck/34,.85,1.38);
   const profN=[[yy.shoulder-.055,.058,.045],[yy.shoulder-.020,.050,.040],
-   [yy.neck-.045,.0445,.037],[yy.neck+.005,.042,.035],[yy.head-.088,.043,.036]];
+   [yy.neck-.045,.0445,.037],[yy.neck+.005,.042,.035],[yy.head-.088,.043,.036]]
+   .map(([y,rx,rz])=>[y,rx*nk,rz*nk]);
   const posN=[],idxN=[];
   profN.forEach(([y,rx,rz],r)=>{for(let c=0;c<=colsN;c++){const th=c/colsN*Math.PI*2;
    posN.push(rx*bs*Math.sin(th),y,rz*bs*Math.cos(th)-.002*bs);}});
@@ -2558,9 +2716,12 @@ function buildMannequin(){mannequin.clear();limbRefs={};const yy=Y(),j=jointPosi
      z shrinks toward the shoulder, so torso z must shrink faster, else
      skin shows as a chest bib above/through the garment top. */
   const zshrink=.88*(1-.30*smooth(yy.bust,yy.shoulder,y));
-  for(let c=0;c<=torsoCols;c++){const th=c/torsoCols*Math.PI*2;
+  for(let c=0;c<=torsoCols;c++){const th=c/torsoCols*Math.PI*2,co=Math.cos(th);
    const taper=isSitting()?.80+.20*smooth(yy.hip-.06,yy.hip+.12,y):1;
-   tPos.push(trx*.88*taper*Math.sin(th),y,trz*zshrink*taper*Math.cos(th));}}
+   /* Same front/back depth split as the garment (depthShare), so
+      the torso stays inside the new S-curve at bust and buttock. */
+   tPos.push(trx*.88*taper*Math.sin(th),y,
+    trz*zshrink*taper*co*depthFactor(co,y));}}
  for(let r=0;r<torsoRows;r++)for(let c=0;c<torsoCols;c++){
   const a=r*(torsoCols+1)+c,b=a+1,d=a+torsoCols+1,e=d+1;tIdx.push(a,b,d,b,e,d);}
  const torsoGeom=new THREE.BufferGeometry();
@@ -2572,12 +2733,25 @@ function buildMannequin(){mannequin.clear();limbRefs={};const yy=Y(),j=jointPosi
  {const[crx,crz]=radiiAt(yy.shoulder);
   ellipsoid(mannequin,skinMat,[0,yy.shoulder-.095,0],[crx*.72,.040,crz*.60]);}
  const hips=add(new THREE.Mesh(new THREE.SphereGeometry(1,32,24),skinMat));
- const[hrx,hrz]=radiiAt(yy.hip);if(isSitting()){hips.scale.set(hrx*.82,.080,hrz*.85);hips.position.set(0,yy.hip+.008,0);}
- else{hips.scale.set(hrx*.95,.13,hrz*.95);hips.position.set(0,yy.hip,0);}
+ const[hrx,hrz]=radiiAt(yy.hip);
+ /* Pelvis centre sits back of the axis (buttock depth share), or
+    the ellipsoid front poked through the flatter garment front. */
+ const hipZ=(2*depthShare(yy.hip)-1)*hrz*.88;
+ if(isSitting()){hips.scale.set(hrx*.82,.080,hrz*.85);hips.position.set(0,yy.hip+.008,hipZ);}
+ else{hips.scale.set(hrx*.95,.13,hrz*.88);hips.position.set(0,yy.hip,hipZ);}
+ /* Briefs under the garment: short hems / high slits exposed the
+    bare pelvis ellipsoid like a skin blob. Neutral fabric, inside
+    the garment silhouette at normal lengths. */
+ {const briefMat=new THREE.MeshStandardMaterial({color:0xb3a28c,roughness:.92});
+  const bs2=H()/1.63;
+  ellipsoid(mannequin,briefMat,[0,yy.hip-.045*bs2,hipZ*.9],
+   [hrx*.83,.100*bs2,hrz*.77]);
+  ellipsoid(mannequin,briefMat,[0,yy.hip+.035*bs2,hipZ*.7],
+   [hrx*.87,.042*bs2,hrz*.80]);}
  for(const[side,sh,el,wr]of[['L',j.shL,j.elL,j.wrL],['R',j.shR,j.elR,j.wrR]]){
   const arm=makeArmMesh(side==='R'?1:-1);add(arm);poseArm(arm,sh,el,wr);
   if(S.sleeve==='sleeveless')ellipsoid(mannequin,skinMat,
-   [sh[0]+(side==='R'?1:-1)*.002,sh[1]+.006,0],[.044,.052,.046]);
+   [sh[0]-(side==='R'?1:-1)*.006,sh[1]-.002,0],[.037,.045,.040]);
   limbRefs['arm'+side]=arm;
   const hand=makeHand(side==='R'?1:-1);add(hand);poseHand(hand,side,el,wr);
   limbRefs['hand'+side]=hand;}
@@ -2592,7 +2766,7 @@ function buildMannequin(){mannequin.clear();limbRefs={};const yy=Y(),j=jointPosi
    const m=makeSafetyMesh(side==='R'?1:-1);add(m);poseSafety(m,hip,knee);
    limbRefs['safety'+side]=m;}}
  mannequin.visible=showMannequin;
- chair.clear();
+ disposeGroup(chair);
  if(isSitting()){/* Wood-grain chair: grain texture, cane seat inset,
    turned leg rings, centre splat + arched top rail — all inside the
    existing chair collider volumes, so cloth clearance is unchanged. */
@@ -2778,20 +2952,19 @@ function sleeveProfileFn(type,len){
     puff/flare replace the taper keys instead of fighting them
     (puff previously had .084 at s=.10, .050 at s=.13, .088 after —
     a groove cut into the puff). */
- const keys=[[-.09,.042],[-.04,.050],[0,.054],[.08,.052]]; /* sleeve must clear arm profile (.049) + ease or skin ovals poke through front/back */
+ const keys=[[-.09,.050],[-.04,.057],[0,.060],[.08,.056]]; /* sleeve must clear arm profile (.051 lateral) + centreline offset, or a skin oval pokes through the outer upper arm when sitting */
  const cuff={cross:.044,short:.044,cap:.049,long:.036,threequarter:.043,flare:.080,puff:.044}[type]||.048;
  if(type==='puff')keys.push([.13,.072],[Math.max(.17,len*.55),.080],[len*.85,.056]);
  else if(type==='flare')keys.push([.16,.050],[len*.75,.062]);
- else if(type==='long')keys.push([.16,.047],[.28,.044],[.42,.040]);
- else if(type==='threequarter')keys.push([.16,.047],[.28,.045]);
- else keys.push([.16,.047],[len*.6,.045]);
+ else if(type==='long')keys.push([.16,.050],[.28,.046],[.42,.041]);
+ else if(type==='threequarter')keys.push([.16,.050],[.28,.047]);
+ else keys.push([.16,.050],[len*.6,.047]);
  const ks=keys.filter(([s])=>s<len-.015);ks.push([len,cuff]);
  ks.sort((a,b)=>a[0]-b[0]); /* puff keys were pushed out of order -> groove */
  return s=>{for(let i=0;i<ks.length-1;i++){const[s1,r1]=ks[i],[s2,r2]=ks[i+1];
    if(s<=s2){const t=smooth(s1,s2,s);return r1+(r2-r1)*t;}}
   return ks[ks.length-1][1];};}
-function buildSleeves(){sleeveGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();});
- sleeveGroup.clear();sleeveRefs=[];const yy=Y();
+function buildSleeves(){disposeGroup(sleeveGroup);sleeveRefs=[];const yy=Y();
  cuffMat.color.set(S.pipingColor);
  const pipeR=.00042*S.pipingW;
  if(S.sleeve==='sleeveless'){if(S.pipingRows===0){poseSleeves(jointPositions(walkT));return;}
@@ -2820,7 +2993,7 @@ function buildSleeves(){sleeveGroup.traverse(o=>{if(o.geometry)o.geometry.dispos
   for(let r=0;r<=rowsS;r++){const s=-.09+(len+.09)*r/rowsS;
    for(let c=0;c<=colsS;c++)uvS.push(c/colsS*uSpan,s*vScale);}
   for(let r=0;r<rowsS;r++)for(let c=0;c<colsS;c++){
-   const a=r*(colsS+1)+c,b=a+1,d=a+colsS+1,e=d+1;idxS.push(a,d,b,b,d,e);}
+   const a=r*(colsS+1)+c,b=a+1,d=a+colsS+1,e=d+1;idxS.push(a,b,d,b,e,d);}
   const gS=new THREE.BufferGeometry();
   gS.setAttribute('position',new THREE.BufferAttribute(posS,3));
   gS.setAttribute('uv',new THREE.Float32BufferAttribute(uvS,2));
@@ -2851,7 +3024,7 @@ function poseSleeves(j){const yy=Y();
   /* Start centre low, on the garment shoulder slope: starting at
      shoulder-.028 put the tube top above the cap near the neck,
      a horizontal shelf ridge across the shoulder. */
-  const start=new THREE.Vector3(side*(S.shoulder/200-.07),yy.shoulder-.056,sh.z*.35);
+  const start=new THREE.Vector3(side*(effShoulder()/200-.085),yy.shoulder-.056,sh.z*.35);
   const ext=wr.clone().add(wr.clone().sub(el).normalize().multiplyScalar(.15));
   const line=[start,sh,el,wr,ext],segLen=[];let total=0;
   for(let i=0;i<line.length-1;i++){const l=line[i].distanceTo(line[i+1]);segLen.push(l);total+=l;}
@@ -2897,10 +3070,10 @@ function poseSleeves(j){const yy=Y();
    ref.ring.scale.set(endInfo.rLat,endInfo.rFB,(endInfo.rLat+endInfo.rFB)/2);
    ref.ring.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),endInfo.tan);}}}
 
-function buildAccessories(){accessories.traverse(o=>{if(o.geometry)o.geometry.dispose();});accessories.clear();const yy=Y();
+function buildAccessories(){disposeGroup(accessories);const yy=Y();
  const pipeMat=new THREE.MeshPhysicalMaterial({color:S.pipingColor,roughness:.42,sheen:.5,sheenRoughness:.5,specularIntensity:.25});
  const pipeR=.00042*S.pipingW; /* pipingW mm = approx diameter: default 6 -> 2.5mm radius / 5mm dia, not 13mm rod */
- const clothMat=new THREE.MeshPhysicalMaterial({map:garmentTex,side:THREE.DoubleSide,roughness:garmentMat.roughness,sheen:garmentMat.sheen,sheenRoughness:garmentMat.sheenRoughness,sheenColor:garmentMat.sheenColor,specularIntensity:garmentMat.specularIntensity,clearcoat:garmentMat.clearcoat,bumpMap:garmentMat.bumpMap,bumpScale:garmentMat.bumpScale,transparent:garmentMat.transparent,opacity:garmentMat.opacity,alphaMap:garmentMat.alphaMap,depthWrite:garmentMat.depthWrite,color:garmentMat.color,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+ const clothMat=new THREE.MeshPhysicalMaterial({map:garmentTex,side:THREE.DoubleSide,roughness:garmentMat.roughness,sheen:garmentMat.sheen,sheenRoughness:garmentMat.sheenRoughness,sheenColor:garmentMat.sheenColor,specularIntensity:garmentMat.specularIntensity,clearcoat:garmentMat.clearcoat,bumpMap:garmentMat.bumpMap,bumpScale:garmentMat.bumpScale,transparent:garmentMat.transparent,opacity:garmentMat.opacity,alphaMap:garmentMat.alphaMap,alphaTest:garmentMat.alphaTest,depthWrite:garmentMat.depthWrite,color:garmentMat.color,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
  /* collar + neckline yoke: cloth surface bridging the collar base ring
     to the garment top edge all around. Without it the collar floated
     detached above the garment top opening, leaving an uncovered skin/
@@ -2934,6 +3107,22 @@ function buildAccessories(){accessories.traverse(o=>{if(o.geometry)o.geometry.di
   gY.setAttribute('uv',new THREE.Float32BufferAttribute(uvY,2));
   gY.setIndex(idxY);gY.computeVertexNormals();
   const yoke=new THREE.Mesh(gY,clothMat);yoke.castShadow=true;yoke.renderOrder=2;accessories.add(yoke);
+  /* Lace/chiffon inner panel: a lining-colour under-yoke beneath
+     the translucent shoulder yoke, so the shoulder reads as lace
+     over lining (as on the body) instead of a dark patch over a
+     hollow interior. Slightly inside the yoke surface. */
+  if((S.fabric==='lace'||S.fabric==='chiffon')&&S.lining){
+   const posU=posY.slice();
+   for(let i=0;i<posU.length;i+=3){posU[i]*=.955;posU[i+1]-=.0045;posU[i+2]*=.955;}
+   const gU=new THREE.BufferGeometry();
+   gU.setAttribute('position',new THREE.Float32BufferAttribute(posU,3));
+   gU.setAttribute('uv',new THREE.Float32BufferAttribute(uvY,2));
+   gU.setIndex(idxY);gU.computeVertexNormals();
+   const innerMat=new THREE.MeshStandardMaterial({
+    color:new THREE.Color(S.liningColor).multiplyScalar(.94),
+    roughness:.85,side:THREE.DoubleSide});
+   const inner=new THREE.Mesh(gU,innerMat);inner.renderOrder=1;
+   accessories.add(inner);}
   /* Finished piping on intentional openings (none/V/drop/low). */
   if(S.collarPiping&&['none','v','drop','low'].includes(S.collar)){
    const pts=[];for(let c=0;c<cols;c++)pts.push(innerPt(c/cols*Math.PI*2));
@@ -3002,7 +3191,7 @@ function buildAccessories(){accessories.traverse(o=>{if(o.geometry)o.geometry.di
    const sn=surfNormal(th,hemY()+hemOff+.002,.002);
    pts.push(sn.p.map((v,i)=>v+sn.n[i]*.0035));
    let keep=true;
-   if(S.slit>0)for(const side of slitSidesList()){
+   if(slitEff()>0)for(const side of slitSidesList()){
     const dd=Math.abs(Math.atan2(Math.sin(th-side),Math.cos(th-side)));
     if(dd<hemHalf+.02)keep=false;}
    const hp=pts[pts.length-1];
@@ -3027,7 +3216,7 @@ function buildAccessories(){accessories.traverse(o=>{if(o.geometry)o.geometry.di
    gU.setAttribute('position',new THREE.Float32BufferAttribute(posU,3));
    gU.setIndex(idxU);gU.computeVertexNormals();
    const mU=new THREE.Mesh(gU,uMat);accessories.add(mU);}}
- if((S.slitPiping||S.slitReinforce)&&S.slit>0&&S.slitSides!=='none'){
+ if((S.slitPiping||S.slitReinforce)&&slitEff()>0&&S.slitSides!=='none'){
   const sides=slitSidesList();
   if(S.slitPiping)for(const side of sides)for(const sgn of[-1,1]){
    /* Sitting: no slit-edge piping tube. The front edge is buried
@@ -3046,10 +3235,10 @@ function buildAccessories(){accessories.traverse(o=>{if(o.geometry)o.geometry.di
       with a cut end. A continuous hip-to-hem line reads as the slit
       edge piping; offset proud of the panel wall, tapering into the
       cloth at the hip. */
-   const yTop=isSitting()?yy.hip-.010:hemY()+S.slit/100;
+   const yTop=isSitting()?yy.hip-.010:hemY()+slitEff()/100;
    for(let i=0;i<=72;i++){const f=i/72;
     const y=yTop+(hemY()-.004-yTop)*f;
-    const depth=clamp((hemY()+S.slit/100-y)/Math.max(.01,S.slit/100),0,1);
+    const depth=clamp((hemY()+slitEff()/100-y)/Math.max(.01,slitEff()/100),0,1);
     /* Piping just inside the cloth edge (half-.008 rad), dense points
        following the posed edge separation via surf() so the tube hugs
        the exact cloth curve; keepAll so the tube is one continuous
@@ -3069,7 +3258,7 @@ function buildAccessories(){accessories.traverse(o=>{if(o.geometry)o.geometry.di
    /* Sitting: the parametric slit top poses mid-lap, where the cone
       poked through the panel as a beige spike; seat it at the hip
       side seam, at the top of the extended slit piping. */
-   const{p,n}=surfNormal(thF,isSitting()?yy.hip-.020:hemY()+S.slit/100-.012,.002);
+   const{p,n}=surfNormal(thF,isSitting()?yy.hip-.020:hemY()+slitEff()/100-.012,.002);
    const tri=new THREE.Mesh(new THREE.ConeGeometry(.009,.020,3),pipeMat);
    tri.position.set(p[0]+n[0]*.004,p[1]+n[1]*.004,p[2]+n[2]*.004);
    tri.scale.set(1,1,.35);
@@ -3101,12 +3290,12 @@ function buildAccessories(){accessories.traverse(o=>{if(o.geometry)o.geometry.di
    else placeFrog(0,yy.neck-.052,.008); /* 無襟： collar frog only, back closure */}
   if(S.frogPos==='collar')placeFrog(0,yy.neck-.048,.010);
   if(S.frogPos==='waist')for(let i=0;i<Math.min(3,S.frogCount);i++)placeFrog(Math.PI/2,yy.waist+.05-i*.09);
-  if((S.frogPos==='slit'||S.frogPos==='all')&&S.slit>0)
+  if((S.frogPos==='slit'||S.frogPos==='all')&&slitEff()>0)
    for(const side of slitSidesList())
     /* Seated on cloth at the slit top, spanning the front panel edge
        (was at theta=side above the top with horizontal orientation,
        floating detached from the draped cloth in sitting pose). */
-    placeFrog(side-Math.sign(side)*slitHalfAt(0)*.45,hemY()+S.slit/100+.004,.004);}
+    placeFrog(side-Math.sign(side)*slitHalfAt(0)*.45,hemY()+slitEff()/100+.004,.004);}
  if(S.closure==='hiddenFrog'||S.closure==='metal'){
   const dotMat=new THREE.MeshStandardMaterial({color:S.closure==='metal'?0xb8b8c0:S.frogColor,metalness:S.closure==='metal'?.9:0,roughness:.35});
   const pts=path.length?path:[[0,yy.neck],[.4,yy.bust],[1.2,yy.waist]];
@@ -3128,10 +3317,12 @@ function buildAccessories(){accessories.traverse(o=>{if(o.geometry)o.geometry.di
  if(S.belt){const[rx,rz]=radiiAt(yy.waist);
   const belt=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.07,48,1,true),
    new THREE.MeshStandardMaterial({color:S.beltColor,roughness:.6,side:THREE.DoubleSide}));
-  belt.scale.set(rx+.012,1,rz+.012);belt.position.y=yy.waist;accessories.add(belt);
+  belt.scale.set(rx+.012,1,rz+.012);belt.position.y=yy.waist;
+  belt.position.z=(2*depthShare(yy.waist)-1)*rz;accessories.add(belt);
   const buckle=new THREE.Mesh(new THREE.TorusGeometry(.028,.006,8,4),
    new THREE.MeshStandardMaterial({color:0xc9a45c,metalness:.8,roughness:.3}));
-  buckle.position.set(0,yy.waist,rz+.02);buckle.rotation.z=Math.PI/4;accessories.add(buckle);}
+  buckle.position.set(0,yy.waist,2*depthShare(yy.waist)*rz+.02);
+  buckle.rotation.z=Math.PI/4;accessories.add(buckle);}
  if(S.pockets)for(const side of[Math.PI/2,-Math.PI/2]){
   const pts=[surf(side-.35,yy.hip+.02,.008),surf(side-.3,yy.hip-.12,.008)];
   const t=tube(pts,.004,pipeMat);if(t)accessories.add(t);}
@@ -3157,16 +3348,21 @@ function buildAccessories(){accessories.traverse(o=>{if(o.geometry)o.geometry.di
    accessories.add(motif);}}}
 
 function riskScore(){const fab=FABRICS[S.fabric];
+ /* Effective slit only: 無開衩 must not score as a high slit, and a
+    slit clamped at the hip cannot expose more than the clamp. */
+ const slit=S.slitSides==='none'?0:slitEff();
+ const sides=S.slitSides==='left'||S.slitSides==='right'?.72:1; // single slit exposes one side
  let score=18;
  score+=(100-S.elasticity)*.22;                 // inelastic fabric
- score+=clamp((S.slit-30),-20,40)*.55;          // high slit -> exposure
- if(S.slit<18&&S.length>105)score+=14;          // low slit + long -> tension at slit top
+ score+=clamp((slit-30),-20,40)*.55*sides;      // high slit -> exposure
+ if(slit>0&&slit<18&&S.length>105)score+=14;    // low slit + long -> tension at slit top
  score+=clamp(6-S.ease,-6,6)*2.4;               // little ease
  score+=S.fit==='tight'?10:S.fit==='loose'?-7:0;
  score+=S.type==='cheongsam'?7:-4;
  score+=S.length>130?6:S.length<85?5:0;
- score+=S.pose==='cross'?30:S.pose==='sit'?2:S.pose==='sitSlant'?-3:S.pose==='walk'?4:0;
- if(S.slitReinforce)score-=8;
+ score+=(S.pose==='cross'?30:S.pose==='sit'?2:S.pose==='sitSlant'?-3:S.pose==='walk'?4:0)
+  *(slit>0?1:.35);                              // crossed legs strain the slit most
+ if(slit===0||S.slitReinforce)score-=8; /* no slit = no slit-top to burst */
  if(S.lining)score-=4;
  if(S.safetyShorts)score-=10;
  return clamp(Math.round(score),2,98);}
@@ -3174,34 +3370,49 @@ function updateRisk(){const r=riskScore();$('#riskFill').style.width=r+'%';
  const level=r<30?'低 Low':r<55?'中 Medium':r<75?'高 High':'極高 Very high';
  const tips=[];
  if(S.elasticity<25)tips.push('布料彈性低：加大臀圍鬆量、衩頭三角套結加固');
- if(S.slit>45)tips.push('高衩：坐下易張開，配安全褲／底裙，入座先撥攏前片');
- if(S.slit<18&&S.length>105)tips.push('長款低衩：張力集中衩頭，可考慮把衩提高 3–5 cm');
+ if(S.slitSides!=='none'&&slitEff()>45)tips.push('高衩：坐下易張開，配安全褲／底裙，入座先撥攏前片');
+ if(S.slitSides!=='none'&&slitEff()>0&&slitEff()<18&&S.length>105)tips.push('長款低衩：張力集中衩頭，可考慮把衩提高 3–5 cm');
  if(S.ease<3)tips.push('鬆量偏少：坐下橫向皺摺是崩線警號');
  if(S.pose==='cross')tips.push('翹二郎腿：強烈不建議，改雙腿併攏斜放 30–45°');
- if(!S.slitReinforce)tips.push('未開衩頭加固：建議打三角套結');
+ if(S.slitSides!=='none'&&!S.slitReinforce)tips.push('未開衩頭加固：建議打三角套結');
  $('#riskText').textContent=`相對風險：${level}（${r}/100，啟發式估算）。`+(tips.length?'建議：'+tips.join('；')+'。':'設計與姿勢組合相對穩妥，入座仍記得順襬。');}
 function fitWarnings(){const w=[];
  if(S.waist>=S.bust-4)w.push('腰圍接近胸圍，收腰曲線不明顯');
  if(S.hip<S.waist+6)w.push('臀腰差偏小，旗袍收窄效果有限，可選長衫直身');
  if(S.ease<2&&S.elasticity<25)w.push('無彈性布料＋鬆量少於 2 cm，爆衩風險高');
  if(S.length> S.height*.88)w.push('衣長接近身高，留意拖地與踩襬');
- if(S.slit>S.length-25)w.push('開衩接近腰部，屬極高衩');
+ if(!isSitting()&&hemY()+shoeLift()*bodyScale()<-.008)w.push('下襬拖地：行走時會踩襬，可縮短衣長或穿高跟');
+ if(S.slit>slitEff()+1)w.push('開衩已達胯部上限（衩頭不應高於胯），預覽按上限顯示');
+ else if(S.slit>S.length-25)w.push('開衩接近腰部，屬極高衩');
+ if(Math.abs(S.bust-S.waist)>55||Math.abs(S.hip-S.waist)>60)
+  w.push('三圍比例超出一般人體範圍，預覽曲線會較誇張');
+ if(effShoulder()>S.shoulder+3)w.push('肩寬相對胸圍偏窄，預覽已按胸圍放寬肩位');
  $('#fitWarn').innerHTML=w.length?'<span class="warn">版型提示：'+w.join('；')+'。</span>':'版型比例正常。';}
 function specText(){const fab=FABRICS[S.fabric],L=(k,v)=>LABELS[k]?.[v]||v;
+ const yy=Y(),fin=y=>circAt(y).toFixed(1);
+ /* Front/back depth split (S-curve) in cm from the body axis, so a
+    tailor sees breast-forward / back-waist-hollow / buttock-back
+    distribution, not just total circumference. */
+ const dep=y=>{const[,rz]=radiiAt(y),sh=depthShare(y);
+  return[(2*sh*rz*100).toFixed(1),(2*(1-sh)*rz*100).toFixed(1)];};
+ const[bF,bB]=dep(yy.bust-.012),[wF,wB]=dep(yy.waist),[hF,hB]=dep(yy.hip-.008);
+ const poseZh={stand:'站立',walk:'行走',sit:'優雅坐姿',sitSlant:'斜放雙腿',cross:'翹二郎腿（風險示範）'}[S.pose]||S.pose;
  return `長衫旗袍裁縫規格表 Tailoring Spec Sheet
 ————————————————
 衣型：${L('type',S.type)}（${S.type==='changshan'?'下襬較寬、直身':'臀部以下明顯收窄'}）｜合身度：${L('fit',S.fit)}｜衣長：${S.length} cm｜下襬：${L('hem',S.hem)}｜鬆量：${S.ease} cm
 身高 ${S.height} cm｜胸圍 ${S.bust}｜腰圍 ${S.waist}｜臀圍 ${S.hip}｜肩寬 ${S.shoulder}｜頸圍 ${S.neck}（cm）
-布料：${fab.zh}｜底色 ${S.baseColor}｜光澤 ${S.sheen}%｜挺括 ${S.stiffness}%｜彈性 ${S.elasticity}%
-花紋：${S.patternName}｜平鋪倍率 ${S.patScale}｜旋轉 ${S.patRot}°｜不透明度 ${S.patOpacity}%｜${S.patMode==='tile'?'無縫平鋪':'單幅置中'}
+成品圍（連鬆量）：胸 ${fin(yy.bust)}｜腰 ${fin(yy.waist)}｜臀 ${fin(yy.hip)} cm
+前後深度分配（S 曲線，距身軸）：胸前突出 ${bF}／背部 ${bB}；腰前 ${wF}／背腰凹 ${wB}；腹前 ${hF}／臀後突出 ${hB}（cm）
+布料：${fab.zh} ${S.fabric}｜底色 ${S.baseColor}｜光澤 ${S.sheen}%｜挺括 ${S.stiffness}%｜彈性 ${S.elasticity}%
+花紋：${S.patternName}｜平鋪倍率 ${S.patScale}｜旋轉 ${S.patRot}°｜偏移 ${S.patOX}/${S.patOY}｜不透明度 ${S.patOpacity}%｜混合 ${S.patBlend}｜${S.patMode==='tile'?'無縫平鋪':'單幅置中'}
 內襯：${S.lining?'有，顏色 '+S.liningColor:'無'}
 領：${L('collar',S.collar)}｜領高 ${S.collarH} cm｜領挺度 ${S.collarStiff}%｜領邊緄邊 ${S.collarPiping?'有':'無'}
 袖：${L('sleeve',S.sleeve)}｜袖長 ${S.sleeveLen} cm｜袖寬 ${S.sleeveW}%｜袖口緄邊 ${S.cuffPiping?'有':'無'}
 襟：${L('placket',S.placket)}｜緄邊 ${S.pipingRows} 行，寬 ${S.pipingW} mm，顏色 ${S.pipingColor}${S.laceTrim?'｜蕾絲飾邊':''}${S.embroidery?'｜刺繡（'+L('embroideryPos',S.embroideryPos)+'）':''}
 扣合：${L('closure',S.closure)}
 花鈕：${L('frogStyle',S.frogStyle)}｜數量 ${S.frogCount}｜大小 ${S.frogSize}%｜顏色 ${S.frogColor}｜材質 ${L('frogMaterial',S.frogMaterial)}｜位置 ${L('frogPos',S.frogPos)}
-開衩：${S.slit} cm｜${L('slitSides',S.slitSides)}｜${L('slitShape',S.slitShape)}｜衩邊緄邊 ${S.slitPiping?'有':'無'}｜衩頭三角套結加固 ${S.slitReinforce?'有（必須）':'無（不建議）'}
-坐姿後襬：${L('backHem',S.backHem)}\n其他：${S.belt?'腰帶 '+S.beltColor+'｜':''}${S.pockets?'隱形側袋｜':''}${S.safetyShorts?'配安全褲／底裙｜':''}鞋：${L('shoe',S.shoe)}${S.shoe!=='none'?' '+S.shoeColor:''}｜爆衩相對風險估計 ${riskScore()}/100
+開衩：${S.slit} cm${S.slit>slitEff()+1?'（預覽上限 '+Math.round(slitEff())+' cm，衩頭至胯）':''}｜${L('slitSides',S.slitSides)}｜${L('slitShape',S.slitShape)}｜衩邊緄邊 ${S.slitPiping?'有':'無'}｜衩頭三角套結加固 ${S.slitReinforce?'有（必須）':'無（不建議）'}
+預覽姿勢：${poseZh}｜坐姿後襬：${L('backHem',S.backHem)}\n其他：${S.belt?'腰帶 '+S.beltColor+'｜':''}${S.pockets?'隱形側袋｜':''}${S.safetyShorts?'配安全褲／底裙｜':''}鞋：${L('shoe',S.shoe)}${S.shoe!=='none'?' '+S.shoeColor+'，跟高約 '+(S.shoe==='high'?'7':'3.5')+' cm':''}｜爆衩相對風險估計 ${riskScore()}/100
 製作 notes：
 ・歸拔：臀部布料歸攏、衩邊拔長定型（拔衩），靜止貼腿、行走流暢散開；衩線微調 0.5–1 cm 帶弧度（撇衩）。
 ・衩頭內側燙牽條襯，側縫倒針，剪口留 1–2 mm，打三角套結分散應力。
@@ -3227,15 +3438,21 @@ function updateGarmentDynamic(){if(!garmentDyn||nedo.on)return;
  bodyGeomData={positions:new Float32Array(attr.array),triangles:bodyGeomData.triangles};}
 let lastShadeKey='',lastGeomKey='',lastMannKey='';
 function applyFabric(){const fab=FABRICS[S.fabric],sh=FABRIC_SHADE[S.fabric]||FABRIC_SHADE.silk;
- const sheenF=.25+.75*S.sheen/100;
+ const sheenF=.22+.68*S.sheen/100;
  for(const m of[garmentMat,sleeveMat]){
-  m.roughness=clamp(fab.rough-(S.sheen-50)/420,.30,.97);
+  /* Roughness floor .34 + low specular: satin keeps its sheen
+     glow without the hard white streak down the hip. */
+  m.roughness=clamp(fab.rough-(S.sheen-50)/420,.34,.97);
   m.sheen=sh.sheenAmt*sheenF;m.sheenRoughness=sh.sheenRough;
   m.specularIntensity=sh.spec*(.55+.45*S.sheen/100);
   m.clearcoat=sh.clear;m.clearcoatRoughness=.5;
   m.bumpMap=weaveTexes[sh.bump];m.bumpScale=sh.bumpScale;
+  /* Lace is alpha-TESTED, not blended: blending two translucent
+     dark layers (yoke over garment, sleeve backface) produced the
+     black shoulder patch. Cut-out holes show lining/skin cleanly. */
   m.transparent=sh.opacity<1;m.opacity=sh.opacity;
   m.alphaMap=sh.alpha?laceAlphaTex:null;
+  m.alphaTest=sh.alpha?.38:0;
   m.depthWrite=sh.opacity>=1;
   m.color.setScalar(sh.darken||1);
   /* Velvet/lace/chiffon sheen carries the dye colour (pile rim);
@@ -3246,12 +3463,26 @@ function applyFabric(){const fab=FABRICS[S.fabric],sh=FABRIC_SHADE[S.fabric]||FA
    S.fabric==='velvet'||S.fabric==='wool'?.42:.58);
   m.specularColor.set(S.fabric==='brocade'?0xffe2b0:0xffffff);}
  garmentMat.wireframe=wire;
+ /* Lace/chiffon sleeves FrontSide only: the DoubleSide backface
+    darkened the whole arm/shoulder through the translucent cloth. */
+ sleeveMat.side=(S.fabric==='lace'||S.fabric==='chiffon')
+  ?THREE.FrontSide:THREE.DoubleSide;
  const key=S.fabric+'/'+(sh.alpha?'a':'')+'/'+(sh.opacity<1?'t':'');
  if(key!==lastShadeKey){lastShadeKey=key;
   garmentMat.needsUpdate=true;sleeveMat.needsUpdate=true;}}
+let framedHeight=163;
 function rebuild(){const fab=FABRICS[S.fabric];
+ /* Frame the figure when height changes: fixed camera cropped a
+    200cm figure's head and left a 130cm figure tiny. Scale the
+    camera offset/target by the height ratio, preserving the
+    user's orbit angle and relative zoom. */
+ if(Math.abs(S.height-framedHeight)>1){
+  const ratio=S.height/framedHeight;framedHeight=S.height;
+  camera.position.sub(controls.target).multiplyScalar(ratio)
+   .add(controls.target.multiplyScalar(ratio));
+  controls.update();}
  applyFabric();
- liningMat.color.set(S.liningColor).multiplyScalar(S.pose==='cross'?.30:.44); /* shaded but not flat grey; cross lift exposes the band, so shade it deeper there */liningMat.emissive.set(S.liningColor).multiplyScalar(.004);
+ liningMat.color.set(S.liningColor).multiplyScalar(S.pose==='cross'?.26:S.pose==='walk'?.28:.38); /* shaded but not flat grey; cross lift exposes the band, so shade it deeper there */liningMat.emissive.set(S.liningColor).multiplyScalar(.004);
  /* With a lining, the outer cloth is FrontSide only and the lining
     mesh (BackSide, same geometry) is the one continuous inner
     surface seen inside the slit / under the hem. DoubleSide outer
@@ -3268,10 +3499,15 @@ function rebuild(){const fab=FABRICS[S.fabric];
  if(geomKey!==lastGeomKey||!garmentMesh.geometry.attributes.position){
   lastGeomKey=geomKey;
   const g=buildGarmentGeometry();
+  if(liningMesh.geometry&&liningMesh.geometry!==garmentMesh.geometry)
+   liningMesh.geometry.dispose();
   garmentMesh.geometry.dispose();garmentMesh.geometry=g;
   liningMesh.geometry=g.userData.liningGeometry||g;}
  liningMesh.visible=S.lining;
- figure.position.y=isSitting()?sitOffset():0;
+ /* Heels raise the whole body (shoulder/hem included), so a
+    138cm wedding hem clears the floor in 7cm heels instead of
+    pooling through the shoes. Sitting keeps seat contact. */
+ figure.position.y=isSitting()?sitOffset():shoeLift()*bodyScale();
  const mannKey=[S.pose,S.height,S.bust,S.waist,S.hip,S.shoulder,S.type,S.fit,
   S.ease,S.length,S.sleeve==='sleeveless',S.shoe,S.shoeColor,S.safetyShorts].join('/');
  if(mannKey!==lastMannKey){lastMannKey=mannKey;buildMannequin();}
@@ -3329,16 +3565,79 @@ $$('#presets button').forEach(b=>b.onclick=()=>{const p={...PRESETS[b.dataset.pr
   const pat=p.pattern;delete p.pattern;Object.assign(S,p);
   const f=FABRICS[S.fabric];S.sheen=f.sheen;S.stiffness=f.stiff;S.elasticity=f.elas;
   syncInputs();presetPattern(pat);rebuild();});
-/* view / pose controls */
-$$('[data-view]').forEach(b=>b.onclick=()=>{const v=b.dataset.view;
- camera.position.set(v==='side'?3.6:0,1.3,v==='front'?3.6:v==='back'?-3.6:0);controls.target.set(0,.85,0);});
-$('#btnRotate').onclick=e=>{controls.autoRotate=!controls.autoRotate;
- e.currentTarget.classList.toggle('on',controls.autoRotate);e.currentTarget.setAttribute('aria-pressed',controls.autoRotate);};
+/* view / pose controls: camera moves are tweened (never a cut), and
+   framing fits the whole figure incl. shoes/hem/chair for the
+   current pose, height and canvas aspect. Any direct orbit/zoom/
+   touch cancels the tween and pauses auto-rotate while interacting. */
+let camAnim=null;
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function frameFor(pose){const hs=S.height/163,sit=pose==='sit'||pose==='sitSlant'||pose==='cross';
+ const extent=(sit?1.42:1.86)*hs; /* head+hair to shoe sole / chair+shoes */
+ const fitH=extent/2/Math.tan(camera.fov*Math.PI/360);
+ const fitW=(sit?.95:.72)*hs/2/Math.tan(camera.fov*Math.PI/360)/Math.max(.35,camera.aspect);
+ return{targetY:(sit?.66:.88)*hs,dist:clamp(Math.max(fitH,fitW)*1.06,1.4,6.2)};}
+function tweenCamera(toPos,toTgt,dur=650){
+ if(reducedMotion){camera.position.copy(toPos);controls.target.copy(toTgt);camAnim=null;return;}
+ camAnim={p0:camera.position.clone(),p1:toPos.clone(),
+  t0:controls.target.clone(),t1:toTgt.clone(),start:performance.now(),dur};
+ const mine=camAnim; /* land even if frames stall (slow GPU/background) */
+ setTimeout(()=>{if(camAnim===mine){camera.position.copy(mine.p1);
+  controls.target.copy(mine.t1);camAnim=null;}},dur+80);}
+function stepCamera(now){if(!camAnim)return;
+ const u=clamp((now-camAnim.start)/camAnim.dur,0,1),e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
+ camera.position.lerpVectors(camAnim.p0,camAnim.p1,e);
+ controls.target.lerpVectors(camAnim.t0,camAnim.t1,e);
+ if(u>=1)camAnim=null;}
+canvas.addEventListener('pointerdown',()=>{camAnim=null;},{passive:true});
+canvas.addEventListener('wheel',()=>{camAnim=null;},{passive:true});
+let rotateResume=null;
+controls.addEventListener('start',()=>{camAnim=null;clearTimeout(rotateResume);
+ if(controls.autoRotate)controls.autoRotate=false;});
+controls.addEventListener('end',()=>{const b=$('#btnRotate');
+ if(b.classList.contains('on')){clearTimeout(rotateResume);
+  rotateResume=setTimeout(()=>{if(b.classList.contains('on'))controls.autoRotate=true;},2500);}});
+$$('[data-view]').forEach(b=>b.onclick=()=>{const v=b.dataset.view,f=frameFor(S.pose);
+ const dir=v==='side'?[1,.16,0]:v==='back'?[0,.16,-1]:[0,.16,1];
+ const len=Math.hypot(...dir),d=f.dist;
+ tweenCamera(new THREE.Vector3(dir[0]/len*d,f.targetY+dir[1]/len*d,dir[2]/len*d),
+  new THREE.Vector3(0,f.targetY,0));});
+$('#btnRotate').onclick=e=>{const on=!e.currentTarget.classList.contains('on');
+ controls.autoRotate=on;clearTimeout(rotateResume);
+ e.currentTarget.classList.toggle('on',on);e.currentTarget.setAttribute('aria-pressed',on);}
 $('#btnMannequin').onclick=e=>{showMannequin=!showMannequin;mannequin.visible=showMannequin;
  e.currentTarget.classList.toggle('on',showMannequin);};
 $('#btnWire').onclick=e=>{wire=!wire;garmentMat.wireframe=wire;e.currentTarget.classList.toggle('on',wire);};
-$$('[data-pose]').forEach(b=>b.onclick=()=>{S.pose=b.dataset.pose;
- $$('[data-pose]').forEach(x=>x.classList.toggle('on',x===b));rebuild();});
+/* Pose switches cross-fade the canvas and glide the camera target
+   to the new pose's framing (sitting is lower/closer than standing)
+   instead of popping. Entering walk ramps stride amplitude up from
+   rest; leaving walk to standing ramps it down to a natural stop
+   before the standing rebuild. Latest click always wins. */
+let poseTimer=null,poseToken=0,pendingPose=null;
+function applyPose(next){S.pose=next;
+ $$('[data-pose]').forEach(x=>x.classList.toggle('on',x.dataset.pose===next));
+ if(next==='walk'){walkAmp=0;walkAmpTarget=1;}else{walkAmp=1;walkAmpTarget=1;}
+ rebuild();
+ const f=frameFor(next),off=camera.position.clone().sub(controls.target);
+ const cur=off.length(),want=clamp(cur,f.dist*.82,f.dist*1.25);
+ tweenCamera(new THREE.Vector3(0,f.targetY,0).add(off.multiplyScalar(want/Math.max(cur,.001))),
+  new THREE.Vector3(0,f.targetY,0),700);}
+function switchPose(next){const token=++poseToken;clearTimeout(poseTimer);
+ $$('[data-pose]').forEach(x=>x.classList.toggle('on',x.dataset.pose===next));
+ if(next===S.pose){pendingPose=null;walkAmpTarget=1;canvas.classList.remove('poseFade');return;}
+ if(S.pose==='walk'&&next==='stand'&&walkAmp>.02&&!reducedMotion){
+  pendingPose=next;walkAmpTarget=0;
+  /* safety: if frames stall (background tab / slow GPU) still land */
+  poseTimer=setTimeout(()=>{if(token===poseToken&&pendingPose===next){
+   pendingPose=null;canvas.classList.add('poseFade');
+   setTimeout(()=>{applyPose(next);
+    requestAnimationFrame(()=>canvas.classList.remove('poseFade'));},120);}},1700);
+  return;} /* loop finishes the stop */
+ pendingPose=null;
+ if(reducedMotion){applyPose(next);return;}
+ canvas.classList.add('poseFade');
+ poseTimer=setTimeout(()=>{if(token!==poseToken)return;
+  applyPose(next);requestAnimationFrame(()=>canvas.classList.remove('poseFade'));},185);}
+$$('[data-pose]').forEach(b=>b.onclick=()=>switchPose(b.dataset.pose));
 function download(name,href){const a=document.createElement('a');a.href=href;a.download=name;a.click();}
 $('#btnShot').onclick=()=>{renderer.render(scene,camera);download('cheongsam-preview.png',canvas.toDataURL('image/png'));};
 $('#btnPatternPng').onclick=()=>download('cheongsam-pattern.png',tileC.toDataURL('image/png'));
@@ -3347,12 +3646,56 @@ $('#btnJson').onclick=()=>download('cheongsam-design.json',
 $('#importJson').onchange=async e=>{try{const data=JSON.parse(await e.target.files[0].text());
   Object.assign(S,data);syncInputs();rebuild();}catch(err){alert('JSON 匯入失敗：'+err.message);}};
 $('#btnCopySpec').onclick=async()=>{try{await navigator.clipboard.writeText(specText());
- $('#btnCopySpec').textContent='已複製';setTimeout(()=>$('#btnCopySpec').textContent='複製裁縫規格表',1500);}
+ $('#btnCopySpec').textContent='已複製';setTimeout(()=>$('#btnCopySpec').textContent='複製裁縫規格表 Copy spec',1500);}
  catch{alert('瀏覽器不允許複製，請手動選取規格表文字。');}};
 $('#btnPrint').onclick=()=>window.print();
+/* Print preview image: WebGL canvas prints as a black rectangle in
+   some browsers; snapshot it to an <img> for the print layout. */
+addEventListener('beforeprint',()=>{renderer.render(scene,camera);
+ let img=$('#glPrint');
+ if(!img){img=document.createElement('img');img.id='glPrint';
+  img.alt='長衫旗袍預覽 Cheongsam preview';canvas.after(img);}
+ img.src=canvas.toDataURL('image/png');});
+addEventListener('afterprint',()=>{$('#glPrint')?.remove();});
 /* ---------- NeDO cloth simulation ---------- */
+/* Colliders must match the body the cloth was built on. The old pair
+   of axis-centred capsules (radius from garment WIDTH) poked ~5 cm
+   through the flatter front at the hip and ~3.5 cm behind the back
+   at the bust once the front/back depth split (depthShare) landed:
+   simulated cloth would be blown off the torso. Now each torso
+   capsule is centred on the depth-split axis at its level with
+   radius from torso DEPTH (rz), legs follow the current posed
+   joints (sitting legs are bent, not standing), and the floor plane
+   sits at the figure-local floor (-figure.position.y: shoe lift /
+   seat offset), not at local y=0. Plane offset convention verified
+   in the nedo-web-sim shader: sep = dot(p,normal) - offset. */
+function nedoColliders(){const yy=Y(),cols=[];
+ const torso=(y0,y1)=>{const[,rz0]=radiiAt(y0),[,rz1]=radiiAt(y1);
+  cols.push({type:'capsule',
+   a:[0,y0,(2*depthShare(y0)-1)*rz0],b:[0,y1,(2*depthShare(y1)-1)*rz1],
+   radius:Math.min(rz0,rz1)*.90});};
+ torso(yy.hip-.06,yy.waist);torso(yy.waist,yy.bust);torso(yy.bust,yy.shoulder-.03);
+ const j=jointPositions(walkT),bs=H()/1.63,
+  k=bs*Math.pow(clamp(S.hip/92,.84,1.42),.5);
+ for(const[hip,knee,ank]of[[j.hipL,j.kneeL,j.ankL],[j.hipR,j.kneeR,j.ankR]]){
+  cols.push({type:'capsule',a:knee,b:hip,radius:.062*k});
+  cols.push({type:'capsule',a:ank,b:knee,radius:.042*k});}
+ /* Shoe toe/heel blocks so a long hem drapes over the shoe instead
+    of through it (standing/walking; sitting feet are under cloth). */
+ if(S.shoe!=='none'&&!isSitting())for(const ank of[j.ankL,j.ankR])
+  cols.push({type:'capsule',a:[ank[0],yy.ankle-.045*bs,ank[2]-.04*bs],
+   b:[ank[0],yy.ankle-.055*bs,ank[2]+.13*bs],radius:.034*bs});
+ cols.push({type:'plane',normal:[0,1,0],offset:-figure.position.y});
+ return cols;}
+function nedoSetButton(on){const b=$('#btnNedo');
+ b.textContent=on?'停止 NeDO 布料模擬':'啟動 NeDO 布料模擬 Cloth sim';
+ b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));}
+/* The Three binding writes simulated positions into the garment
+   geometry; the geometry cache would keep that deformed cloth after
+   stopping. Force a fresh parametric geometry on stop/error. */
+function nedoRestore(){lastGeomKey='';rebuild();}
 async function startNedo(rebuildOnly=false){const st=$('#nedoStatus');
- if(nedo.loading)return;nedo.loading=true;
+ if(nedo.loading)return;nedo.loading=true;$('#btnNedo').disabled=true;
  st.className='note';st.textContent='NeDO 載入中…（首次載入需下載模擬權重）';
  try{
   if(!navigator.gpu){const e=new Error('此瀏覽器不支援 WebGPU');e.kind='webgpu';throw e;}
@@ -3379,49 +3722,49 @@ async function startNedo(rebuildOnly=false){const st=$('#nedoStatus');
     edgeKe:posNum(fab.edgeKe*stiffF,2e-4),
     friction:clamp(posNum(fab.friction,.4),0,1),
     dampingRate:clamp(posNum(fab.damping,.2),0,1),strainDamping:.001}});
-  const yy=Y(),[brx]=radiiAt(yy.bust),[hrx]=radiiAt(yy.hip);
-  const colliders=[
-   {type:'capsule',a:[0,yy.waist,0],b:[0,yy.shoulder,0],radius:brx*.82},
-   {type:'capsule',a:[0,yy.hip-.08,0],b:[0,yy.waist,0],radius:hrx*.85},
-   {type:'capsule',a:[-.09,yy.knee,0],b:[-.09,yy.hip,0],radius:.068},
-   {type:'capsule',a:[.09,yy.knee,0],b:[.09,yy.hip,0],radius:.068},
-   {type:'capsule',a:[-.08,yy.ankle,0],b:[-.085,yy.knee,0],radius:.046},
-   {type:'capsule',a:[.08,yy.ankle,0],b:[.085,yy.knee,0],radius:.046},
-   {type:'plane',normal:[0,1,0],offset:0}];
+  const colliders=nedoColliders();
   for(const c of colliders){
    if(c.type==='capsule'&&!(c.radius>0&&c.a.every(Number.isFinite)&&c.b.every(Number.isFinite)))continue;
    world.addCollider(c);}
   const binding=three.createThreeBinding({renderer,world,body:cloth,mesh:garmentMesh});
   nedo.world=world;nedo.binding=binding;nedo.on=true;
-  $('#btnNedo').textContent='停止 NeDO 布料模擬';$('#btnNedo').classList.add('on');
+  nedoSetButton(true);
   st.className='note ok';
-  st.textContent=`NeDO 布料模擬運行中（${fab.zh}，WebGPU）。改動款式會自動重建布料；姿勢建議用站立／行走。`;
+  st.textContent=`NeDO 布料模擬運行中（${fab.zh}，WebGPU）。改動款式會自動重建布料；`+
+   (isSitting()?'目前為坐姿：碰撞體按坐姿腿部建立，但椅子本身不在模擬內，後襬可能穿椅，站立／行走效果較準確。'
+    :'姿勢建議用站立／行走。');
  }catch(err){nedo.on=false;nedo.world=null;nedo.binding=null;
-  $('#btnNedo').textContent='啟動 NeDO 布料模擬';$('#btnNedo').classList.remove('on');
+  nedoSetButton(false);
   st.className='note err';
   st.textContent='NeDO 未能啟動（'+err.message+'）。參數化預覽不受影響。'+
    (err.kind==='webgpu'?'請以桌面版 Chrome／Edge 開啟並確認 WebGPU 已啟用。':
     err.kind==='mesh'?'這是布料網格問題，並非 WebGPU 問題；請回報此訊息。':
     /fetch|network|import|load/i.test(err.message)?'可能是網絡未能下載 NeDO 模組，請檢查連線後重試。':'');
-  rebuild();}
- finally{nedo.loading=false;}}
+  nedoRestore();}
+ finally{nedo.loading=false;$('#btnNedo').disabled=false;}}
 $('#btnNedo').onclick=()=>{if(nedo.on){nedo.on=false;
   try{nedo.world?.dispose?.();}catch{}nedo.world=null;nedo.binding=null;
-  $('#btnNedo').textContent='啟動 NeDO 布料模擬';$('#btnNedo').classList.remove('on');
-  $('#nedoStatus').className='note';$('#nedoStatus').textContent='NeDO 已停止，回到參數化預覽。';rebuild();}
+  nedoSetButton(false);
+  $('#nedoStatus').className='note';$('#nedoStatus').textContent='NeDO 已停止，回到參數化預覽。';nedoRestore();}
  else startNedo();};
 /* ---------- loop / resize / init ---------- */
 function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;
  renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
 new ResizeObserver(resize).observe(canvas);resize();
 let prev=performance.now(),walkFrame=0;
-renderer.setAnimationLoop(now=>{const dt=Math.min(.05,(now-prev)/1000);prev=now;
- if(S.pose==='walk'){const t=now/1000;walkT=t;const j=jointPositions(t);
+renderer.setAnimationLoop(now=>{const rawDt=(now-prev)/1000,dt=Math.min(.05,rawDt);prev=now;
+ stepCamera(now);
+ if(S.pose==='walk'){const adt=Math.min(.25,rawDt);walkAmp+=clamp(walkAmpTarget-walkAmp,-adt/.65,adt/.85);
+  walkT+=dt*(.25+.75*walkAmp); /* phase never jumps; stride eases in/out */
+  const t=walkT,j=jointPositions(t);
+  if(pendingPose&&walkAmp<=.02){const nx=pendingPose;pendingPose=null;walkAmp=0;
+   canvas.classList.add('poseFade');
+   setTimeout(()=>{applyPose(nx);requestAnimationFrame(()=>canvas.classList.remove('poseFade'));},120);}
   updateGarmentDynamic();
   if((walkFrame++&1)===0&&!nedo.on)buildAccessories();
   /* Pelvis roll/shift toward the stance leg, small: the old 1.4deg roll
      at the wrong phase rocked the whole figure (arms included) sideways. */
-  figure.rotation.z=-Math.sin(t*3.2)*.013;figure.position.x=-Math.sin(t*3.2)*.007;
+  figure.rotation.z=-Math.sin(t*3.2)*.013*walkAmp;figure.position.x=-Math.sin(t*3.2)*.007*walkAmp;
   if(limbRefs.legL){poseLeg(limbRefs.legL,j.hipL,j.kneeL,j.ankL);
    poseLeg(limbRefs.legR,j.hipR,j.kneeR,j.ankR);
    poseFoot(limbRefs.footL,'L',j.ankL,j.kneeL);poseFoot(limbRefs.footR,'R',j.ankR,j.kneeR);
@@ -3433,7 +3776,9 @@ renderer.setAnimationLoop(now=>{const dt=Math.min(.05,(now-prev)/1000);prev=now;
  else{figure.rotation.z=0;figure.position.x=0;}
  if(nedo.on&&nedo.world&&nedo.binding){try{nedo.world.advance(dt);nedo.binding.update();}
   catch(err){nedo.on=false;$('#nedoStatus').className='note err';
-   $('#nedoStatus').textContent='NeDO 運行中斷：'+err.message+'；已回到參數化預覽。';rebuild();}}
+   nedoSetButton(false);
+   $('#nedoStatus').textContent='NeDO 運行中斷：'+err.message+'；已回到參數化預覽。';nedoRestore();}}
+ controls.target.x=clamp(controls.target.x,-.8,.8);controls.target.y=clamp(controls.target.y,.08,1.85);controls.target.z=clamp(controls.target.z,-.8,.8);
  controls.update();renderer.render(scene,camera);});
 presetPattern('peony');syncInputs();rebuild();
 </script>

@@ -1330,20 +1330,24 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
    let backY,backZ;
    if(under){
     backY=yy.hip+(.010-.090*(1-Math.exp(-dn/.13))+flatGather)*bs; /* slower dive, as sideY: buttock-side coverage */
-    backZ=(-.140-.045*smooth(0,.16,dn)+.34*smooth(.20,.62,dn))*bs; /* delayed forward run, as sideZ: back cloth covers the buttock down to the seat before trapping under the thigh */
+    backZ=(-.128-.018*smooth(0,.16,dn)+.34*smooth(.20,.62,dn))*bs; /* hug the buttock back (pelvis back ~-.12) then run forward trapped: at -.185 the panel stood 60mm behind the body as a convex balloon lobe beside the chair post (user screenshot) */
    }else if(S.backHem==='nosweep'){
     /* Fall uses the garment's length: capping at .26 compressed 60cm
        of a 140cm hem into a stiff horizontal shelf/wing behind the
        seat. Long 不掃裙 hems fall well below the seat toward the floor. */
     const backFall=.080+.340*lenF;
-    backY=yy.hip+(.005-backFall*(1-Math.exp(-dn/.30))+gather*.35)*bs;
+    /* Dive rate .27 (was .30): faster fall alone (.19) dragged rows
+       through the seat slab and the under-seat clip shredded the
+       flap; .27 + the smaller bridge slides cloth down the buttock
+       tangent without the convex shelf above the seat. */
+    backY=yy.hip+(.005-backFall*(1-Math.exp(-dn/.27))+gather*.35)*bs;
     /* Reach behind the seat back edge (z<-.27) BEFORE the cloth drops
        to seat level: the old slow tanh left rows inside the seat slab
        footprint, and the chair resolver shoved those columns to
        z=-.256 while neighbours stayed at z=-.17 — a cliff of long
        ribbon/shard triangles fanning around the chair posts. Gentle
        vertical folds so the flap reads as draped cloth, not a sail. */
-    backZ=-(.150+.150*Math.tanh(dn/.09))*bs
+    backZ=-(.145+.135*Math.tanh(dn/.10))*bs /* reach behind seat edge before dropping into slab, but start closer to buttock back than the old .150+.150 */
       -.010*Math.sin(theta*6+1)*smooth(.15,.45,dn)*bs;
    }else{
     const backFall=.080+.190*lenF;
@@ -1355,18 +1359,24 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
       side/back cloth above the seat as skin triangles from behind.
       Bridge runs further down the buttock curve (dn .2) so cloth
       stays over the buttock side all the way to the seat surface. */
-   sideY+=.058*Math.exp(-Math.pow(dn/.24,2))*bs;
-   backY+=.060*Math.exp(-Math.pow(dn/.24,2))
+   /* Bridge sized to the actual sitting pelvis (back z~-.12, side
+      x~.14, torso taper .8): the old .058 lift + .078 back-push held
+      side/back cloth high and 50-80mm behind the body, inflating a
+      convex balloon lobe beside the chair post above the seat (user
+      screenshot "No this convex part"). A small lift/push decaying
+      by dn~.16 keeps cloth over the buttock crown and then lets it
+      fall along the buttock tangent to the seat — concave/straight
+      drape, no lobe. */
+   /* 不掃裙 keeps a medium bridge: with the small one its side/back
+      cloth crossed the seat-corner clip and tore holes at both seat
+      corners in back view. 掃裙 (trapped flat) needs only the small
+      bridge, which is where the convex lobe was. */
+   const brL=under?.020:.040,brB=under?.026:.052,brD=under?.16:.20;
+   sideY+=brL*Math.exp(-Math.pow(dn/brD,2))*bs;
+   backY+=(brL+.002)*Math.exp(-Math.pow(dn/brD,2))
      *Math.exp(-Math.pow((Math.abs(u)-.55)/.55,2))*bs;
-   /* Bridge must also sit BEHIND the buttock back surface: at
-      -.034/-.042 the side/back cloth (z~-0.11 at theta~2.0) lay
-      inside the buttock ellipsoid (back z~-0.17), so the pelvis
-      poked behind the cloth through the fold valley as skin
-      patches at both back hips in crossed/sitting back views
-      (mannequin-off check showed true holes). Push the bridge
-      back over the buttock crown; chair posts are at z=-.245. */
-   sideZ-=.078*Math.exp(-Math.pow(dn/.24,2))*bs;
-   backZ-=.082*Math.exp(-Math.pow(dn/.24,2))*bs;
+   sideZ-=brB*Math.exp(-Math.pow(dn/brD,2))*bs;
+   backZ-=(brB+.002)*Math.exp(-Math.pow(dn/brD,2))*bs;
    backY=floorY+.030*sp((backY-floorY)/.030);
    let ty,tz;
    if(f>=-.25){const w=smooth(-.05,.65,f);ty=sideY+(frontY-sideY)*w;tz=sideZ+(frontZ-sideZ)*w;}
@@ -1431,7 +1441,7 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
       skin triangles show at the buttock sides from behind where the
       cloth dives to the seat layer inside the buttock width. */
    if(f<.35&&Math.abs(u)>.35&&Math.abs(x)>.02){
-    const wantB=.222*bs*Math.exp(-Math.pow((dn-.20)/.22,2))*smooth(.45,.95,Math.abs(u));
+    const wantB=.198*bs*Math.exp(-Math.pow((dn-.20)/.22,2))*smooth(.45,.95,Math.abs(u)); /* .222 forced cloth 80mm outside the pelvis = balloon width; thigh outer ~.18, so .198 covers with margin */
     if(Math.abs(x*xw)<wantB)xw=Math.min(2.3,wantB/Math.abs(x));}
    x*=xw;
    if(f>.3)x*=1-.075*t*smooth(.28,.55,sf)*Math.pow(Math.abs(u),2); /* lap panel tapers toward hem, not a rectangle */

@@ -1050,7 +1050,14 @@ function legDist(p){let best=1e9;
   if(d<best)best=d;}
  return best;}
 function resolveLegs(p,theta){const yy=Y();
- if(p[1]>yy.hip+.01)return p;
+ /* Sitting lap cloth sits ABOVE hip-joint level (thigh top is
+    hip+.08), so the old hip+.01 guard exempted the whole lap panel
+    from leg clearance: lap-fold troughs and the raised crossed
+    thigh poked through the panel as oval skin patches. Front-sector
+    points up to hip+.13 (lap + hip crease) now resolve too; torso
+    cloth above that, and back/side cloth above hip+.01, is exempt
+    as before so the waistline does not bulge. */
+ if(p[1]>yy.hip+.01&&!(isSitting()&&p[1]<yy.hip+.13&&p[2]>.02))return p;
  /* trapped layer under thighs / cloth below seat: leave it */
  if(isSitting()&&p[1]<yy.hip-.070*(H()/1.63)&&p[2]<.24&&(theta===undefined||Math.cos(theta)<.35))return p;
  if(isSitting()){
@@ -1104,8 +1111,10 @@ function resolveLegs(p,theta){const yy=Y();
    const nm=Math.hypot(nx,ny,nz)||1e-6;
    /* Softplus-smoothed deficit: a hard clamp at dist=clear creased
       the cloth in a ring around each knee where the push switched
-      off. Smoothing over ~12mm spreads the transition. */
-   const def=clear-best,sm=.020;
+      off. Smoothing width 4mm: the old 20mm softplus pushed cloth
+      already AT clearance another 14mm per pass, floating the lap
+      panel ~25mm above the thighs once the lap entered the resolver. */
+   const def=clear-best,sm=.004;
    const push=sm*Math.log1p(Math.exp(Math.max(-30,Math.min(30,def/sm))));
    x+=nx/nm*push;y+=ny/nm*push;z+=nz/nm*push;}
   return[x,y,z];}
@@ -1245,7 +1254,11 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
       diagonal tension folds hip->knee give the panel cloth shading
       in every fabric (patterned laps gain depth too). */
    const lapZone=smooth(.04,.20,sf)*(1-.55*smooth(.50,.80,sf));
-   const lapFold=(Math.sin(u*8.5+dn*2.6)*.0044+Math.sin(u*4.2-dn*5.5)*.0032)*lapZone*hemDamp;
+   const lapFoldRaw=(Math.sin(u*8.5+dn*2.6)*.0044+Math.sin(u*4.2-dn*5.5)*.0032)*lapZone*hemDamp;
+   /* Asymmetric folds: ridges rise, troughs stay shallow — cloth
+      resting on a thigh cannot trough 8mm BELOW the panel surface
+      without intersecting the leg (oval skin patches on the lap). */
+   const lapFold=lapFoldRaw>0?lapFoldRaw:lapFoldRaw*.25;
    frontY+=lapFold*Math.max(0,f);frontZ+=lapFold*.8*Math.max(0,f);
    /* Gentle radial folds in the bend zone + slight sag undulation. */
    const bend=Math.exp(-Math.pow((sf-.38)/.17,2));
@@ -2181,6 +2194,12 @@ function jointPositions(t=0){const yy=Y(),lower=isSitting()?sitOffset():0,ly=g=>
  if(isSitting()){const lift=shoeLift()*(H()/1.63);
   if(lift>0){ankL[1]+=lift;ankR[1]+=lift;ankL[2]-=lift*.32;ankR[2]-=lift*.32;
    if(S.pose==='cross'){ankL[1]-=lift;ankL[2]+=lift*.32;}}}
+ if(S.pose==='walk'){const k=H()/1.63,alpha=shoePitch(),ph=walkT*3.2;
+  for(const[ank,knee,side]of[[ankL,kneeL,'L'],[ankR,kneeR,'R']]){
+   const gait=clamp(-(ank[2]-knee[2])*1.35,-.34,.40),pitch=alpha+gait*.82;
+   const corr=(-(shoeContactMin(pitch)-FOOT_DROP)-.1141-shoeLift())*k;
+   const fwd=side==='L'?Math.cos(ph):-Math.cos(ph);
+   ank[1]+=corr+.030*Math.pow(clamp(fwd,0,1),1.6)*k*walkAmp;}}
  /* Arms by forward kinematics, not independent elbow/wrist offsets.
     The old code swung elbow and wrist in OPPOSITE z directions
     (elbow back / wrist forward, then reversing), so the forearm
@@ -2263,8 +2282,8 @@ function densifyU(keys,sub){const out=[];
 const LEG_PROFILE=[[0,.084,.080,.094],[.16,.081,.077,.090],[.36,.072,.070,.080],
  [.56,.062,.062,.070],[.76,.053,.055,.060],[.90,.047,.054,.052],[1,.044,.056,.047],
  [1.10,.046,.048,.058],[1.24,.052,.050,.066],[1.42,.046,.046,.057],
- [1.62,.036,.038,.044],[1.80,.028,.031,.035],[1.93,.023,.027,.030],[2,.021,.026,.028],
- [2.07,.021,.025,.028],[2.14,.020,.024,.026]];
+ [1.62,.034,.036,.042],[1.80,.026,.029,.033],[1.93,.0215,.025,.028],[2,.020,.024,.027],
+ [2.07,.0195,.023,.026],[2.14,.018,.021,.024]];
 const LEG_TAN=[1,2,3].map(c=>monotoneTangents(LEG_PROFILE,c));
 const LEG_U=densifyU([0,.08,.16,.26,.36,.46,.56,.66,.76,.84,.90,.95,1,1.05,1.10,1.17,1.24,1.33,1.42,1.52,1.62,1.71,1.80,1.87,1.93,1.97,2,2.07,2.14],3);
 function legProfile(u){return profileRadii(LEG_PROFILE,LEG_TAN,u);}
@@ -2289,7 +2308,7 @@ function poseLeg(mesh,hip,knee,ank){const{cols,rows,sideSign}=mesh.userData;
   [Hv.clone().add(Hv.clone().sub(Kv).multiplyScalar(.25)),Hv,Kv,Av,
    Av.clone().add(Av.clone().sub(Kv).multiplyScalar(.18))],false,'centripetal');
  const centers=LEG_U.map(u=>legCurve.getPoint(
-  u<=1?(1+u)/4:u<=2?(2+(u-1))/4:(3+(u-2)/.14*.18)/4));
+  u<=1?(1+u)/4:u<=2?(2+(u-1))/4:(3+(u-2)/.14*.40)/4)); /* extension ends ~35mm below ankle, buried in foot: 11mm left the cap cone exposed as an ankle pinch */
  const pos=mesh.geometry.attributes.position.array;
  let prevSide=null;
  for(let r=0;r<rows;r++){const u=LEG_U[r],c=centers[r];
@@ -2417,13 +2436,19 @@ function poseSafety(mesh,hip,knee){const k=bodyScale()*Math.pow(clamp(S.hip/92,.
   return[rx,rzF,rzB];});
  poseLoft(mesh,centers,radii);}
 /* Foot: lofted stations heel->ball with arch, plus five toes. Local origin
-   at the ankle joint, +z forward, sole at y=-.075 (before group scaling). */
-function makeFoot(sideSign){const g=new THREE.Group();
- const st=[[-.058,.014,.038,.012,0],[-.045,.024,.055,.002,0],[-.023,.027,.078,0,0],
-  [0,.028,.088,0,.006],[.028,.028,.070,.012,.019],[.057,.029,.057,.016,.022],
-  [.086,.031,.046,.010,.013],[.110,.032,.040,.002,.005],[.130,.033,.034,0,0],
-  [.143,.032,.029,.002,0],[.151,.026,.023,.006,0]];
- const cols=44,pos=[],idx=[];
+   at the ankle joint, +z forward. The loft is built with sole at y=-.075
+   then dropped FOOT_DROP so the origin truly sits at the ankle joint
+   (yy.ankle is 114mm above the bare sole at 163cm): poseFoot used to
+   contact-solve the group ~39mm below the ankle, exposing the leg cap
+   cone as a pinched diamond between shin and a slab-like foot. */
+const FOOT_DROP=.0391;
+function makeFoot(sideSign){const g=new THREE.Group(),inner=new THREE.Group();
+ inner.position.y=-FOOT_DROP;g.add(inner);
+ const st=[[-.058,.013,.036,.012,0],[-.045,.022,.052,.002,0],[-.023,.025,.080,0,0],
+  [0,.026,.088,0,.006],[.028,.0265,.070,.012,.019],[.057,.0275,.054,.016,.022],
+  [.086,.030,.043,.010,.013],[.110,.031,.037,.002,.005],[.130,.032,.031,0,0],
+  [.143,.030,.026,.002,0],[.151,.024,.021,.006,0]];
+ const cols=44,pos=[],idx=[],shod=S.shoe!=='none';
  const stTan=[1,2,3,4].map(c=>monotoneTangents(st,c));
  const footRows=densifyU(st.map(q=>q[0]),4),rows=footRows.length;
  for(let r=0;r<rows;r++){const z=footRows[r];
@@ -2435,10 +2460,13 @@ function makeFoot(sideSign){const g=new THREE.Group();
    return st[st.length-1].slice(1);})();
   const cy=(top+bot)/2-.075,ry=(top-bot)/2;
   for(let c=0;c<cols;c++){const th=c/cols*Math.PI*2,co=Math.cos(th),si=Math.sin(th);
-   let y=cy+ry*Math.sign(si)*Math.pow(Math.abs(si),.62);
-   const inner=clamp(-sideSign*co,0,1);
-   y=Math.max(y,bot-.075+arch*inner*inner);
-   pos.push(rx*.90*co,y,z);}}
+   let y=cy+ry*Math.sign(si)*Math.pow(Math.abs(si),si>0?.85:.55);
+   const archIn=clamp(-sideSign*co,0,1);
+   y=Math.max(y,bot-.075+arch*archIn*archIn);
+   /* in a closed shoe the midfoot is held narrower than barefoot;
+      uncompressed it spilled over the topline as a flesh slab */
+   const wk=shod?.84:.90;
+   pos.push(rx*wk*Math.sign(co)*Math.pow(Math.abs(co),.85),y,z);}}
  for(let r=0;r<rows-1;r++)for(let c=0;c<cols;c++){
   const a=r*cols+c,b=r*cols+(c+1)%cols,d=a+cols,e=b+cols;idx.push(a,b,d,b,e,d);}
  const heelC=pos.length/3;pos.push(0,.030-.075,-.062);
@@ -2448,25 +2476,26 @@ function makeFoot(sideSign){const g=new THREE.Group();
  const geo=new THREE.BufferGeometry();
  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setIndex(idx);
  geo.computeVertexNormals();
- const body=new THREE.Mesh(geo,skinMat);body.castShadow=true;g.add(body);
- ellipsoid(g,skinMat,[0,-.059,-.034],[.025,.015,.023]); /* heel pad */
- ellipsoid(g,skinMat,[sideSign*.0155,-.001,-.004],[.0038,.007,.0065]); /* outer ankle bone, subtle */
- ellipsoid(g,skinMat,[-sideSign*.016,.005,-.002],[.0045,.008,.0075]); /* inner ankle bone, subtle */
+ const body=new THREE.Mesh(geo,skinMat);body.castShadow=true;inner.add(body);
+ ellipsoid(inner,skinMat,[0,-.061,-.032],[.019,.011,.019]); /* heel pad, tucked inside loft */
+ /* malleoli stay at ankle-joint height (not dropped with the loft) */
+ ellipsoid(g,skinMat,[sideSign*.0145,-.012,-.006],[.003,.006,.006]); /* outer ankle bone */
+ ellipsoid(g,skinMat,[-sideSign*.015,-.006,-.004],[.0035,.007,.0065]); /* inner ankle bone */
  const toeOff=[.020,.010,.0005,-.009,-.017];
  /* Inside a closed pump/Mary Jane the toes are compressed and held
     back: full barefoot toe length poked skin ovals through the toe
     box dome at its sloping front corners. */
- const shod=S.shoe!=='none',toeK=shod?.68:1;
+ const toeK=shod?.52:1;
  const toeLen=[.024,.023,.020,.017,.013].map(v=>v*toeK),
-       toeR=[.0108,.0088,.0083,.0076,.0067].map(v=>v*(shod?.88:1));
- for(let i=0;i<5;i++){const bx=-sideSign*toeOff[i],r=toeR[i],L=toeLen[i];
-  const splay=sideSign*(i-1)*.0016;
-  const base=[bx,-.059,.132],mid=[bx+splay*.5,-.061,.132+L*.55],
-        tip=[bx+splay,-.064,.132+L];
-  seg(g,base,mid,r);seg(g,mid,tip,r*.90);
-  ellipsoid(g,skinMat,tip,[r*.95,r*.88,r*1.0]);
-  ellipsoid(g,nailMat,[tip[0],tip[1]+r*.68,tip[2]-r*.4],
-   [r*.55,r*.22,r*.68],[.5,0,0]);}
+       toeR=[.0108,.0088,.0083,.0076,.0067].map(v=>v*(shod?.76:1));
+ for(let i=0;i<5;i++){const bx=-sideSign*toeOff[i]*(shod?.82:1),r=toeR[i],L=toeLen[i];
+  const splay=sideSign*(i-1)*.0016*(shod?.5:1),zb=shod?.126:.132,yb=shod?-.063:-.059;
+  const base=[bx,yb,zb],mid=[bx+splay*.5,yb-.002,zb+L*.55],
+        tip=[bx+splay,yb-.005,zb+L];
+  seg(inner,base,mid,r);seg(inner,mid,tip,r*.90);
+  ellipsoid(inner,skinMat,tip,[r*.95,r*.88,r*1.0]);
+  ellipsoid(inner,nailMat,[tip[0],tip[1]+r*.62,tip[2]-r*.35],
+   [r*.48,r*.16,r*.58],[.5,0,0]);}
  return g;}
 /* ---------- shoes: elegant pump / Mary Jane in foot-local space ----------
    Local frame matches makeFoot: origin at ankle, +z forward, bare sole
@@ -2483,40 +2512,41 @@ function shoeContactMin(pitch){const hh=heelH(),soleY=hh?-.081:-.075;
  let m=1e9;for(const[z,y]of contacts)m=Math.min(m,y*Math.cos(pitch)-z*Math.sin(pitch));
  return m;}
 function shoeLift(){return heelH()?-shoeContactMin(shoePitch())-.075:0;}
-function makeShoe(sideSign){const g=new THREE.Group(),hh=heelH();
+function makeShoe(sideSign){const outer=new THREE.Group(),g=new THREE.Group(),hh=heelH();
+ g.position.y=-FOOT_DROP;outer.add(g);
  const upperMat=new THREE.MeshPhysicalMaterial({color:S.shoeColor,roughness:.34,
   clearcoat:.55,clearcoatRoughness:.35,side:THREE.DoubleSide});
  const soleMat=new THREE.MeshStandardMaterial({color:0x2a2019,roughness:.65});
  const insoleMat=new THREE.MeshStandardMaterial({color:0xcbb59a,roughness:.85,side:THREE.DoubleSide});
  const keyAt=(keys,z)=>{if(z<=keys[0][0])return keys[0][1];
   for(let i=0;i<keys.length-1;i++){const[z1,v1]=keys[i],[z2,v2]=keys[i+1];
-   if(z<=z2){const t=(z-z1)/(z2-z1);return v1+(v2-v1)*(t*t*(3-2*t));}}
+   if(z<=z2){const t=(z-z1)/(z2-z1),t2=t*t,t3=t2*t;
+    const v0=keys[Math.max(0,i-1)][1],v3=keys[Math.min(keys.length-1,i+2)][1];
+    return .5*((2*v1)+(-v0+v2)*t+(2*v0-5*v1+4*v2-v3)*t2+(-v0+3*v1-3*v2+v3)*t3);}}
   return keys[keys.length-1][1];};
  const rxK=[[-.066,.008],[-.058,.018],[-.045,.024],[-.030,.027],[-.010,.028],
   [.010,.0285],[.030,.029],[.050,.0305],[.070,.0325],[.090,.034],[.110,.0345],
   [.130,.035],[.148,.033],[.162,.029],[.173,.016]];
- const topK=[[-.066,-.032],[-.058,-.006],[-.045,.008],[-.030,.010],[-.010,.011],
-  [.010,.009],[.030,.004],[.050,-.002],[.070,-.009],[.090,-.016],[.110,-.023],
-  [.130,-.024],[.148,-.030],[.162,-.040],[.173,-.056]];
- const lineK=[[-.052,.008],[-.036,-.014],[-.020,-.030],[0,-.038],[.030,-.037],
-  [.048,-.028],[.064,-.019],[.076,-.014]];
- const wK=[[-.052,0],[-.040,.014],[-.020,.020],[0,.0215],[.028,.020],
-  [.046,.014],[.062,.006],[.076,0]];
+ const topK=[[-.066,-.034],[-.058,-.014],[-.045,-.005],[-.030,-.003],[-.010,-.001],
+  [.010,-.002],[.030,.002],[.050,-.007],[.070,-.017],[.090,-.024],[.110,-.030],
+  [.130,-.034],[.148,-.040],[.162,-.049],[.173,-.060]]; /* toe box ~35mm tall, not a 56mm dome */
+ const lineK=[[-.052,-.004],[-.036,-.016],[-.020,-.024],[0,-.030],[.030,-.029],
+  [.048,-.021],[.064,-.015],[.076,-.012]];
+ const wK=[[-.052,0],[-.040,.016],[-.020,.023],[0,.024],[.028,.0245],
+  [.046,.021],[.062,.014],[.076,0]]; /* opening as wide as the foot at topline height */
  const line=z=>keyAt(lineK,z),wHalf=z=>keyAt(wK,z);
- const open=z=>smooth(.080,.050,z)*smooth(-.056,-.040,z);
+ const open=z=>smooth(.080,.066,z)*smooth(-.054,-.044,z);
  /* upper heightfield */
- {const zs=[-.066,-.060,-.052,-.044,-.036,-.028,-.020,-.012,-.004,.004,.012,
-    .020,.028,.036,.044,.052,.060,.068,.076,.084,.092,.100,.110,.120,.130,
-    .140,.149,.157,.164,.169,.173];
-  const cols=41,pos=[],idx=[];
+ {const zs=[];for(let z=-.066;z<=.1731;z+=.0035)zs.push(Math.min(z,.173));
+  const cols=61,pos=[],idx=[];
   for(const z of zs){const rx=keyAt(rxK,z),top=keyAt(topK,z),ln=line(z),
     w=wHalf(z),o=open(z),soleEdge=-.072,floor=-.0695;
    for(let c=0;c<cols;c++){const u=Math.sin(c/(cols-1)*Math.PI-Math.PI/2);
     const x=u*rx,au=Math.abs(x);
     const dome=soleEdge+(top-soleEdge)*Math.pow(Math.max(0,1-u*u),.55);
-    let prof;
-    if(au<=w)prof=w>1e-4?ln-(ln-floor)*Math.pow(Math.max(0,1-Math.pow(au/w,2)),.65):ln;
-    else prof=soleEdge+(ln-soleEdge)*Math.pow(Math.sin(clamp((rx-au)/Math.max(1e-4,rx-w),0,1)*Math.PI/2),.75);
+    const profIn=w>1e-4?ln-(ln-floor)*Math.pow(Math.max(0,1-Math.pow(Math.min(au,w)/w,2)),.65):ln;
+    const profOut=soleEdge+(ln-soleEdge)*Math.pow(Math.sin(clamp((rx-au)/Math.max(1e-4,rx-w),0,1)*Math.PI/2),.75);
+    const prof=profIn+(profOut-profIn)*smooth(w-.005,w+.005,au);
     pos.push(x,(1-o)*dome+o*prof,z);}}
   for(let r=0;r<zs.length-1;r++)for(let c=0;c<cols-1;c++){
    const a=r*cols+c,b=a+1,d=a+cols,e=d+1;idx.push(a,d,b,b,d,e);}
@@ -2536,14 +2566,14 @@ function makeShoe(sideSign){const g=new THREE.Group(),hh=heelH();
   igeo.setIndex(iidx);igeo.computeVertexNormals();
   g.add(new THREE.Mesh(igeo,insoleMat));
   /* topline piping: one closed loop heel -> side -> vamp -> side */
-  const pts=[[0,.0095,-.0535]];
-  for(let z=-.046;z<=.0641;z+=.008)pts.push([wHalf(z)+.0012,line(z)+.0012,z]);
-  for(let i=1;i<6;i++){const a=i/6*Math.PI;
-   pts.push([Math.cos(a)*.0085,line(.064)+.0012+Math.sin(a)*.004,.064+Math.sin(a)*.012]);}
-  for(let z=.064;z>=-.0461;z-=.008)pts.push([-wHalf(z)-.0012,line(z)+.0012,z]);
+  const pts=[];
+  for(let z=-.040;z<=.0641;z+=.004)pts.push([wHalf(z)+.0006,line(z)+.0004,z]);
+  for(let i=1;i<8;i++){const a=i/8*Math.PI;
+   pts.push([Math.cos(a)*.0135,line(.064)+.0004+Math.sin(a)*.0025,.064+Math.sin(a)*.010]);}
+  for(let z=.064;z>=-.0401;z-=.004)pts.push([-wHalf(z)-.0006,line(z)+.0004,z]);
   const trimMat=new THREE.MeshPhysicalMaterial({
    color:new THREE.Color(S.shoeColor).multiplyScalar(.72),roughness:.4,clearcoat:.4});
-  const trim=tube(pts,.0016,trimMat,true);if(trim)g.add(trim);}
+  const trim=tube(pts,.0011,trimMat,false);if(trim)g.add(trim);}
  /* sole slab with arch waist */
  {const waist=hh*.48;
   const botK=[[-.066,-.070],[-.058,-.076],[-.045,-.078],[-.030,-.077+waist*.55],
@@ -2572,35 +2602,34 @@ function makeShoe(sideSign){const g=new THREE.Group(),hh=heelH();
  {const rows=9,cols=20,pos=[],idx=[];
   const yTop=-.070,yBot=-.075-hh;
   for(let r=0;r<rows;r++){const t=r/(rows-1),y=yTop+(yBot-yTop)*t;
-   const zc=-.042+.007*Math.pow(t,1.5),rx=.016-.007*t,rz=.020-.008*t;
+   const zc=-.040+.006*Math.pow(t,1.5),rx=.013-.005*t,rz=.016-.006*t;
    for(let c=0;c<cols;c++){const ph=c/cols*Math.PI*2;
     pos.push(rx*Math.cos(ph),y,zc+rz*Math.sin(ph));}}
   for(let r=0;r<rows-1;r++)for(let c=0;c<cols;c++){
    const a=r*cols+c,b=r*cols+(c+1)%cols,d=a+cols,e=b+cols;idx.push(a,b,d,b,e,d);}
-  const capC=pos.length/3;pos.push(0,yBot-.001,-.035);
+  const capC=pos.length/3;pos.push(0,yBot-.001,-.034);
   const a0=(rows-1)*cols;
   for(let c=0;c<cols;c++)idx.push(capC,a0+(c+1)%cols,a0+c);
   const geo=new THREE.BufferGeometry();
   geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
   geo.setIndex(idx);geo.computeVertexNormals();
   const m=new THREE.Mesh(geo,upperMat);m.castShadow=true;g.add(m);
-  const tip=new THREE.Mesh(new THREE.CylinderGeometry(.0095,.0105,.004,18),
+  const tip=new THREE.Mesh(new THREE.CylinderGeometry(.008,.009,.004,18),
    new THREE.MeshStandardMaterial({color:0x17130f,roughness:.8}));
-  tip.position.set(0,yBot+.001,-.035);tip.scale.z=1.35;g.add(tip);}
+  tip.position.set(0,yBot+.001,-.034);tip.scale.z=1.3;g.add(tip);}
  /* low: Mary Jane strap + button; high: vamp bow */
  if(S.shoe==='low'){const pts=[];
   for(let i=0;i<=10;i++){const x=-.027+.054*i/10;
-   pts.push([x,-.033+.035*Math.pow(Math.max(0,1-Math.pow(x/.027,2)),.65),
-    .028-.004*(1-Math.pow(x/.027,2))]);}
-  const strap=tube(pts,.0038,upperMat);if(strap)g.add(strap);
-  ellipsoid(g,upperMat,[sideSign*.0285,-.029,.028],[.0035,.005,.005]);}
+   pts.push([x,-.024+.016*Math.pow(Math.max(0,1-Math.pow(x/.027,2)),.65),
+    .030-.004*(1-Math.pow(x/.027,2))]);}
+  const strap=tube(pts,.0032,upperMat);if(strap)g.add(strap);
+  ellipsoid(g,upperMat,[sideSign*.0285,-.022,.030],[.0035,.005,.005]);}
  else{const bowMat=upperMat;
-  ellipsoid(g,bowMat,[-.011,-.008,.082],[.011,.004,.007],[-.5,0,.55]);
-  ellipsoid(g,bowMat,[.011,-.008,.082],[.011,.004,.007],[-.5,0,-.55]);
-  ellipsoid(g,bowMat,[0,-.009,.084],[.004,.004,.004]);}
- return g;}
+  ellipsoid(g,bowMat,[-.008,-.018,.076],[.008,.0022,.005],[-.5,0,.55]);
+  ellipsoid(g,bowMat,[.008,-.018,.076],[.008,.0022,.005],[-.5,0,-.55]);
+  ellipsoid(g,bowMat,[0,-.019,.078],[.0028,.0028,.0028]);}
+ return outer;}
 function poseFoot(g,side,ank,knee){const k=bodyScale();g.scale.setScalar(k);
- const groundLocal=isSitting()?-sitOffset():-shoeLift()*bodyScale();
  const alpha=shoePitch();
  let pitch=alpha,yaw=(side==='R'?1:-1)*.03,lift=0;
  if(S.pose==='walk'){const gait=clamp(-(ank[2]-knee[2])*1.35,-.34,.40);
@@ -2612,11 +2641,12 @@ function poseFoot(g,side,ank,knee){const k=bodyScale();g.scale.setScalar(k);
  if(S.pose==='sitSlant')yaw=.48;
  if(S.pose==='cross'&&side==='L'){pitch=.55+alpha*.7;yaw=.35;
   g.position.set(ank[0],ank[1],ank[2]);g.rotation.set(pitch,yaw,0);return;}
- /* Contact solve: lowest sole/heel-tip point rests exactly on the
-    floor in stand/sit/slant and through walk stance (the old fixed
-    height let toes sink through the floor at toe-off). */
- const y=groundLocal-shoeContactMin(pitch)*k+lift;
- g.position.set(ank[0],y,ank[2]);g.rotation.set(pitch,yaw,0);}
+ /* Origin at the ankle joint. Standing/sitting the figure lift /
+    sitting ankle lift already place the lowest contact on the floor;
+    walking, the ankle rises/falls by the contact correction for the
+    current pitch (heel strike lower, toe-off higher) instead of the
+    whole foot detaching from the shin. */
+ g.position.set(ank[0],ank[1],ank[2]);g.rotation.set(pitch,yaw,0);}
 /* Hand: lofted palm, thenar/hypothenar mounds, four curled segmented
    fingers and an opposed thumb. Local: wrist origin, fingers -y,
    palm facing +z, thumb on x = sideSign side. */
@@ -3388,7 +3418,11 @@ function buildAccessories(){disposeGroup(accessories);const yy=Y();
       cutting fragments poked out as white needle shards on the lap. */
    const hemOff=S.hem==='arc'?.035*Math.abs(Math.cos(th)):S.hem==='wave'?.022*Math.sin(th*6):0;
    const sn=surfNormal(th,hemY()+hemOff+.002,.002);
-   pts.push(sn.p.map((v,i)=>v+sn.n[i]*.0035));
+   /* Chair-resolve the piping centreline like the cloth: at long
+      不掃裙 lengths the back-flap hem piping ran straight through
+      the chair back post (cloth was resolved, piping was not). */
+   const hp0=sn.p.map((v,i)=>v+sn.n[i]*.0035);
+   pts.push(isSitting()?resolveChair(hp0,th):hp0);
    let keep=true;
    if(slitEff()>0)for(const side of slitSidesList()){
     const dd=Math.abs(Math.atan2(Math.sin(th-side),Math.cos(th-side)));
@@ -3455,9 +3489,14 @@ function buildAccessories(){disposeGroup(accessories);const yy=Y();
      arr.push(sn.p.map((v,i)=>v+sn.n[i]*off));}
     return arr;};
    const archHalf=Math.max(.03,slitHalfAt(0)-.008);
+   /* Arch rise proportional to arch width: a fixed 16mm rise over
+      the new narrow (11mm) slit-top arch made the piping peak into
+      a pointed Gothic spike above the 衩頭. ~6mm reads as the soft
+      rounded join the cloth arch has. */
+   const archRise=Math.min(.007,archHalf*.18);
    for(let i=1;i<12;i++){const f=i/12;
     const sn=surfNormal(side-archHalf+2*archHalf*f,
-     yTop+.016*Math.sin(Math.PI*f),.001);
+     yTop+archRise*Math.sin(Math.PI*f),.001);
     pts.push(sn.p.map((v,i2)=>v+sn.n[i2]*.003));}
    pts.unshift(...edgePts(-1).reverse());
    pts.push(...edgePts(1));
@@ -3607,8 +3646,16 @@ function buildAccessories(){disposeGroup(accessories);const yy=Y();
  if(S.pockets){const pocketMat=new THREE.MeshStandardMaterial(
    {color:new THREE.Color(S.baseColor).multiplyScalar(.62),roughness:.85});
   for(const side of[Math.PI/2,-Math.PI/2]){
-   const pts=[surf(side-.35,yy.hip+.02,.004),surf(side-.3,yy.hip-.12,.004)];
-   const t=tube(pts,.0018,pocketMat);if(t)accessories.add(t);}}
+   /* Densified through surf(): a 2-point chord from hip to below-hip
+      cut straight through the chair back post in sitting pose (the
+      drape bends around the seat corner, the chord did not). */
+   const pts=[];
+   for(let i=0;i<=12;i++){const f=i/12;
+    pts.push(surf(side-.35+.05*f,yy.hip+.02-.14*f,.004));}
+   /* pipingRuns drops centreline points inside chair volumes when
+      sitting, so the seam ends at the seat/post contact instead of
+      threading through them. */
+   for(const t of pipingRuns(pts,.0018,pocketMat,false,null,true))accessories.add(t);}}
  if(S.embroidery){const em=new THREE.MeshStandardMaterial({color:S.pipingColor,roughness:.4,metalness:.35});
   const spots=S.embroideryPos==='chest'?[[.40,yy.bust+.035]]:S.embroideryPos==='hem'?[[0,hemY()+.14],[.8,hemY()+.1],[-.8,hemY()+.1]]
    :S.embroideryPos==='collar'?[[.3,yy.neck-.06],[-.3,yy.neck-.06]]

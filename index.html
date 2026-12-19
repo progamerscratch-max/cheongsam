@@ -1016,9 +1016,21 @@ function legSegments(){const key=S.pose+(S.pose==='walk'?Math.round(walkT*1000):
    mn:[0,1,2].map(t=>Math.min(a[t],b[t])-.13),mx:[0,1,2].map(t=>Math.max(a[t],b[t])+.13)});};
  let legIdx=0;
  for(const[hip,knee,ank,sgn]of[[j.hipL,j.kneeL,j.ankL,-1],[j.hipR,j.kneeR,j.ankR,1]]){legIdx++;
-  const at=u=>u<=1?hip.map((v,i)=>v+(knee[i]-v)*u)
-                   :knee.map((v,i)=>v+(ank[i]-v)*(u-1));
-  for(const[u0,u1]of[[0,.5],[.5,1],[1,1.3],[1.3,1.65],[1.65,2.08]])
+  /* Centreline MUST match poseLeg's Catmull-Rom loft, not straight
+     hip-knee-ankle chords: sitting, the loft centreline bows up to
+     31mm above the hip-knee chord (thigh top stays level, knee
+     drops), so the chord model understated the thigh top and lap
+     cloth resolved "clear" still had thigh skin poking through it
+     as oval patches. Same control points + parameter mapping. */
+  const Hv=new THREE.Vector3(...hip),Kv=new THREE.Vector3(...knee),
+   Av=new THREE.Vector3(...ank);
+  const curve=new THREE.CatmullRomCurve3(
+   [Hv.clone().add(Hv.clone().sub(Kv).multiplyScalar(.25)),Hv,Kv,Av,
+    Av.clone().add(Av.clone().sub(Kv).multiplyScalar(.18))],false,'centripetal');
+  const at=u=>curve.getPoint(
+   u<=1?(1+u)/4:u<=2?(2+(u-1))/4:(3+(u-2)/.14*.40)/4).toArray();
+  for(const[u0,u1]of[[0,.25],[.25,.5],[.5,.75],[.75,1],[1,1.15],[1.15,1.3],
+   [1.3,1.5],[1.5,1.65],[1.65,1.85],[1.85,2.08]])
    addSeg(at(u0),at(u1),u0,u1,sgn);}
  legSegCache=segs;legSegKey=key;return legSegCache;}
 /* Elliptical signed distance approx to leg surface (negative = inside). */
@@ -2235,6 +2247,8 @@ function jointPositions(t=0){const yy=Y(),lower=isSitting()?sitOffset():0,ly=g=>
 /* ---------- realistic hands / legs / feet (procedural) ---------- */
 const nailMat=new THREE.MeshPhysicalMaterial({color:0xe4bda4,roughness:.34,clearcoat:.45});
 SHARED_MATS.add(nailMat);
+const tipMat=new THREE.MeshPhysicalMaterial({color:0xf6ece2,roughness:.4,clearcoat:.35});
+SHARED_MATS.add(tipMat);
 const unitSphere=new THREE.SphereGeometry(1,40,28);
 const unitCyl=new THREE.CylinderGeometry(.97,1,1,32,1);
 function bodyScale(){return H()/1.63;}
@@ -2282,10 +2296,10 @@ function densifyU(keys,sub){const out=[];
 const LEG_PROFILE=[[0,.084,.080,.094],[.16,.081,.077,.090],[.36,.072,.070,.080],
  [.56,.062,.062,.070],[.76,.053,.055,.060],[.90,.047,.054,.052],[1,.044,.056,.047],
  [1.10,.046,.048,.058],[1.24,.052,.050,.066],[1.42,.046,.046,.057],
- [1.62,.034,.036,.042],[1.80,.026,.029,.033],[1.93,.0215,.025,.028],[2,.020,.024,.027],
- [2.07,.0195,.023,.026],[2.14,.018,.021,.024]];
+ [1.62,.034,.036,.042],[1.80,.027,.030,.034],[1.93,.024,.027,.030],[2,.023,.026,.029],
+ [2.07,.022,.025,.028],[2.14,.019,.022,.025],[2.22,.014,.017,.019],[2.30,.008,.011,.013]];
 const LEG_TAN=[1,2,3].map(c=>monotoneTangents(LEG_PROFILE,c));
-const LEG_U=densifyU([0,.08,.16,.26,.36,.46,.56,.66,.76,.84,.90,.95,1,1.05,1.10,1.17,1.24,1.33,1.42,1.52,1.62,1.71,1.80,1.87,1.93,1.97,2,2.07,2.14],3);
+const LEG_U=densifyU([0,.08,.16,.26,.36,.46,.56,.66,.76,.84,.90,.95,1,1.05,1.10,1.17,1.24,1.33,1.42,1.52,1.62,1.71,1.80,1.87,1.93,1.97,2,2.07,2.14,2.22,2.30],3);
 function legProfile(u){return profileRadii(LEG_PROFILE,LEG_TAN,u);}
 function makeLegMesh(sideSign){const cols=56,rows=LEG_U.length;
  const pos=new Float32Array((rows*cols+2)*3),idx=[];
@@ -2444,58 +2458,88 @@ function poseSafety(mesh,hip,knee){const k=bodyScale()*Math.pow(clamp(S.hip/92,.
 const FOOT_DROP=.0391;
 function makeFoot(sideSign){const g=new THREE.Group(),inner=new THREE.Group();
  inner.position.y=-FOOT_DROP;g.add(inner);
- const st=[[-.058,.013,.036,.012,0],[-.045,.022,.052,.002,0],[-.023,.025,.080,0,0],
-  [0,.026,.088,0,.006],[.028,.0265,.070,.012,.019],[.057,.0275,.054,.016,.022],
-  [.086,.030,.043,.010,.013],[.110,.031,.037,.002,.005],[.130,.032,.031,0,0],
-  [.143,.030,.026,.002,0],[.151,.024,.021,.006,0]];
- const cols=44,pos=[],idx=[],shod=S.shoe!=='none';
- const stTan=[1,2,3,4].map(c=>monotoneTangents(st,c));
- const footRows=densifyU(st.map(q=>q[0]),4),rows=footRows.length;
+ /* Stations [z, halfWidth, top, bottom, medialArch, centreShift]
+    heel->toes, heights above the sole. Proportions from a real
+    female foot reference (163cm figure): length ~235mm heel to
+    2nd-toe tip, ball ~84mm wide, heel ~54mm, ankle ~51mm — the old
+    58mm-wide ball on a 218mm foot read as a long flat wedge with
+    tiny fused toes. Instep rises long and low into the ankle;
+    forefoot widens at the ball, centre shifting medially. */
+ const st=[[-.058,.015,.036,.012,0,0],[-.048,.023,.048,.002,0,0],
+  [-.034,.025,.060,0,.002,0],[-.018,.0235,.076,0,.005,0],
+  [0,.0235,.082,.001,.009,-.001],[.020,.026,.072,.004,.018,-.001],
+  [.045,.030,.061,.006,.022,-.002],[.070,.034,.051,.005,.017,-.002],
+  [.095,.039,.043,.002,.009,-.003],[.115,.042,.038,0,.004,-.003],
+  [.132,.039,.032,.001,0,-.003],[.143,.033,.027,.004,0,-.002],
+  [.150,.021,.019,.009,0,-.001]];
+ const cols=56,pos=[],idx=[],shod=S.shoe!=='none';
+ const stTan=[1,2,3,4,5].map(c=>monotoneTangents(st,c));
+ const footRows=densifyU(st.map(q=>q[0]),5),rows=footRows.length;
  for(let r=0;r<rows;r++){const z=footRows[r];
-  const[rx,top,bot,arch]=(()=>{if(z<=st[0][0])return st[0].slice(1);
+  const[rx,top,bot,arch,shift]=(()=>{if(z<=st[0][0])return st[0].slice(1);
    for(let i=0;i<st.length-1;i++){const a=st[i],b=st[i+1];
     if(z<=b[0]){const dx=b[0]-a[0],t=(z-a[0])/dx,t2=t*t,t3=t2*t;
-     return[1,2,3,4].map(c=>(2*t3-3*t2+1)*a[c]+(t3-2*t2+t)*dx*stTan[c-1][i]
+     return[1,2,3,4,5].map(c=>(2*t3-3*t2+1)*a[c]+(t3-2*t2+t)*dx*stTan[c-1][i]
       +(-2*t3+3*t2)*b[c]+(t3-t2)*dx*stTan[c-1][i+1]);}}
    return st[st.length-1].slice(1);})();
-  const cy=(top+bot)/2-.075,ry=(top-bot)/2;
+  const topS=shod?bot+(top-bot)*.90:top;
+  const cy=(topS+bot)/2-.075,ry=(topS-bot)/2;
   for(let c=0;c<cols;c++){const th=c/cols*Math.PI*2,co=Math.cos(th),si=Math.sin(th);
-   let y=cy+ry*Math.sign(si)*Math.pow(Math.abs(si),si>0?.85:.55);
-   const archIn=clamp(-sideSign*co,0,1);
-   y=Math.max(y,bot-.075+arch*archIn*archIn);
-   /* in a closed shoe the midfoot is held narrower than barefoot;
+   /* medial = -sideSign x (big-toe side), lateral = +sideSign x */
+   const med=clamp(-sideSign*co,0,1),lat=clamp(sideSign*co,0,1);
+   let y=cy+ry*Math.sign(si)*Math.pow(Math.abs(si),si>0?.80:.50);
+   /* instep ridge sits slightly medial, lateral dorsum falls away;
+      medial arch hollows up, lateral sole stays planted */
+   if(si>0)y+=.0035*med*si*Math.exp(-Math.pow((z-.01)/.07,2))
+             -.0020*lat*si*Math.exp(-Math.pow((z-.06)/.08,2));
+   y=Math.max(y,bot-.075+arch*med*med);
+   /* in a closed shoe the foot is held narrower than barefoot;
       uncompressed it spilled over the topline as a flesh slab */
-   const wk=shod?.84:.90;
-   pos.push(rx*wk*Math.sign(co)*Math.pow(Math.abs(co),.85),y,z);}}
+   const wk=shod?.78:1;
+   const wob=1+.03*med-.015*lat; /* medial ball fuller, lateral taper */
+   pos.push(-sideSign*shift*wk+rx*wk*wob*Math.sign(co)*Math.pow(Math.abs(co),.82),y,z);}}
  for(let r=0;r<rows-1;r++)for(let c=0;c<cols;c++){
   const a=r*cols+c,b=r*cols+(c+1)%cols,d=a+cols,e=b+cols;idx.push(a,b,d,b,e,d);}
- const heelC=pos.length/3;pos.push(0,.030-.075,-.062);
- const toeC=pos.length/3;pos.push(0,.018-.075,.156);
+ const heelC=pos.length/3;pos.push(0,.026-.075,-.060);
+ const toeC=pos.length/3;pos.push(-sideSign*.001,.014-.075,.152);
  for(let c=0;c<cols;c++){idx.push(heelC,c,(c+1)%cols);
   idx.push(toeC,(rows-1)*cols+(c+1)%cols,(rows-1)*cols+c);}
  const geo=new THREE.BufferGeometry();
  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setIndex(idx);
  geo.computeVertexNormals();
  const body=new THREE.Mesh(geo,skinMat);body.castShadow=true;inner.add(body);
- ellipsoid(inner,skinMat,[0,-.061,-.032],[.019,.011,.019]); /* heel pad, tucked inside loft */
- /* malleoli stay at ankle-joint height (not dropped with the loft) */
- ellipsoid(g,skinMat,[sideSign*.0145,-.012,-.006],[.003,.006,.006]); /* outer ankle bone */
- ellipsoid(g,skinMat,[-sideSign*.015,-.006,-.004],[.0035,.007,.0065]); /* inner ankle bone */
- const toeOff=[.020,.010,.0005,-.009,-.017];
+ /* Achilles taper + rounded narrow heel behind the ankle, and a
+    dorsal blend so shin slopes into instep with no ankle crease */
+ ellipsoid(inner,skinMat,[0,-.053,-.039],[.020,.021,.014]);
+ ellipsoid(inner,skinMat,[0,-.058,-.030],[.021,.014,.022]); /* heel pad */
+ /* malleoli at ankle-joint height: medial higher/forward, lateral
+    lower/back, as in the reference */
+ ellipsoid(g,skinMat,[sideSign*.010,-.015,-.009],[.0045,.0075,.0065]); /* lateral */
+ ellipsoid(g,skinMat,[-sideSign*.010,-.007,-.001],[.0045,.007,.006]); /* medial */
+ /* Toes graduated as in the reference: big toe thick with a broad
+    nail, 2nd longest, then tapering to the little toe; bases webbed
+    into the forefoot, tips separated with a slight splay. */
+ const toeOff=[.024,.013,.002,-.009,-.019];
+ const toeBase=[.130,.134,.132,.129,.126];
+ const toeLen0=[.038,.041,.037,.031,.022],toeR0=[.0118,.0098,.0092,.0084,.0078];
  /* Inside a closed pump/Mary Jane the toes are compressed and held
     back: full barefoot toe length poked skin ovals through the toe
     box dome at its sloping front corners. */
- const toeK=shod?.52:1;
- const toeLen=[.024,.023,.020,.017,.013].map(v=>v*toeK),
-       toeR=[.0108,.0088,.0083,.0076,.0067].map(v=>v*(shod?.76:1));
- for(let i=0;i<5;i++){const bx=-sideSign*toeOff[i]*(shod?.82:1),r=toeR[i],L=toeLen[i];
-  const splay=sideSign*(i-1)*.0016*(shod?.5:1),zb=shod?.126:.132,yb=shod?-.063:-.059;
-  const base=[bx,yb,zb],mid=[bx+splay*.5,yb-.002,zb+L*.55],
-        tip=[bx+splay,yb-.005,zb+L];
-  seg(inner,base,mid,r);seg(inner,mid,tip,r*.90);
-  ellipsoid(inner,skinMat,tip,[r*.95,r*.88,r*1.0]);
-  ellipsoid(inner,nailMat,[tip[0],tip[1]+r*.62,tip[2]-r*.35],
-   [r*.48,r*.16,r*.58],[.5,0,0]);}
+ const toeK=shod?.50:1;
+ for(let i=0;i<5;i++){const bx=-sideSign*toeOff[i]*(shod?.80:1),
+   r=toeR0[i]*(shod?.70:1),L=toeLen0[i]*toeK;
+  const splay=sideSign*(i-1.2)*.0016*(shod?.4:1),
+   zb=shod?.118:toeBase[i],yb=shod?-.064:-.0615;
+  const base=[bx,yb+.002,zb],mid=[bx+splay*.45,yb-.0005,zb+L*.52],
+        tip=[bx+splay,yb-.0025,zb+L];
+  seg(inner,base,mid,r);seg(inner,mid,tip,r*.87);
+  ellipsoid(inner,skinMat,[mid[0],mid[1]+r*.18,mid[2]],[r*.92,r*.72,r*1.05]); /* knuckle */
+  ellipsoid(inner,skinMat,tip,[r*.94,r*.82,r*1.08]);
+  /* oval nail on top of the tip, pale with a white free edge */
+  ellipsoid(inner,nailMat,[tip[0],tip[1]+r*.66,tip[2]-r*.30],
+   [r*.60,r*.17,r*.72],[.42,0,0]);
+  if(!shod)ellipsoid(inner,tipMat,[tip[0],tip[1]+r*.56,tip[2]+r*.30],
+   [r*.50,r*.11,r*.14],[.42,0,0]);}
  return g;}
 /* ---------- shoes: elegant pump / Mary Jane in foot-local space ----------
    Local frame matches makeFoot: origin at ankle, +z forward, bare sole
@@ -2524,18 +2568,18 @@ function makeShoe(sideSign){const outer=new THREE.Group(),g=new THREE.Group(),hh
     const v0=keys[Math.max(0,i-1)][1],v3=keys[Math.min(keys.length-1,i+2)][1];
     return .5*((2*v1)+(-v0+v2)*t+(2*v0-5*v1+4*v2-v3)*t2+(-v0+3*v1-3*v2+v3)*t3);}}
   return keys[keys.length-1][1];};
- const rxK=[[-.066,.008],[-.058,.018],[-.045,.024],[-.030,.027],[-.010,.028],
-  [.010,.0285],[.030,.029],[.050,.0305],[.070,.0325],[.090,.034],[.110,.0345],
-  [.130,.035],[.148,.033],[.162,.029],[.173,.016]];
+ const rxK=[[-.066,.009],[-.058,.020],[-.045,.027],[-.030,.030],[-.010,.031],
+  [.010,.0315],[.030,.032],[.050,.034],[.070,.0365],[.090,.0385],[.110,.040],
+  [.130,.0405],[.148,.038],[.162,.033],[.173,.019]];
  const topK=[[-.066,-.034],[-.058,-.014],[-.045,-.005],[-.030,-.003],[-.010,-.001],
-  [.010,-.002],[.030,.002],[.050,-.007],[.070,-.017],[.090,-.024],[.110,-.030],
-  [.130,-.034],[.148,-.040],[.162,-.049],[.173,-.060]]; /* toe box ~35mm tall, not a 56mm dome */
+  [.010,-.001],[.030,.003],[.050,-.004],[.070,-.013],[.090,-.019],[.110,-.024],
+  [.130,-.029],[.148,-.036],[.162,-.046],[.173,-.058]]; /* dome clears the wider forefoot, no skin oval through vamp */
  const lineK=[[-.052,-.004],[-.036,-.016],[-.020,-.024],[0,-.030],[.030,-.029],
   [.048,-.021],[.064,-.015],[.076,-.012]];
- const wK=[[-.052,0],[-.040,.016],[-.020,.023],[0,.024],[.028,.0245],
-  [.046,.021],[.062,.014],[.076,0]]; /* opening as wide as the foot at topline height */
+ const wK=[[-.052,0],[-.040,.018],[-.020,.026],[0,.027],[.028,.0275],
+  [.046,.024],[.062,.016],[.076,0]]; /* opening as wide as the foot at topline height */
  const line=z=>keyAt(lineK,z),wHalf=z=>keyAt(wK,z);
- const open=z=>smooth(.080,.066,z)*smooth(-.054,-.044,z);
+ const open=z=>smooth(.086,.056,z)*smooth(-.058,-.036,z);
  /* upper heightfield */
  {const zs=[];for(let z=-.066;z<=.1731;z+=.0035)zs.push(Math.min(z,.173));
   const cols=61,pos=[],idx=[];
@@ -2602,7 +2646,7 @@ function makeShoe(sideSign){const outer=new THREE.Group(),g=new THREE.Group(),hh
  {const rows=9,cols=20,pos=[],idx=[];
   const yTop=-.070,yBot=-.075-hh;
   for(let r=0;r<rows;r++){const t=r/(rows-1),y=yTop+(yBot-yTop)*t;
-   const zc=-.040+.006*Math.pow(t,1.5),rx=.013-.005*t,rz=.016-.006*t;
+   const zc=-.040+.006*Math.pow(t,1.5),rx=.0145-.0055*t,rz=.017-.006*t;
    for(let c=0;c<cols;c++){const ph=c/cols*Math.PI*2;
     pos.push(rx*Math.cos(ph),y,zc+rz*Math.sin(ph));}}
   for(let r=0;r<rows-1;r++)for(let c=0;c<cols;c++){
@@ -2619,15 +2663,15 @@ function makeShoe(sideSign){const outer=new THREE.Group(),g=new THREE.Group(),hh
   tip.position.set(0,yBot+.001,-.034);tip.scale.z=1.3;g.add(tip);}
  /* low: Mary Jane strap + button; high: vamp bow */
  if(S.shoe==='low'){const pts=[];
-  for(let i=0;i<=10;i++){const x=-.027+.054*i/10;
-   pts.push([x,-.024+.016*Math.pow(Math.max(0,1-Math.pow(x/.027,2)),.65),
-    .030-.004*(1-Math.pow(x/.027,2))]);}
+  for(let i=0;i<=10;i++){const x=-.028+.056*i/10;
+   pts.push([x,-.038+.024*Math.pow(Math.max(0,1-Math.pow(x/.028,2)),.65),
+    .030-.004*(1-Math.pow(x/.028,2))]);}
   const strap=tube(pts,.0032,upperMat);if(strap)g.add(strap);
-  ellipsoid(g,upperMat,[sideSign*.0285,-.022,.030],[.0035,.005,.005]);}
+  ellipsoid(g,upperMat,[sideSign*.0295,-.034,.030],[.0035,.005,.005]);}
  else{const bowMat=upperMat;
-  ellipsoid(g,bowMat,[-.008,-.018,.076],[.008,.0022,.005],[-.5,0,.55]);
-  ellipsoid(g,bowMat,[.008,-.018,.076],[.008,.0022,.005],[-.5,0,-.55]);
-  ellipsoid(g,bowMat,[0,-.019,.078],[.0028,.0028,.0028]);}
+  ellipsoid(g,bowMat,[-.007,-.014,.070],[.007,.0016,.0045],[-.5,0,.55]);
+  ellipsoid(g,bowMat,[.007,-.014,.070],[.007,.0016,.0045],[-.5,0,-.55]);
+  ellipsoid(g,bowMat,[0,-.015,.072],[.0022,.002,.0022]);}
  return outer;}
 function poseFoot(g,side,ank,knee){const k=bodyScale();g.scale.setScalar(k);
  const alpha=shoePitch();
@@ -4169,7 +4213,7 @@ function nedoColliders(){const yy=Y(),cols=[];
     of through it (standing/walking; sitting feet are under cloth). */
  if(S.shoe!=='none'&&!isSitting())for(const ank of[j.ankL,j.ankR])
   cols.push({type:'capsule',a:[ank[0],yy.ankle-.045*bs,ank[2]-.04*bs],
-   b:[ank[0],yy.ankle-.055*bs,ank[2]+.13*bs],radius:.034*bs});
+   b:[ank[0],yy.ankle-.055*bs,ank[2]+.13*bs],radius:.038*bs});
  cols.push({type:'plane',normal:[0,1,0],offset:-figure.position.y});
  return cols;}
 function nedoSetButton(on){const b=$('#btnNedo');

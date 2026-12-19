@@ -2235,25 +2235,53 @@ function jointPositions(t=0){const yy=Y(),lower=isSitting()?sitOffset():0,ly=g=>
     FORWARD, a little more as the arm swings forward. Front/back
     stay anatomical: bicep/palm/thumb forward, triceps/olecranon back. */
  const bs=H()/1.63,ph=t*3.2,sn=S.pose==='walk'?Math.sin(ph)*walkAmp:0;
- const arm=side=>{const A=.29; /* shoulder swing amplitude, rad */
+ const arm=(side,hip,knee)=>{const A=.29; /* shoulder swing amplitude, rad */
   const alpha=-.02+(S.pose==='walk'?side*A*sn:0); /* + = arm forward */
   const fwd=clamp(alpha/A,0,1),back=clamp(-alpha/A,0,1);
   const beta=S.pose==='walk'?.10+((.07+.13*fwd-.03*back)-.10)*walkAmp:.10; /* elbow flexion, forward only */
   const sh=[side*(effShoulder()/200-.005),yy.shoulder-.072,
     S.pose==='walk'?side*.010*sn:0]; /* shoulder girdle counter-rotates */
+  const Lu=.235*bs,Lf=.238*bs;
+  if(isSitting()){
+   /* Sitting hands rest palm-down on the lap (優雅坐姿: hands folded
+      over the thighs), NOT the standing hang — the hang dropped the
+      wrist beside the thigh at seat height, so the forearm crossed
+      the garment and the fingers passed through the seat slab edge
+      (user screenshot). Two-bone IK: wrist target over the own thigh
+      (following slant/cross thigh placement), elbow pole out/down/
+      slightly back so the elbow stays beside the waist, clear of the
+      chair posts/seat and the garment silhouette. Segment lengths
+      Lu/Lf are preserved exactly. */
+   const t=.50,hipK=Math.pow(clamp(S.hip/92,.84,1.42),.5);
+   const pull=S.pose==='cross'?.85:S.pose==='sitSlant'?.74:.80;
+   const wr=[(hip[0]+(knee[0]-hip[0])*t)*pull,
+     hip[1]+(knee[1]-hip[1])*t+(.066*hipK+.050)*bs,
+     hip[2]+(knee[2]-hip[2])*t];
+   const d=[wr[0]-sh[0],wr[1]-sh[1],wr[2]-sh[2]];
+   let dist=Math.hypot(...d);
+   const maxD=(Lu+Lf)*.985;
+   if(dist>maxD){const s=maxD/dist;for(let i=0;i<3;i++){d[i]*=s;wr[i]=sh[i]+d[i];}dist=maxD;}
+   const u=d.map(v=>v/dist),a=(Lu*Lu-Lf*Lf+dist*dist)/(2*dist);
+   const h=Math.sqrt(Math.max(0,Lu*Lu-a*a));
+   let pole=[side*.88,-.30,-.34];
+   const pd=pole[0]*u[0]+pole[1]*u[1]+pole[2]*u[2];
+   pole=pole.map((v,i)=>v-pd*u[i]);
+   const pl=Math.hypot(...pole)||1;pole=pole.map(v=>v/pl);
+   const el=[0,1,2].map(i=>sh[i]+a*u[i]+h*pole[i]);
+   return{sh,el,wr};}
   /* Arm hang clears the garment silhouette: at bust/waist/hip
      extremes the fixed hang buried elbows inside the cloth.
      Elbow/wrist angle outward just enough to rest on the bulge. */
   const rxW=radiiAt(yy.waist)[0],rxH=radiiAt(yy.hip)[0];
   const dxuM=clamp(Math.max(.068*bs,rxW+.040-Math.abs(sh[0])),.045,.175);
-  const Lu=.235*bs,dxu=side*dxuM,yzu=Math.sqrt(Math.max(1e-6,Lu*Lu-dxu*dxu));
+  const dxu=side*dxuM,yzu=Math.sqrt(Math.max(1e-6,Lu*Lu-dxu*dxu));
   const el=[sh[0]+dxu,sh[1]-yzu*Math.cos(alpha),sh[2]+yzu*Math.sin(alpha)];
   const dxfM=clamp(Math.max(.016*bs,rxH+.032-Math.abs(el[0])),.008,.12);
-  const Lf=.238*bs,dxf=side*dxfM,yzf=Math.sqrt(Math.max(1e-6,Lf*Lf-dxf*dxf));
+  const dxf=side*dxfM,yzf=Math.sqrt(Math.max(1e-6,Lf*Lf-dxf*dxf));
   const af=alpha+beta;
   const wr=[el[0]+dxf,el[1]-yzf*Math.cos(af),el[2]+yzf*Math.sin(af)];
   return{sh,el,wr};};
- const aL=arm(-1),aR=arm(1);
+ const aL=arm(-1,hipL,kneeL),aR=arm(1,hipR,kneeR);
  return{hipL,hipR,kneeL,kneeR,ankL,ankR,
   shL:aL.sh,shR:aR.sh,elL:aL.el,elR:aR.el,wrL:aL.wr,wrR:aR.wr};}
 
@@ -2873,8 +2901,20 @@ function makeHand(sideSign){const g=new THREE.Group(),s=sideSign;
  ellipsoid(g,nailMat,[tt[0]+s*.004,tt[1]+.004,tt[2]-.003],[.0048,.0068,.0026],[.4,0,s*-.35]);
  return g;}
 function poseHand(g,side,el,wr){const k=bodyScale();g.scale.setScalar(k);
- const yAxis=new THREE.Vector3(...el).sub(new THREE.Vector3(...wr)).normalize();
- let zAxis=new THREE.Vector3(side==='R'?-1:1,0,-.18); /* palm faces thigh, slightly back; thumb forward */
+ let yAxis,zAxis;
+ if(isSitting()){
+  /* Palm down on the lap, fingers forward along the thigh with a
+     slight downward slope following the lap toward the knee and a
+     slight inward angle; thumb medial. Extending the forearm line
+     instead pointed the fingers across the midline and down into
+     the lap cloth near the knee. */
+  const s=side==='R'?1:-1;
+  yAxis=new THREE.Vector3(s*.16,.20,-1).normalize(); /* -y local = finger dir */
+  zAxis=new THREE.Vector3(0,-1,.10); /* palm normal down */
+ }else{
+  yAxis=new THREE.Vector3(...el).sub(new THREE.Vector3(...wr)).normalize();
+  zAxis=new THREE.Vector3(side==='R'?-1:1,0,-.18); /* palm faces thigh, slightly back; thumb forward */
+ }
  zAxis.addScaledVector(yAxis,-zAxis.dot(yAxis)).normalize();
  const xAxis=new THREE.Vector3().crossVectors(yAxis,zAxis).normalize();
  const m=new THREE.Matrix4().makeBasis(xAxis,yAxis,zAxis);

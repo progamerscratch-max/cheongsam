@@ -281,9 +281,19 @@ footer a{color:var(--gold)}
 <label class="check"><input type="checkbox" data-k="belt">腰帶／腰封 Belt</label>
 <label>腰帶顏色 Belt colour<input type="color" data-k="beltColor" value="#2b231c"></label>
 <label class="check"><input type="checkbox" data-k="pockets">隱形側袋 Pockets</label>
-<label class="check"><input type="checkbox" data-k="safetyShorts">配安全褲／底裙 Safety shorts（防走光建議）</label>
 <label>面部 Face<select data-k="face"><option value="face">有臉 With face</option><option value="none">無臉 No face（人台）</option></select></label>
 </div></div></details>
+
+<details open><summary>內衣 Underwear</summary><div class="sec"><div class="grid">
+<label>內衣款式 Underwear style<select data-k="underwear">
+<option value="none">無 None</option>
+<option value="braBriefs">內衣褲 Bra + briefs</option>
+<option value="safety">安全褲 Safety shorts（防走光建議）</option>
+<option value="slip">襯裙 Half slip（底裙）</option>
+<option value="camisole">連身襯裙 Camisole slip</option></select></label>
+<label>內衣顏色 Colour<input type="color" data-k="underwearColor" value="#f3e9d7"></label>
+<label class="check"><input type="checkbox" data-k="underwearLace" checked>蕾絲花邊 Lace trim</label>
+</div><p class="note">內衣穿於長衫旗袍之內，於開衩、領口與無袖袖窿處自然露出；高衩或坐姿建議配安全褲或襯裙防走光。Underwear sits under the garment and shows naturally at the slit, neckline and sleeveless armhole; safety shorts or a slip are recommended for high slits and sitting.</p></div></details>
 </div>
 
 <div class="card" id="pattern" style="margin-top:1rem">
@@ -444,7 +454,7 @@ collar:'standard',collarH:4.5,collarStiff:70,collarPiping:true,
 sleeve:'cross',sleeveLen:22,sleeveW:100,cuffPiping:true,
 placket:'slant',pipingRows:1,pipingW:6,pipingColor:'#c9a45c',laceTrim:false,embroidery:false,embroideryPos:'chest',
 closure:'frog',frogStyle:'bar',frogCount:5,frogSize:100,frogColor:'#c9a45c',frogMaterial:'cord',frogPos:'placket',frogSide:'right',
-belt:false,beltColor:'#2b231c',pockets:false,safetyShorts:false,shoe:'high',shoeColor:'#1c1a1a',face:'face',
+belt:false,beltColor:'#2b231c',pockets:false,safetyShorts:false,underwear:'braBriefs',underwearColor:'#f3e9d7',underwearLace:true,shoe:'high',shoeColor:'#1c1a1a',face:'face',
 patScale:4,patRot:0,patOX:0,patOY:0,patOpacity:85,patBlend:'source-over',patMode:'tile',
 pose:'stand',backHem:'sweep',patternName:'牡丹 Peony'};
 const FABRICS={
@@ -488,7 +498,8 @@ frogPos:{placket:'領口＋襟',collar:'只領口',waist:'腰側',slit:'衩口',
  frogSide:{right:'右側',left:'左側'},
 embroideryPos:{chest:'胸前',hem:'下襬',collar:'領口',all:'全身散點'},
 backHem:{sweep:'掃裙（後襬壓在大腿與椅面之間）',nosweep:'不掃裙（後襬垂椅後）'},
-shoe:{none:'無鞋',low:'低跟鞋',high:'高跟鞋'},face:{face:'有臉',none:'無臉（人台）'}};
+shoe:{none:'無鞋',low:'低跟鞋',high:'高跟鞋'},face:{face:'有臉',none:'無臉（人台）'},
+underwear:{none:'無',braBriefs:'內衣褲',safety:'安全褲',slip:'襯裙（底裙）',camisole:'連身襯裙'}};
 
 /* ---------- pattern canvas ---------- */
 const drawC=$('#draw'), dctx=drawC.getContext('2d');
@@ -1544,7 +1555,7 @@ function slitHalfAt(depth){
   :.060+.130*Math.pow(Math.min(1,d/.20),.5);}
 function slitSidesList(){return S.slitSides==='both'?[Math.PI/2,-Math.PI/2]
  :S.slitSides==='right'?[Math.PI/2]:S.slitSides==='left'?[-Math.PI/2]:[];}
-function surf(theta,y,off=0){const[rx,rz]=radiiAt(y);
+function surf(theta,y,off=0,plain=false){const[rx,rz]=radiiAt(y);
  const si=Math.sin(theta),co=Math.cos(theta);
  const yy=Y();
  /* Front/back depth split (depthShare): bust apex forward,
@@ -1569,7 +1580,7 @@ function surf(theta,y,off=0){const[rx,rz]=radiiAt(y);
  /* 撇衩: below the slit top, front/back panel edges flare gently away from
     the side seam so the slit reads as a real opening with the leg/lining
     visible in the gap, instead of a closed cylinder with piping rods. */
- if(!isSitting()&&slitEff()>0&&S.slitSides!=='none'){
+ if(!plain&&!isSitting()&&slitEff()>0&&S.slitSides!=='none'){
   const slitTop=hemY()+slitEff()/100;
   if(y<slitTop){const depth=clamp((slitTop-y)/Math.max(.01,slitEff()/100),0,1);
    if(slitEff()>0)for(const side of slitSidesList()){
@@ -1599,7 +1610,7 @@ function surf(theta,y,off=0){const[rx,rz]=radiiAt(y);
     a clear wedge of thigh skin. Cloth near each edge is blended onto
     its edge curve; the blend band lets the panel surface transition
     smoothly into the edge instead of wrapping below it. */
- if(isSitting()&&slitEff()>0&&S.slitSides!=='none'){
+ if(!plain&&isSitting()&&slitEff()>0&&S.slitSides!=='none'){
   const slitTop=hemY()+slitEff()/100;
   if(y<slitTop+.02){const depth=clamp((slitTop-y)/Math.max(.01,slitEff()/100),0,1);
    const bs=H()/1.63,lenF=clamp((S.length-65)/75,0,1);
@@ -1662,8 +1673,10 @@ function surf(theta,y,off=0){const[rx,rz]=radiiAt(y);
        the 衩頭 onto the single top point pinched the side panel into a
        bow/fan with radiating ribbons (back view). */
     const k=w*.97*smooth(.01,.16,dnRow);
-    p[0]+=(e[0]-p[0])*k;p[1]+=(e[1]-p[1])*k;p[2]+=(e[2]-p[2])*k;}}
-  return resolveChair(resolveLegs(p,theta),theta);}
+    p[0]+=(e[0]-p[0])*k;p[1]+=(e[1]-p[1])*k;p[2]+=(e[2]-p[2])*k;}}}
+ /* Plain (underwear) sitting points still drape over the lap and
+    resolve against legs/chair, just without slit-edge anchoring. */
+ if(isSitting())return resolveChair(resolveLegs(p,theta),theta);
  return p;}
 function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY();
  /* Finer mesh when sitting so cloth wrapping the seat edge/legs and the
@@ -2426,8 +2439,8 @@ function poseArm(mesh,sh,el,wr){const sideSign=mesh.userData.sideSign;
    white with a touch of emissive so the form always reads as fabric. */
 const SHORTS_U=densifyU([-.06,0,.08,.16,.26,.36,.46,.54,.60],3);
 function makeSafetyMesh(sideSign){
- const col=new THREE.Color(S.liningColor).lerp(new THREE.Color(0xcfc4b4),.35)
-  .multiplyScalar(.88); /* soft beige-grey fabric, never a white board */
+ const col=new THREE.Color(S.underwearColor||'#f3e9d7')
+  .multiplyScalar(.96); /* user-chosen underwear colour, softly shaded */
  const mat=new THREE.MeshStandardMaterial({color:col,emissive:col.clone().multiplyScalar(.05),
   roughness:.88,side:THREE.DoubleSide});
  const m=makeLoftMesh(48,SHORTS_U.length,mat,sideSign);
@@ -2866,6 +2879,167 @@ function poseHand(g,side,el,wr){const k=bodyScale();g.scale.setScalar(k);
  const xAxis=new THREE.Vector3().crossVectors(yAxis,zAxis).normalize();
  const m=new THREE.Matrix4().makeBasis(xAxis,yAxis,zAxis);
  g.quaternion.setFromRotationMatrix(m);g.position.set(...wr);}
+
+/* ---------- 內衣 Underwear ----------
+   Worn between skin (torso at .88x garment radii) and garment
+   (1.0x): torso pieces ride surf(theta,y,off,plain) at off~-10mm,
+   briefs are pelvis ellipsoids + waistband/leg elastic, safety
+   shorts reuse the thigh loft, slip/camisole skirt drapes with
+   the garment's sitting posePoint at -14mm and re-poses per walk
+   frame. Visible where real underwear shows: slit, neckline,
+   sleeveless armhole, below a short hem. Not part of NeDO cloth. */
+function underMat(){const c=new THREE.Color(S.underwearColor||'#f3e9d7');
+ return new THREE.MeshPhysicalMaterial({color:c,roughness:.72,
+  sheen:.5,sheenRoughness:.55,sheenColor:c.clone().lerp(new THREE.Color(0xffffff),.5),
+  side:THREE.DoubleSide});}
+function laceMat(){const c=new THREE.Color(S.underwearColor||'#f3e9d7')
+  .lerp(new THREE.Color(0xffffff),.45);
+ return new THREE.MeshStandardMaterial({color:c,roughness:.9,side:THREE.DoubleSide});}
+/* Scalloped lace edge: closed tube whose centreline undulates. */
+function laceRing(points,r=.0032){if(!S.underwearLace)return null;
+ const pts=points.map((p,i)=>{const w=Math.sin(i/points.length*Math.PI*2*36)*.0028;
+  return[p[0],p[1]+w,p[2]];});
+ return tube(pts,r,laceMat(),true);}
+function surfRing(y,off,n=72){const pts=[];
+ for(let i=0;i<n;i++){const th=i/n*Math.PI*2;pts.push(surf(th,y,off,true));}
+ return pts;}
+/* Grid mesh over surf() between per-column top/bottom heights. */
+function surfGrid(topFn,botFn,off,rows=36,cols=72){const pos=[],idx=[],grid=[];
+ for(let r=0;r<=rows;r++)for(let c=0;c<=cols;c++){const th=c/cols*Math.PI*2;
+  const y=topFn(th)+(botFn(th)-topFn(th))*r/rows;
+  grid.push([th,y]);pos.push(...surf(th,y,off,true));}
+ for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+  const a=r*(cols+1)+c,b=a+1,d=a+cols+1,e=d+1;idx.push(a,b,d,b,e,d);}
+ const g=new THREE.BufferGeometry();
+ g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+ g.setIndex(idx);g.computeVertexNormals();
+ const m=new THREE.Mesh(g,underMat());m.castShadow=true;m.frustumCulled=false;
+ m.userData.grid=grid;m.userData.off=off;return m;}
+function updateUnderSlip(){const m=limbRefs.underSlip;if(!m)return;
+ const attr=m.geometry.attributes.position,grid=m.userData.grid;
+ for(let i=0;i<grid.length;i++){const p=surf(grid[i][0],grid[i][1],m.userData.off,true);
+  attr.setXYZ(i,p[0],p[1],p[2]);}
+ attr.needsUpdate=true;m.geometry.computeVertexNormals();}
+function buildUnderwear(add,j){const yy=Y(),bs=H()/1.63,style=S.underwear||'none';
+ if(style==='none')return;
+ const[hrx,hrz]=radiiAt(yy.hip);
+ const hipZ=(2*depthShare(yy.hip)-1)*hrz*.88;
+ const bk=isSitting()?.84:1;
+ const mat=underMat();
+ /* Briefs: pelvis ellipsoids (inside garment, over skin) +
+    waistband ring + leg elastic rings around the thigh roots. */
+ const briefs=()=>{ellipsoid(mannequin,mat,[0,yy.hip-.045*bs,hipZ*.9],
+   [hrx*.85*bk,.100*bs,hrz*.79*bk]);
+  ellipsoid(mannequin,mat,[0,yy.hip+.035*bs,hipZ*.7],
+   [hrx*.89*bk,.042*bs,hrz*.82*bk]);
+  const wb=[];for(let i=0;i<64;i++){const th=i/64*Math.PI*2,co=Math.cos(th);
+   wb.push([hrx*.905*bk*Math.sin(th),yy.hip+.062*bs,
+    hipZ*.62+hrz*.845*bk*co*depthFactor(co,yy.hip+.05)]);}
+  const wbt=tube(wb,.0042,mat,true);if(wbt)add(wbt);
+  const lr=laceRing(wb.map(p=>[p[0],p[1]+.006*bs,p[2]]),.0026);if(lr)add(lr);
+  for(const[hip,knee]of[[j.hipL,j.kneeL],[j.hipR,j.kneeR]]){
+   const Hv=new THREE.Vector3(...hip),Kv=new THREE.Vector3(...knee);
+   const dir=Kv.clone().sub(Hv).normalize();
+   const cen=Hv.clone().addScaledVector(dir,.055*bs);
+   const side=new THREE.Vector3(1,0,0).addScaledVector(dir,-dir.x).normalize();
+   const front=new THREE.Vector3().crossVectors(dir,side).normalize();
+   const k=bs*Math.pow(clamp(S.hip/92,.84,1.42),.5);
+   const[prx,przF,przB]=legProfile(.13).map(v=>v*k+.0035);
+   const pts=[];for(let i=0;i<48;i++){const th=i/48*Math.PI*2,co=Math.cos(th),si=Math.sin(th);
+    const q=cen.clone().addScaledVector(side,prx*co)
+     .addScaledVector(front,(si>=0?przF:przB)*si);
+    pts.push([q.x,q.y,q.z]);}
+   const ring=S.underwearLace?laceRing(pts,.0028):tube(pts,.0032,mat,true);
+   if(ring)add(ring);}};
+ if(style==='braBriefs'||style==='slip'||style==='camisole'||style==='safety')briefs();
+ if(style==='safety'){for(const[side,hip,knee]of[['L',j.hipL,j.kneeL],['R',j.hipR,j.kneeR]]){
+   const m=makeSafetyMesh(side==='R'?1:-1);add(m);poseSafety(m,hip,knee);
+   limbRefs['safety'+side]=m;
+   /* hem elastic/lace ring at the shorts hem (u=.60) */
+   const Hv=new THREE.Vector3(...hip),Kv=new THREE.Vector3(...knee);
+   const dir=Kv.clone().sub(Hv).normalize();
+   const cen=Hv.clone().lerp(Kv,.60);
+   if(isSitting())cen.y-=.028;
+   const side2=new THREE.Vector3(1,0,0).addScaledVector(dir,-dir.x).normalize();
+   const front=new THREE.Vector3().crossVectors(dir,side2).normalize();
+   const k=bs*Math.pow(clamp(S.hip/92,.84,1.42),.5);
+   let[prx,przF,przB]=legProfile(.60).map(v=>v*k+.0022);
+   if(isSitting()){przF*=.42;przB=Math.min(przB*.40,.016);prx*=.88;}
+   const pts=[];for(let i=0;i<48;i++){const th=i/48*Math.PI*2,co=Math.cos(th),si=Math.sin(th);
+    const q=cen.clone().addScaledVector(side2,prx*co)
+     .addScaledVector(front,(si>=0?przF:przB)*si);
+    pts.push([q.x,q.y,q.z]);}
+   const ring=S.underwearLace?laceRing(pts,.0028):tube(pts,.0032,mat,true);
+   if(ring)add(ring);}}
+ if(style==='braBriefs'){
+  /* Bra: underband riding surf(), moulded cups inside the garment
+     front, straps over the shoulders to the back band. */
+  const band=surfGrid(()=>yy.bust-.048*bs,()=>yy.bust-.082*bs,-.008,6,72);add(band);
+  const[brx,brz]=radiiAt(yy.bust);
+  /* Cups are surf() patches 9mm inside the cloth with a tapered
+     outline: ellipsoid cups poked white ovals/crescents through
+     the chest because cloth curves away from any ellipsoid wider
+     than a few cm. The patch follows the S-curve exactly, so it
+     can only show where the garment opens (V/low neckline,
+     sleeveless armhole). */
+  for(const sd of[-1,1]){
+   const thC=sd*Math.asin(.40),thHalf=.40;
+   const shape=th=>Math.pow(Math.max(0,Math.cos((th-thC)/thHalf*Math.PI/2)),.65);
+   const topFn=th=>yy.bust+(-.010+.048*shape(th))*bs;
+   const botFn=th=>yy.bust+(-.010-.048*shape(th))*bs;
+   const pos=[],idx=[],rows=16,cols=26;
+   for(let r=0;r<=rows;r++)for(let c=0;c<=cols;c++){
+    const th=thC-thHalf+2*thHalf*c/cols;
+    const y=topFn(th)+(botFn(th)-topFn(th))*r/rows;
+    pos.push(...surf(th,y,-.009,true));}
+   for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+    const a=r*(cols+1)+c,b=a+1,d=a+cols+1,e=d+1;idx.push(a,b,d,b,e,d);}
+   const g=new THREE.BufferGeometry();
+   g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+   g.setIndex(idx);g.computeVertexNormals();
+   const cup=new THREE.Mesh(g,mat);cup.castShadow=false;cup.frustumCulled=false;add(cup);
+   if(S.underwearLace){const pts=[];
+    for(let c=0;c<=cols;c++){const th=thC-thHalf+2*thHalf*c/cols;
+     pts.push(surf(th,topFn(th),-.008,true));}
+    const lt=tube(pts,.0024,laceMat());if(lt)add(lt);}
+   const thS=Math.asin(.44);
+   const strap=tube([surf(sd*thS,yy.bust+.032*bs,-.010,true),
+    surf(sd*thS,yy.shoulder-.070*bs,-.012,true),
+    [sd*brx*.44,yy.shoulder-.014*bs,0],
+    surf(Math.PI-sd*thS,yy.shoulder-.075*bs,-.012,true),
+    surf(Math.PI-sd*thS,yy.bust-.040*bs,-.010,true)],.0036,mat);
+   if(strap)add(strap);}
+  const lr=laceRing(surfRing(yy.bust-.048*bs,-.007),.0026);if(lr)add(lr);}
+ if(style==='slip'||style==='camisole'){
+  /* Skirt of the slip: drapes with the garment (sitting lap,
+     walk sway via updateUnderSlip) 14mm inside it, hem above the
+     garment hem / at the knee so it shows in the slit, not below
+     a long hem. Camisole adds a scooped bodice + straps. */
+  const slipHem=clamp(hemY()+.035,yy.knee-.04*bs,yy.hip-.16*bs);
+  const topFn=style==='camisole'
+   ?th=>yy.bust+.088*bs-.050*bs*Math.pow(Math.max(0,Math.cos(th)),1.5)
+        -.018*bs*Math.pow(Math.max(0,-Math.cos(th)),1.5)
+   :()=>yy.waist+.015*bs;
+  const slip=surfGrid(topFn,()=>slipHem,-.014,44,72);add(slip);
+  limbRefs.underSlip=slip;
+  const hemPts=surfRing(slipHem,-.013);
+  const hr=S.underwearLace?laceRing(hemPts,.0032):tube(hemPts,.0034,mat,true);
+  if(hr)add(hr);limbRefs.underSlipHem=hr;
+  if(style==='camisole'){const[brx,brz]=radiiAt(yy.bust);
+   for(const sd of[-1,1]){
+    const thF=Math.asin(clamp(sd*brx*.44/Math.max(.01,brx-.014),-1,1));
+    const pF=surf(thF,topFn(thF),-.013,true);
+    const pB=surf(Math.PI-thF,topFn(Math.PI-thF),-.013,true);
+    const strap=tube([pF,[sd*brx*.47,yy.shoulder-.050*bs,brz*.50],
+     [sd*brx*.45,yy.shoulder-.014*bs,0],
+     [sd*brx*.47,yy.shoulder-.055*bs,-brz*.52],pB],.0036,mat);
+    if(strap)add(strap);}
+   const neckPts=[];for(let i=0;i<72;i++){const th=i/72*Math.PI*2;
+    neckPts.push(surf(th,topFn(th),-.013,true));}
+   const nr=laceRing(neckPts,.0026);if(nr)add(nr);}
+  else{const wb=tube(surfRing(yy.waist+.015*bs,-.013),.0042,mat,true);
+   if(wb)add(wb);}}}
+
 function buildMannequin(){disposeGroup(mannequin);limbRefs={};const yy=Y(),j=jointPositions();
  const add=m=>{mannequin.add(m);return m;};
  /* Head: sculpted parametric skull/face. Lathe profile (chin -> jaw
@@ -3076,16 +3250,6 @@ function buildMannequin(){disposeGroup(mannequin);limbRefs={};const yy=Y(),j=joi
  const hipZ=(2*depthShare(yy.hip)-1)*hrz*.88;
  if(isSitting()){hips.scale.set(hrx*.74,.080,hrz*.76);hips.position.set(0,yy.hip+.008,hipZ);} /* inside the sitting fold valley: at .82/.85 the pelvis poked through the buttock-side fold as a skin patch */
  else{hips.scale.set(hrx*.95,.13,hrz*.88);hips.position.set(0,yy.hip,hipZ);}
- /* Briefs under the garment: short hems / high slits exposed the
-    bare pelvis ellipsoid like a skin blob. Neutral fabric, inside
-    the garment silhouette at normal lengths. */
- {const briefMat=new THREE.MeshStandardMaterial({color:0xb3a28c,roughness:.92});
-  const bs2=H()/1.63;
-  const bk=isSitting()?.84:1; /* sitting fold valley is tighter than the standing silhouette */
-  ellipsoid(mannequin,briefMat,[0,yy.hip-.045*bs2,hipZ*.9],
-   [hrx*.83*bk,.100*bs2,hrz*.77*bk]);
-  ellipsoid(mannequin,briefMat,[0,yy.hip+.035*bs2,hipZ*.7],
-   [hrx*.87*bk,.042*bs2,hrz*.80*bk]);}
  for(const[side,sh,el,wr]of[['L',j.shL,j.elL,j.wrL],['R',j.shR,j.elR,j.wrR]]){
   const arm=makeArmMesh(side==='R'?1:-1);add(arm);poseArm(arm,sh,el,wr);
   if(S.sleeve==='sleeveless')ellipsoid(mannequin,skinMat,
@@ -3100,9 +3264,7 @@ function buildMannequin(){disposeGroup(mannequin);limbRefs={};const yy=Y(),j=joi
   if(S.shoe!=='none')foot.add(makeShoe(side==='R'?1:-1));
   poseFoot(foot,side,ank,knee);
   limbRefs['foot'+side]=foot;}
- if(S.safetyShorts&&!isSitting()){for(const[side,hip,knee]of[['L',j.hipL,j.kneeL],['R',j.hipR,j.kneeR]]){
-   const m=makeSafetyMesh(side==='R'?1:-1);add(m);poseSafety(m,hip,knee);
-   limbRefs['safety'+side]=m;}}
+ buildUnderwear(add,j);
  mannequin.visible=showMannequin;
  disposeGroup(chair);
  if(isSitting()){/* Wood-grain chair: grain texture, cane seat inset,
@@ -3828,7 +3990,8 @@ function riskScore(){const fab=FABRICS[S.fabric];
   *(slit>0?1:.35);                              // crossed legs strain the slit most
  if(slit===0||S.slitReinforce)score-=8; /* no slit = no slit-top to burst */
  if(S.lining)score-=4;
- if(S.safetyShorts)score-=10;
+ if(S.underwear==='safety'||S.underwear==='slip'||S.underwear==='camisole')score-=10;
+ else if(S.underwear==='braBriefs')score-=4;
  return clamp(Math.round(score),2,98);}
 function updateRisk(){const r=riskScore();$('#riskFill').style.width=r+'%';
  const level=r<30?'低 Low':r<55?'中 Medium':r<75?'高 High':'極高 Very high';
@@ -3876,7 +4039,7 @@ function specText(){const fab=FABRICS[S.fabric],L=(k,v)=>LABELS[k]?.[v]||v;
 扣合：${L('closure',S.closure)}${S.closure==='metal'?'（子母扣縫於領口及斜襟內側，正面無外露鈕；腰側隱形拉鏈，拉牌藏於腰側縫）':S.closure==='hiddenFrog'?'（花鈕縫於襟體內側暗折／雙層布料之間）':''}
 花鈕：${L('frogStyle',S.frogStyle)}｜數量 ${S.frogCount}｜大小 ${S.frogSize}%｜顏色 ${S.frogColor}｜材質 ${L('frogMaterial',S.frogMaterial)}｜位置 ${L('frogPos',S.frogPos)}｜花鈕側 ${L('frogSide',S.frogSide||'right')}
 開衩：${S.slit} cm${S.slit>slitEff()+1?'（預覽上限 '+Math.round(slitEff())+' cm，衩頭至胯）':''}｜${L('slitSides',S.slitSides)}｜${L('slitShape',S.slitShape)}｜衩邊緄邊 ${S.slitPiping?'有':'無'}｜衩頭三角套結加固 ${S.slitReinforce?'有（必須）':'無（不建議）'}
-預覽姿勢：${poseZh}｜坐姿後襬：${L('backHem',S.backHem)}\n其他：面部預覽 ${L('face',S.face||'face')}｜${S.belt?'腰帶 '+S.beltColor+'｜':''}${S.pockets?'隱形側袋｜':''}${S.safetyShorts?'配安全褲／底裙｜':''}鞋：${L('shoe',S.shoe)}${S.shoe!=='none'?' '+S.shoeColor+'，跟高約 '+(S.shoe==='high'?'7':'3.5')+' cm':''}｜爆衩相對風險估計 ${riskScore()}/100
+預覽姿勢：${poseZh}｜坐姿後襬：${L('backHem',S.backHem)}\n其他：面部預覽 ${L('face',S.face||'face')}｜${S.belt?'腰帶 '+S.beltColor+'｜':''}${S.pockets?'隱形側袋｜':''}內衣：${L('underwear',S.underwear||'none')}${S.underwear&&S.underwear!=='none'?' '+S.underwearColor+(S.underwearLace?' 蕾絲花邊':''):''}｜鞋：${L('shoe',S.shoe)}${S.shoe!=='none'?' '+S.shoeColor+'，跟高約 '+(S.shoe==='high'?'7':'3.5')+' cm':''}｜爆衩相對風險估計 ${riskScore()}/100
 製作 notes：
 ・歸拔：臀部布料歸攏、衩邊拔長定型（拔衩），靜止貼腿、行走流暢散開；衩線微調 0.5–1 cm 帶弧度（撇衩）。
 ・衩頭內側燙牽條襯，側縫倒針，剪口留 1–2 mm，打三角套結分散應力。
@@ -3935,7 +4098,7 @@ function applyFabric(){const fab=FABRICS[S.fabric],sh=FABRIC_SHADE[S.fabric]||FA
  if(key!==lastShadeKey){lastShadeKey=key;
   garmentMat.needsUpdate=true;sleeveMat.needsUpdate=true;}}
 let framedHeight=163;
-function rebuild(){const fab=FABRICS[S.fabric];
+function rebuild(){S.safetyShorts=S.underwear==='safety';const fab=FABRICS[S.fabric];
  /* Frame the figure when height changes: fixed camera cropped a
     200cm figure's head and left a 130cm figure tiny. Scale the
     camera offset/target by the height ratio, preserving the
@@ -3979,7 +4142,7 @@ function rebuild(){const fab=FABRICS[S.fabric];
     pooling through the shoes. Sitting keeps seat contact. */
  figure.position.y=isSitting()?sitOffset():shoeLift()*bodyScale();
  const mannKey=[S.pose,S.height,S.bust,S.waist,S.hip,S.shoulder,S.neck,S.type,S.fit,
-  S.ease,S.length,S.sleeve==='sleeveless',S.shoe,S.shoeColor,S.safetyShorts,S.face].join('/');
+  S.ease,S.length,S.sleeve==='sleeveless',S.shoe,S.shoeColor,S.underwear,S.underwearColor,S.underwearLace,S.face].join('/');
  if(mannKey!==lastMannKey){lastMannKey=mannKey;buildMannequin();}
  buildAccessories();buildSleeves();refreshTexture();updateRisk();fitWarnings();
  $('#fabricNote').textContent=fab.note;
@@ -4025,20 +4188,20 @@ const PRESETS={
   sleeve:'cap',sleeveLen:2,sleeveW:98,cuffPiping:false,
   placket:'slant',pipingRows:0,pipingW:6,pipingColor:'#ffffff',laceTrim:false,embroidery:false,embroideryPos:'chest',
   closure:'hiddenFrog',frogStyle:'bar',frogCount:5,frogSize:100,frogColor:'#8fc7f2',frogMaterial:'cord',frogPos:'waist',frogSide:'right',face:'face',
-  belt:false,beltColor:'#2b231c',pockets:true,safetyShorts:true,
+  belt:false,beltColor:'#2b231c',pockets:true,safetyShorts:true,underwear:'safety',underwearColor:'#ffffff',underwearLace:false,
   patScale:4,patRot:0,patOX:0,patOY:0,pattern:'plain'},
  shanghai:{type:'cheongsam',fit:'tight',length:128,hem:'straight',ease:2.5,slit:48,fabric:'silk',baseColor:'#14532d',
   pipingColor:'#c9a45c',pipingRows:2,collar:'high',collarH:4.6,sleeve:'short',sleeveLen:16,placket:'slant',
-  closure:'frog',frogStyle:'ruyi',frogSide:'right',face:'face',frogCount:6,frogSize:100,frogColor:'#c9a45c',embroidery:false,belt:false,pockets:false,laceTrim:false,safetyShorts:false,shoe:'high',shoeColor:'#1c1a1a',patScale:4.2,pattern:'peony'},
+  closure:'frog',frogStyle:'ruyi',frogSide:'right',face:'face',frogCount:6,frogSize:100,frogColor:'#c9a45c',embroidery:false,belt:false,pockets:false,laceTrim:false,safetyShorts:false,underwear:'braBriefs',underwearColor:'#1c1a1a',underwearLace:true,shoe:'high',shoeColor:'#1c1a1a',patScale:4.2,pattern:'peony'},
  wedding:{type:'cheongsam',fit:'regular',length:138,hem:'arc',ease:3,slit:42,fabric:'brocade',baseColor:'#a31621',
   pipingColor:'#e5c15c',pipingRows:2,collar:'yuanbao',collarH:4.2,sleeve:'threequarter',sleeveLen:42,placket:'double',
-  closure:'frog',frogStyle:'doublejoy',frogSide:'right',face:'face',frogCount:7,frogSize:100,frogColor:'#e5c15c',embroidery:true,embroideryPos:'chest',belt:false,pockets:false,laceTrim:false,safetyShorts:false,shoe:'high',shoeColor:'#a31621',patScale:4,pattern:'cloud'},
+  closure:'frog',frogStyle:'doublejoy',frogSide:'right',face:'face',frogCount:7,frogSize:100,frogColor:'#e5c15c',embroidery:true,embroideryPos:'chest',belt:false,pockets:false,laceTrim:false,safetyShorts:false,underwear:'camisole',underwearColor:'#f7ead9',underwearLace:true,shoe:'high',shoeColor:'#a31621',patScale:4,pattern:'cloud'},
  modern:{type:'cheongsam',fit:'regular',length:112,hem:'straight',ease:4,slit:36,fabric:'stretch',baseColor:'#22242a',
   pipingColor:'#22242a',pipingRows:0,collar:'low',collarH:3,sleeve:'sleeveless',sleeveLen:0,placket:'slant',
-  closure:'metal',frogStyle:'bar',frogSide:'right',face:'face',frogMaterial:'cord',frogPos:'placket',frogCount:4,frogSize:100,frogColor:'#43464e',cuffPiping:false,embroidery:false,belt:false,pockets:false,laceTrim:false,safetyShorts:false,shoe:'high',shoeColor:'#1c1a1a',liningColor:'#2a2c33',patScale:4,pattern:'plain'},
+  closure:'metal',frogStyle:'bar',frogSide:'right',face:'face',frogMaterial:'cord',frogPos:'placket',frogCount:4,frogSize:100,frogColor:'#43464e',cuffPiping:false,embroidery:false,belt:false,pockets:false,laceTrim:false,safetyShorts:false,underwear:'braBriefs',underwearColor:'#2a2c33',underwearLace:false,shoe:'high',shoeColor:'#1c1a1a',liningColor:'#2a2c33',patScale:4,pattern:'plain'},
  summer:{type:'changshan',fit:'loose',length:115,hem:'arc',ease:9,slit:32,fabric:'linen',baseColor:'#e8e0cc',
   pipingColor:'#7fb3a3',pipingRows:1,collar:'round',collarH:3.5,sleeve:'cross',sleeveLen:26,placket:'round',
-  closure:'hiddenFrog',frogStyle:'leaf',frogSide:'right',face:'face',frogCount:4,frogSize:100,frogColor:'#7fb3a3',lining:false,embroidery:false,belt:false,pockets:false,laceTrim:false,safetyShorts:false,shoe:'low',shoeColor:'#c8a186',patScale:4.2,pattern:'bamboo'}};
+  closure:'hiddenFrog',frogStyle:'leaf',frogSide:'right',face:'face',frogCount:4,frogSize:100,frogColor:'#7fb3a3',lining:false,embroidery:false,belt:false,pockets:false,laceTrim:false,safetyShorts:false,underwear:'slip',underwearColor:'#f5efe0',underwearLace:true,shoe:'low',shoeColor:'#c8a186',patScale:4.2,pattern:'bamboo'}};
 $$('#presets button').forEach(b=>b.onclick=()=>{const p={...PRESETS[b.dataset.preset]};
   const pat=p.pattern;delete p.pattern;Object.assign(S,p);
   const f=FABRICS[S.fabric];S.sheen=f.sheen;S.stiffness=f.stiff;S.elasticity=f.elas;
@@ -4065,6 +4228,10 @@ function cleanState(raw){const out={};
   else if(typeof v==='string'&&v.length<200)out[k]=v;}
  if(out.frogSide!=='left'&&out.frogSide!=='right')out.frogSide='right';
  if(out.face!=='face'&&out.face!=='none')out.face='face';
+ if(!['none','braBriefs','safety','slip','camisole'].includes(out.underwear))
+  out.underwear=out.safetyShorts?'safety':'braBriefs';
+ if(!/^#[0-9a-f]{6}$/i.test(out.underwearColor||''))out.underwearColor='#f3e9d7';
+ out.safetyShorts=out.underwear==='safety';
  if(!['stand','walk','sit','sitSlant','cross'].includes(out.pose))out.pose='stand';
  if(out.backHem!=='sweep'&&out.backHem!=='nosweep')out.backHem='sweep';
  if(!FABRICS[out.fabric])out.fabric='silk';
@@ -4390,6 +4557,7 @@ renderer.setAnimationLoop(now=>{const rawDt=(now-prev)/1000,dt=Math.min(.05,rawD
    poseArm(limbRefs.armL,j.shL,j.elL,j.wrL);poseArm(limbRefs.armR,j.shR,j.elR,j.wrR);
    if(limbRefs.safetyL){poseSafety(limbRefs.safetyL,j.hipL,j.kneeL);
     poseSafety(limbRefs.safetyR,j.hipR,j.kneeR);}
+   updateUnderSlip();
    poseHand(limbRefs.handL,'L',j.elL,j.wrL);poseHand(limbRefs.handR,'R',j.elR,j.wrR);
    poseSleeves(j);}}
  else{figure.rotation.z=0;figure.position.x=0;}

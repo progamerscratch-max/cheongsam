@@ -1205,7 +1205,7 @@ let walkJointCache=null,walkJointKey='';
 function walkJoints(){const key=walkT.toFixed(3)+'/'+S.height+'/'+S.shoulder+'/'+S.shoe;
  if(walkJointCache&&walkJointKey===key)return walkJointCache;
  walkJointCache=jointPositions(walkT);walkJointKey=key;return walkJointCache;}
-function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
+function posePoint(p,theta,plain=false){let[x,y,z]=p;const yy=Y();
  const sp=v=>Math.log1p(Math.exp(-Math.abs(v)))+Math.max(v,0); /* softplus */
  /* Branch must cover the whole blend range (t starts at hip+.14):
     cutting it off at hip+.02 made cloth jump up/back discontinuously
@@ -1318,8 +1318,8 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
        where occlusion by leg/seat/hem cut the trapped layer into
        cream lining shards (user close-up). Trapped means trapped —
        the layer ends under the thigh, never beside the shin. */
-    {const zz=(-.020-.055*smooth(0,.15,dn)+.32*smooth(.17,.60,dn)); /* forward run delayed: diving under the thigh from dn=.09 left a back-coverage gap over the buttock side (skin patches in back view); cloth must hang down the buttock back to the seat first, then run forward trapped */
-     sideZ=(zz<.17?zz:.17+.015*(1-Math.exp(-(zz-.17)/.015)))*bs;} /* soft cap: hard min collapsed hem columns into a sawtooth fold */
+    {const zz=(-.020-.055*smooth(0,.15,dn)+.24*smooth(.17,.60,dn)); /* forward run delayed: diving under the thigh from dn=.09 left a back-coverage gap over the buttock side (skin patches in back view); cloth must hang down the buttock back to the seat first, then run forward trapped */
+     sideZ=(zz<.125?zz:.125+.012*(1-Math.exp(-(zz-.125)/.012)))*bs;} /* soft cap: hard min collapsed hem columns into a sawtooth fold */
    }
    /* 後襬 back hem, two sitting behaviours (user-selectable):
       掃裙 sweep (default): back hem is swept under and pressed flat
@@ -1331,7 +1331,7 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
    let backY,backZ;
    if(under){
     backY=yy.hip+(.010-.090*(1-Math.exp(-dn/.13))+flatGather)*bs; /* slower dive, as sideY: buttock-side coverage */
-    backZ=(-.128-.018*smooth(0,.16,dn)+.34*smooth(.20,.62,dn))*bs; /* hug the buttock back (pelvis back ~-.12) then run forward trapped: at -.185 the panel stood 60mm behind the body as a convex balloon lobe beside the chair post (user screenshot) */
+    backZ=(-.128-.018*smooth(0,.16,dn)+.26*smooth(.20,.62,dn))*bs; /* hug the buttock back (pelvis back ~-.12) then run forward trapped: at -.185 the panel stood 60mm behind the body as a convex balloon lobe beside the chair post (user screenshot) */
    }else if(S.backHem==='nosweep'){
     /* Fall uses the garment's length: capping at .26 compressed 60cm
        of a 140cm hem into a stiff horizontal shelf/wing behind the
@@ -1446,6 +1446,26 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
     if(Math.abs(x*xw)<wantB)xw=Math.min(2.3,wantB/Math.abs(x));}
    x*=xw;
    if(f>.3)x*=1-.075*t*smooth(.28,.55,sf)*Math.pow(Math.abs(u),2); /* lap panel tapers toward hem, not a rectangle */
+   /* 掃裙 hem UNDER the buttocks （下襬應該在屁股下）: as the trapped
+      layer runs forward it also tucks INBOARD, ending under the
+      buttock/thigh silhouette (|x|<=~.165, thigh outer ~.174) —
+      at buttock-coverage width (.198) the hem stood beside the
+      thigh/seat as a pointed flap with shards under the seat edge
+      (user screenshot). Buttock coverage above dn~.14 is kept. */
+   if(under&&f<.35){
+    const maxX=(.205-.052*smooth(.14,.34,dn))*bs;
+    if(Math.abs(x)>maxX)x=Math.sign(x)*(maxX+.012*bs*(1-Math.exp(-(Math.abs(x)-maxX)/(.012*bs))));}
+   /* Plain (underwear) inset in POSED space: posePoint replaces
+      y/z with drape targets, so the surf() radial offset alone did
+      not inset sitting back/side underwear — slip/briefs coincided
+      with the garment panel and poked through as white patches.
+      Underwear sits lower (toward seat), further forward at the
+      back (under the buttock), and inboard at the sides. */
+   if(plain){
+    const inset=smooth(.02,.20,dn);
+    y-=.008*bs*inset;
+    z+=.012*bs*inset*smooth(-.10,-.85,f)-.007*bs*inset*smooth(.20,.90,f);
+    if(f<.45)x*=1-.07*inset*Math.abs(u);}
   }
   /* Slant/cross shifts ramp in from above the hip: starting them AT
      the hip shifted the lap panel away from the unshifted torso
@@ -1610,7 +1630,7 @@ function surf(theta,y,off=0,plain=false){const[rx,rz]=radiiAt(y);
   const fph=S.pose==='walk'?walkT*3.2:0;
   const fold=Math.sin(theta*9+1.7-fph*1.4)*.62+Math.sin(theta*15+.4+fph)*.38;
   x+=Math.sin(theta)*foldAmp*fold;z+=Math.cos(theta)*foldAmp*fold;}
- const p=posePoint([x,y,z],theta);
+ const p=posePoint([x,y,z],theta,plain);
  /* Sitting slit: ANCHORED EDGE CURVES in posed space. The old small
     push-apart left the front edge draped at seat level (world y≈seat)
     with x≈.29 — the front panel wrapped down the whole side of the
@@ -1668,9 +1688,9 @@ function surf(theta,y,off=0,plain=false){const[rx,rz]=radiiAt(y);
         Sweep path is a rounded L: down first, then forward under the
         thigh (z eased late), not a straight diagonal rod. */
      const ns=S.backHem==='nosweep',un=S.backHem==='sweep';
-     tgt=un?[sgn*(.188-.014*dP)*bs,
+     tgt=un?[sgn*(.186-.018*dP)*bs, /* hem corner tucks under thigh outer (.174) */
           yy.hip+(.052-.128*Math.pow(dP,1.8))*bs, /* ends hip-.076, clear of seat resolver */
-          (.005+(.085+.060*lenF)*Math.pow(dP,2.8))*bs]
+          (.005+(.055+.040*lenF)*Math.pow(dP,2.8))*bs] /* hem corner under buttock/proximal thigh, not beside shin */
         :[sgn*(.252+.018*dP-(ns?.038*smooth(.60,1,dP):0))*bs, /* back edge falls BESIDE the seat (|x|>.246): old x~.19-.24 target sat inside the seat slab, resolver cliff = ribbons; 不掃裙 end tapers in so the edge meets the rounded flap, not a point */
           yy.hip+(.052-(ns?.115+.065*lenF:.19+.11*lenF)*Math.pow(dP,1.15))*bs,
           (.005-((ns?.22:.16)+.04*lenF)*Math.pow(dP,.9))*bs];
@@ -2487,11 +2507,11 @@ function makeSafetyMesh(sideSign){
  m.userData.topCap=-.01;return m;}
 function poseSafety(mesh,hip,knee){const k=bodyScale()*Math.pow(clamp(S.hip/92,.84,1.42),.5);
  const yy=Y(),Hv=new THREE.Vector3(...hip),Kv=new THREE.Vector3(...knee);
- let centers=SHORTS_U.map(u=>Hv.clone().lerp(Kv,Math.max(0,u)));
+ let centers=SHORTS_U.map(u=>Hv.clone().lerp(Kv,Math.max(0,u)*(isSitting()?.62:1))); /* sitting hem ends proximal under lap/buttock, not mid-thigh wedge below thigh */
  centers[0]=Hv.clone().add(new THREE.Vector3(0,isSitting()?.005:.045,isSitting()?-.03:0));
  for(let pass=0;pass<3;pass++)centers=smoothCenters(centers,.15);
  if(isSitting())centers.forEach((c,i)=>{c.y-=.028;if(i<=2)c.z-=.02;});
- mesh.userData.botCap=isSitting()?.004:-.035; /* sitting: hem capped, no hollow tube */
+ mesh.userData.botCap=isSitting()?-.020:-.035; /* sitting: hem cap recessed under thigh, no pointed wedge */
  const radii=SHORTS_U.map((u,i)=>{const ease=u>=.60?.0009:.0038;
   let[rx,rzF,rzB]=legProfile(Math.max(0,u)).map(v=>v*k+ease);
   /* Stay inside the garment silhouette where the garment covers the shorts:
@@ -2506,7 +2526,7 @@ function poseSafety(mesh,hip,knee){const k=bodyScale()*Math.pow(clamp(S.hip/92,.
   if(isSitting()){ /* flattened well under the draped front panel: top of
      shorts ~hip+.005 vs panel lap surface hip+.03..+.08, so no white wedge
      can show in front of the chair or above the thigh root */
-   rzF*=.42;rzB=Math.min(rzB*.40,.016);rx*=.88;}
+   rzF*=.50;rzB=Math.min(rzB*.75,.040);rx*=.74;} /* tucked inboard + underside toward seat: at rx*.88/rzB.016 the flattened loft showed as a white pointed wedge under the thigh */
   return[rx,rzF,rzB];});
  poseLoft(mesh,centers,radii);}
 /* Foot + ankle: ONE continuous loft from the lower shin (sharing the
@@ -3091,12 +3111,14 @@ function buildUnderwear(add,j){const yy=Y(),bs=H()/1.63,style=S.underwear||'none
  /* Pelvis ellipse for briefs/waistbands: follows the skin hips
     ellipsoid, sitting bottom flattened at seat level (front
     crotch may dip between the thighs), never garment drape. */
- const pelvisPt=(th,y,off=0)=>{const dy=(y-yy.hip)/bs,co=Math.cos(th);
-  const sc=1.015-.045*smooth(.02,.10,dy)-.13*smooth(-.04,-.17,dy);
-  let py=y;
-  if(sit)py=Math.max(py,yy.hip-.090*bs-.055*bs*Math.pow(Math.max(0,co),2));
-  return[(hrx*(sit?.80:.965)*sc+off)*Math.sin(th),py,
-   hipZ*.85+(hrz*(sit?.80:.92)*sc+off)*co];}; /* no depthFactor: skin hips ellipsoid has none, briefs must cover it */
+ /* Briefs/waistbands ride surf() inset 14mm: the old pelvis ellipse
+    used HIP radii at waist height (topY=hip+.078), where the garment
+    has already narrowed toward the waist, so the white waistband and
+    lace poked THROUGH the cloth at waist/hip standing and sitting
+    (user screenshot). surf() follows waist taper, depth split, folds
+    and sitting drape; plain posed-space inset keeps it under the
+    garment panel, back hem under the buttocks. */
+ const pelvisPt=(th,y,off=0)=>surf(th,y,-.014+off,true);
  const legRing=(hip,knee,u,extra=.0035)=>{const Hv=new THREE.Vector3(...hip),
    Kv=new THREE.Vector3(...knee),dir=Kv.clone().sub(Hv).normalize();
   const cen=Hv.clone().lerp(Kv,u);
@@ -3104,7 +3126,7 @@ function buildUnderwear(add,j){const yy=Y(),bs=H()/1.63,style=S.underwear||'none
   const front=new THREE.Vector3().crossVectors(dir,side).normalize();
   const k=bs*Math.pow(clamp(S.hip/92,.84,1.42),.5);
   let[prx,przF,przB]=legProfile(Math.max(0,u)).map(v=>v*k+extra);
-  if(sit&&u>.3){przF*=.45;przB=Math.min(przB*.42,.017);prx*=.90;}
+  if(sit&&u>.3){przF*=.50;przB=Math.min(przB*.75,.038);prx*=.78;}
   const pt=t=>{const th=t*Math.PI*2,co=Math.cos(th),si=Math.sin(th);
    const q=cen.clone().addScaledVector(side,prx*co)
     .addScaledVector(front,(si>=0?przF:przB)*si);return[q.x,q.y,q.z];};
@@ -3141,14 +3163,14 @@ function buildUnderwear(add,j){const yy=Y(),bs=H()/1.63,style=S.underwear||'none
   for(const[side,hip,knee]of[['L',j.hipL,j.kneeL],['R',j.hipR,j.kneeR]]){
    const m=makeSafetyMesh(side==='R'?1:-1);add(m);poseSafety(m,hip,knee);
    limbRefs['safety'+side]=m;
-   const r1=legRing(hip,knee,.505,.0018),r2=legRing(hip,knee,.565,.0018);
+   const r1=legRing(hip,knee,sit?.313:.505,.0018),r2=legRing(hip,knee,sit?.350:.565,.0018);
    add(solidStrip(r1.pt,r2.pt,72,true,mat));
    const lb=laceBand(r2.pt,()=>r2.dir,96,true,.010*bs,30);
    if(lb)add(lb);
    const st=stitch(ringPts(r1.pt,72),true);if(st)add(st);
    /* outer side seam down the shorts leg */
    const sgn=side==='R'?1:-1,pts=[];
-   for(let i=0;i<=14;i++){const u=.04+.55*i/14,r=legRing(hip,knee,u,.0042);
+   for(let i=0;i<=14;i++){const u=.04+(sit?.32:.55)*i/14,r=legRing(hip,knee,u,.0042);
     pts.push([r.cen[0]+sgn*r.prx,r.cen[1],r.cen[2]]);}
    const sm=stitch(pts);if(sm)add(sm);}
   const topY=yy.hip+.078*bs;
@@ -3158,7 +3180,7 @@ function buildUnderwear(add,j){const yy=Y(),bs=H()/1.63,style=S.underwear||'none
   const[brx,brz]=radiiAt(yy.bust);
   /* Underband + side wings: solid ring riding surf() inset. */
   add(solidGrid((r,c)=>{const th=c/96*Math.PI*2;
-   return surf(th,yy.bust-(.030+.048*r/8)*bs,-.010,true);},8,96,true,mat));
+   return surf(th,yy.bust-(.030+.048*r/8)*bs,-.014,true);},8,96,true,mat));
   const lb=laceBand(t=>surf(t*Math.PI*2,yy.bust-.078*bs,-.014,true),
    t=>{const th=t*Math.PI*2,a=surf(th,yy.bust-.088*bs,-.014,true),
     b=surf(th,yy.bust-.078*bs,-.014,true);return a.map((v,k)=>v-b[k]);},
@@ -3182,13 +3204,13 @@ function buildUnderwear(add,j){const yy=Y(),bs=H()/1.63,style=S.underwear||'none
    add(solidGrid((r,c)=>{const th=thC-thHalf+2*thHalf*c/30;
      const y=topFn(th)+(botFn(th)-topFn(th))*r/18;
      const bulge=Math.sin(Math.PI*r/18)*shape(th);
-     return surf(th,y,-.0165+.009*bulge,true);},18,30,false,mat,.0018));
+     return surf(th,y,-.0195+.008*bulge,true);},18,30,false,mat,.0018));
    /* underwire + cup seam */
    const wire=[];for(let c=0;c<=30;c++){const th=thC-thHalf+2*thHalf*c/30;
     wire.push(surf(th,botFn(th)+.002*bs,-.0145,true));}
    const wt=tube(wire,.0018,stitchMat());if(wt)add(wt);
    const seam=[];for(let i=0;i<=14;i++){const th=thC-.30+.60*i/14;
-    seam.push(surf(th,yy.bust-.006*bs,-.0115,true));}
+    seam.push(surf(th,yy.bust-.006*bs,-.015,true));}
    const sm=stitch(seam);if(sm)add(sm);
    const lb2=laceBand(t=>{const th=thC-thHalf+2*thHalf*t;
      return surf(th,topFn(th),-.014,true);},
@@ -3210,9 +3232,18 @@ function buildUnderwear(add,j){const yy=Y(),bs=H()/1.63,style=S.underwear||'none
    const ap=spt(.22);
    const adj=new THREE.Mesh(new THREE.BoxGeometry(.019*bs,.014*bs,.0035),mat);
    adj.position.set(ap[0],ap[1],ap[2]+.002);adj.castShadow=false;add(adj);}
-  bow(add,surf(0,yy.bust-.008*bs,-.008,true),.8);}
+  bow(add,surf(0,yy.bust-.008*bs,-.012,true),.8);}
  if(style==='slip'||style==='camisole'){
-  const slipHem=clamp(hemY()+.035,yy.knee-.04*bs,yy.hip-.16*bs);
+  const slipHemBase=clamp(hemY()+.035,yy.knee-.04*bs,yy.hip-.16*bs);
+  /* Sitting: back/side slip hem must reach UNDER the buttocks
+     （下襬應該在屁股下）. At slipHemBase the back sector is only
+     dn~.16 below the hip — drape mapping leaves it behind/beside
+     the buttock as a pointed flap. Extend back/side sectors to
+     dn~.36 (trapped under buttock/thigh like 掃裙） while the front
+     hem keeps its standing length on the lap. */
+  const slipExtra=isSitting()?Math.max(0,slipHemBase-(yy.hip-.36*bs)):0;
+  const slipHemTh=th=>slipHemBase-slipExtra*smooth(.45,-.35,Math.cos(th));
+  const slipHem=slipHemBase;
   const topFn=style==='camisole'
    ?th=>yy.bust+.088*bs-.050*bs*Math.pow(Math.max(0,Math.cos(th)),1.5)
         -.018*bs*Math.pow(Math.max(0,-Math.cos(th)),1.5)
@@ -3220,36 +3251,36 @@ function buildUnderwear(add,j){const yy=Y(),bs=H()/1.63,style=S.underwear||'none
   /* Solid skirt/bodice inset 20mm, grid-smoothed: drapes over the
      sitting lap UNDER the garment panel, no resolver shards. */
   add(solidGrid((r,c)=>{const th=c/96*Math.PI*2;
-    const y=topFn(th)+(slipHem-topFn(th))*r/48;
+    const y=topFn(th)+(slipHemTh(th)-topFn(th))*r/48;
     const bustBulge=style==='camisole'
      ?.006*Math.exp(-Math.pow((y-yy.bust)/.07,2))*Math.pow(Math.max(0,Math.cos(th)),2):0;
-    const off=-.008+.002*Math.exp(-Math.pow((y-yy.hip)/.09,2))
+    const off=-.013+.002*Math.exp(-Math.pow((y-yy.hip)/.09,2))
      +.002*smooth(yy.bust-.10,yy.bust+.04,y)
      -.009*smooth(yy.hip-.12,slipHem+.05,y);
     return surf(th,y,off+bustBulge,true);},48,96,true,mat,.0016,2,true));
-  const hemDir=t=>{const th=t*Math.PI*2,
-    a=surf(th,slipHem-.012*bs,-.019,true),b=surf(th,slipHem,-.019,true);
+  const hemDir=t=>{const th=t*Math.PI*2,hh=slipHemTh(th),
+    a=surf(th,hh-.012*bs,-.021,true),b=surf(th,hh,-.021,true);
     return a.map((v,k)=>v-b[k]);};
-  const lb=laceBand(t=>surf(t*Math.PI*2,slipHem,-.019,true),hemDir,
+  const lb=laceBand(t=>{const th=t*Math.PI*2;return surf(th,slipHemTh(th),-.021,true);},hemDir,
    160,true,.016*bs,52,true);
   if(lb)add(lb);
-  const st=stitch(ringPts(t=>surf(t*Math.PI*2,slipHem+.010*bs,-.018,true),96),true);
+  const st=stitch(ringPts(t=>{const th=t*Math.PI*2;return surf(th,slipHemTh(th)+.010*bs,-.020,true);},96),true);
   if(st)add(st);
   /* side seams as dynamic strips (follow walk sway with skirt) */
   for(const sd of[-1,1]){
    const th0=sd*Math.PI/2;
-   add(solidStrip(t=>{const y=topFn(th0)+(slipHem-topFn(th0))*t;
-     return surf(th0-.014,y,-.0185,true);},
-    t=>{const y=topFn(th0)+(slipHem-topFn(th0))*t;
-     return surf(th0+.014,y,-.0185,true);},32,false,stitchMat(),.0009,true));}
+   add(solidStrip(t=>{const y=topFn(th0)+(slipHemTh(th0)-topFn(th0))*t;
+     return surf(th0-.014,y,-.0205,true);},
+    t=>{const y=topFn(th0)+(slipHemTh(th0)-topFn(th0))*t;
+     return surf(th0+.014,y,-.0205,true);},32,false,stitchMat(),.0009,true));}
   if(style==='camisole'){
    const[brx,brz]=radiiAt(yy.bust);
    /* underbust seam band */
-   add(solidStrip(t=>surf(t*Math.PI*2,yy.bust-.062*bs,-.011,true),
-    t=>surf(t*Math.PI*2,yy.bust-.048*bs,-.011,true),96,true,mat));
-   const lb2=laceBand(t=>surf(t*Math.PI*2,topFn(t*Math.PI*2),-.008,true),
-    t=>{const th=t*Math.PI*2,a=surf(th,topFn(th)+.010*bs,-.008,true),
-     b=surf(th,topFn(th),-.008,true);return a.map((v,k)=>v-b[k]);},
+   add(solidStrip(t=>surf(t*Math.PI*2,yy.bust-.062*bs,-.016,true),
+    t=>surf(t*Math.PI*2,yy.bust-.048*bs,-.016,true),96,true,mat));
+   const lb2=laceBand(t=>surf(t*Math.PI*2,topFn(t*Math.PI*2),-.013,true),
+    t=>{const th=t*Math.PI*2,a=surf(th,topFn(th)+.010*bs,-.013,true),
+     b=surf(th,topFn(th),-.013,true);return a.map((v,k)=>v-b[k]);},
     128,true,.013*bs,44);
    if(lb2)add(lb2);
    for(const sd of[-1,1]){
@@ -3266,15 +3297,15 @@ function buildUnderwear(add,j){const yy=Y(),bs=H()/1.63,style=S.underwear||'none
     const ap=spt(.2);
     const adj=new THREE.Mesh(new THREE.BoxGeometry(.016*bs,.012*bs,.0032),mat);
     adj.position.set(ap[0],ap[1],ap[2]+.002);adj.castShadow=false;add(adj);}
-   bow(add,surf(0,topFn(0)+.002*bs,-.004,true),.8);
+   bow(add,surf(0,topFn(0)+.002*bs,-.010,true),.8);
   }else{
    /* half-slip waistband: solid elastic band + stitch rows */
-   add(solidStrip(t=>surf(t*Math.PI*2,yy.waist-.012*bs,-.011,true),
-    t=>surf(t*Math.PI*2,yy.waist+.017*bs,-.011,true),96,true,mat));
+   add(solidStrip(t=>surf(t*Math.PI*2,yy.waist-.012*bs,-.016,true),
+    t=>surf(t*Math.PI*2,yy.waist+.017*bs,-.016,true),96,true,mat));
    for(const dy of[-.006,.010]){
-    const st2=stitch(ringPts(t=>surf(t*Math.PI*2,yy.waist+dy*bs,-.0095,true),96),true);
+    const st2=stitch(ringPts(t=>surf(t*Math.PI*2,yy.waist+dy*bs,-.0145,true),96),true);
     if(st2)add(st2);}
-   bow(add,surf(0,yy.waist+.002*bs,-.006,true),.85);}}}
+   bow(add,surf(0,yy.waist+.002*bs,-.012,true),.85);}}}
 
 function buildMannequin(){disposeGroup(mannequin);limbRefs={};const yy=Y(),j=jointPositions();
  const add=m=>{mannequin.add(m);return m;};

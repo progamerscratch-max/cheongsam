@@ -1501,8 +1501,22 @@ function underSeat(p){/* Cloth behind the seat back edge (z<-.235: 掃裙 drape
    unreadable (reference: real sitting changshan slit opens beside the
    thigh, front edge over the lap, back edge falling beside the leg). */
 function slitHalfAt(depth){
- if(isSitting())return S.slitShape==='curved'?.12+.20*depth:.16;
- return S.slitShape==='curved'?.13+.33*depth:.19;}
+ /* Rounded 衩頭, not an inverted triangle: the old profile started at
+    .13 rad half-width at the slit top and widened linearly, so the
+    opening was a flat-topped trapezoid with sharp pointed cloth
+    corners at the top (user screenshot). Half-width now starts narrow
+    and grows with a sqrt ease — d(half)/d(depth) is steepest at the
+    top, so each edge meets the cloth above with a near-horizontal
+    tangent and the omission boundary reads as a soft arch hugging
+    the leg, widening gradually downward （撇衩）. Hem half-widths are
+    unchanged (.46 curved / .19 straight / .32 sitting curved), so
+    hem piping, sitting wedge and leg clearance below are preserved.
+    Straight shape stays parallel below a short rounded top zone. */
+ const d=clamp(depth,0,1),e=Math.pow(d,.55);
+ if(isSitting())return S.slitShape==='curved'?.035+.285*e
+  :.055+.135*Math.pow(Math.min(1,d/.22),.5);
+ return S.slitShape==='curved'?.040+.420*e
+  :.060+.130*Math.pow(Math.min(1,d/.20),.5);}
 function slitSidesList(){return S.slitSides==='both'?[Math.PI/2,-Math.PI/2]
  :S.slitSides==='right'?[Math.PI/2]:S.slitSides==='left'?[-Math.PI/2]:[];}
 function surf(theta,y,off=0){const[rx,rz]=radiiAt(y);
@@ -1630,7 +1644,7 @@ function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY();
  /* Finer mesh when sitting so cloth wrapping the seat edge/legs and the
     under-seat contact contour are smooth curves, not a coarse torn
     staircase (user screenshots: jagged spikes beside the chair). */
- const rows=isSitting()?72:S.pose==='walk'?96:56,cols=isSitting()?108:S.pose==='walk'?144:72;
+ const rows=isSitting()?84:S.pose==='walk'?96:84,cols=isSitting()?120:S.pose==='walk'?144:120; /* finer standing/sitting grid so the rounded slit-top arch is a smooth curve, not 2cm staircase cells */
  const pos=[],uv=[],idx=[],thOf=[],yOf=[];pinnedIndices=[];
  for(let r=0;r<=rows;r++){const f=r/rows;let y=top+(bot-top)*f;
   for(let c=0;c<=cols;c++){const th=c/cols*Math.PI*2;let yy2=y;
@@ -3403,7 +3417,7 @@ function buildAccessories(){disposeGroup(accessories);const yy=Y();
    const mU=new THREE.Mesh(gU,uMat);accessories.add(mU);}}
  if((S.slitPiping||S.slitReinforce)&&slitEff()>0&&S.slitSides!=='none'){
   const sides=slitSidesList();
-  if(S.slitPiping)for(const side of sides)for(const sgn of[-1,1]){
+  if(S.slitPiping)for(const side of sides){
    /* Sitting: no slit-edge piping tube. The front edge is buried
       under the lap panel wall overhang, so only a middle section of
       tube poked through the lap top as a white needle fragment with
@@ -3421,18 +3435,32 @@ function buildAccessories(){disposeGroup(accessories);const yy=Y();
       edge piping; offset proud of the panel wall, tapering into the
       cloth at the hip. */
    const yTop=isSitting()?yy.hip-.010:hemY()+slitEff()/100;
-   for(let i=0;i<=72;i++){const f=i/72;
-    const y=yTop+(hemY()-.004-yTop)*f;
-    const depth=clamp((hemY()+slitEff()/100-y)/Math.max(.01,slitEff()/100),0,1);
+   /* One continuous tube per slit: up one edge, over a rounded arch
+      across the 衩頭, down the other edge. Two separate tubes ending
+      flat at the slit top left pointed corners framing an inverted
+      triangle (user screenshot); the arch joins them in a soft curve
+      on the cloth just above the opening. */
+   const edgePts=sgn=>{const arr=[];
+    for(let i=0;i<=72;i++){const f=i/72;
+     const y=yTop+(hemY()-.004-yTop)*f;
+     const depth=clamp((hemY()+slitEff()/100-y)/Math.max(.01,slitEff()/100),0,1);
     /* Piping just inside the cloth edge (half-.008 rad), dense points
        following the posed edge separation via surf() so the tube hugs
        the exact cloth curve; keepAll so the tube is one continuous
        curve per edge — dropping seat-pooled points left jagged gold
        fragments pooled on the seat, sparse points left straight rods. */
-    const half=Math.max(.03,slitHalfAt(depth)-.008);
-    const sn=surfNormal(side+sgn*half,y,.001);
-    const off=isSitting()?.0055*(.25+.75*smooth(0,.15,f)):.003;
-    pts.push(sn.p.map((v,i)=>v+sn.n[i]*off));}
+     const half=Math.max(.03,slitHalfAt(depth)-.008);
+     const sn=surfNormal(side+sgn*half,y,.001);
+     const off=isSitting()?.0055*(.25+.75*smooth(0,.15,f)):.003;
+     arr.push(sn.p.map((v,i)=>v+sn.n[i]*off));}
+    return arr;};
+   const archHalf=Math.max(.03,slitHalfAt(0)-.008);
+   for(let i=1;i<12;i++){const f=i/12;
+    const sn=surfNormal(side-archHalf+2*archHalf*f,
+     yTop+.016*Math.sin(Math.PI*f),.001);
+    pts.push(sn.p.map((v,i2)=>v+sn.n[i2]*.003));}
+   pts.unshift(...edgePts(-1).reverse());
+   pts.push(...edgePts(1));
    for(const t of pipingRuns(pts,pipeR*.78,pipeMat,false,
     pts.map(p=>!underSeat(p)&&!(isSitting()&&p[1]<yy.hip-.055&&p[2]<.20)),true))accessories.add(t);}
   if(S.slitReinforce)for(const side of sides){
@@ -3444,10 +3472,13 @@ function buildAccessories(){disposeGroup(accessories);const yy=Y();
       poked through the panel as a beige spike; seat it at the hip
       side seam, at the top of the extended slit piping. */
    const{p,n}=surfNormal(thF,isSitting()?yy.hip-.020:hemY()+slitEff()/100-.012,.002);
-   const tri=new THREE.Mesh(new THREE.ConeGeometry(.009,.020,3),pipeMat);
-   tri.position.set(p[0]+n[0]*.004,p[1]+n[1]*.004,p[2]+n[2]*.004);
-   tri.scale.set(1,1,.35);
-   tri.lookAt(p[0]+n[0],p[1]+n[1],p[2]+n[2]);tri.rotateX(Math.PI);
+   /* Rounded bar tack, not a cone: the gold triangle cone at the
+      衩頭 read as the pointed tip of an inverted triangle. A short
+      flattened capsule stitch lies along the edge instead. */
+   const tri=new THREE.Mesh(new THREE.CapsuleGeometry(.0032,.011,6,14),pipeMat);
+   tri.position.set(p[0]+n[0]*.0035,p[1]+n[1]*.0035,p[2]+n[2]*.0035);
+   tri.scale.set(1,1,.45);
+   tri.lookAt(p[0]+n[0],p[1]+n[1],p[2]+n[2]);
    accessories.add(tri);}}
  /* closures + frogs */
  const showFrogs=S.closure==='frog';

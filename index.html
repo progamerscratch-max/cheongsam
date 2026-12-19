@@ -2979,26 +2979,46 @@ function placeFrog(theta,y,off=.005,ang=0,scale=1){const{p,n}=surfNormal(theta,y
    frame from the same joints as the arms, so sleeve and arm move as one
    (rebuilding sleeves on alternate frames made them shake against the arm). */
 function sleeveProfileFn(type,len){
- /* No shoulder bulge: the old profile peaked .054 just past the
-    shoulder point then tapered, reading as a shelf/puff ridge where
-    the sleeve leaves the garment cap on every sleeve type. Radius
-    now rises gently to the shoulder and tapers monotonically;
-    puff/flare replace the taper keys instead of fighting them
-    (puff previously had .084 at s=.10, .050 at s=.13, .088 after —
-    a groove cut into the puff). */
- const keys=[[-.09,.042],[-.04,.052],[0,.060],[.08,.056]]; /* sleeve must clear arm profile (.051 lateral) + centreline offset, or a skin oval pokes through the outer upper arm when sitting; start ring is inside the garment cap, so it stays small — at .050 its top poked above the shoulder slope as a dark notch/tip beside the collar */
- const cuff={cross:.044,short:.044,cap:.064,long:.036,threequarter:.043,flare:.080,puff:.044}[type]||.048; /* cap cuff clears the arm back: at .049/.058 a skin oval still poked through the cap sleeve rear in back view (sleeve centre sits forward of the arm centre, eating the margin) */
- if(type==='cap'){keys[2][1]=.068;keys[3][1]=.065;}
- if(type==='puff')keys.push([.13,.072],[Math.max(.17,len*.55),.080],[len*.85,.056]);
- else if(type==='flare')keys.push([.16,.050],[len*.75,.062]);
- else if(type==='long')keys.push([.16,.050],[.28,.046],[.42,.041]);
- else if(type==='threequarter')keys.push([.16,.050],[.28,.047]);
- else keys.push([.16,.050],[len*.6,.047]);
- const ks=keys.filter(([s])=>s<len-.015);ks.push([len,cuff]);
- ks.sort((a,b)=>a[0]-b[0]); /* puff keys were pushed out of order -> groove */
- return s=>{for(let i=0;i<ks.length-1;i++){const[s1,r1]=ks[i],[s2,r2]=ks[i+1];
-   if(s<=s2){const t=smooth(s1,s2,s);return r1+(r2-r1)*t;}}
-  return ks[ks.length-1][1];};}
+ /* One sleeve style, truncated: 短袖/十字袖/七分袖 are the 長袖
+    profile cut at their length (user: short sleeve = long sleeve
+    but shorter only), so they share the exact same keys and the
+    cuff radius is whatever the long profile has at that point —
+    no forced narrower cuff. The old short profile tapered to a
+    .044 cuff through its own keys, and smoothstep interpolation
+    (zero slope at every key) turned the taper into two plateaus
+    of different widths with a visible step between them.
+    Interpolation is now monotone cubic (Fritsch–Carlson): slope
+    is continuous through keys, so the width narrows in one
+    smooth progression. Puff/flare/cap keep their intentional
+    shapes on the same smooth interpolation. */
+ const keys=[[-.09,.042],[-.04,.052],[0,.060],[.08,.055]]; /* sleeve must clear arm profile (.051 lateral) + centreline offset, or a skin oval pokes through the outer upper arm when sitting; start ring is inside the garment cap, so it stays small — at .050 its top poked above the shoulder slope as a dark notch/tip beside the collar */
+ const cuff={cap:.064,flare:.080,puff:.044}[type]; /* cap cuff clears the arm back: at .049/.058 a skin oval still poked through the cap sleeve rear in back view (sleeve centre sits forward of the arm centre, eating the margin) */
+ let ks;
+ if(type==='cap'){keys[2][1]=.068;keys[3][1]=.065;
+  ks=keys.filter(([s])=>s<len-.015);ks.push([len,cuff]);}
+ else if(type==='puff'){keys.push([.13,.072],[Math.max(.17,len*.55),.080],[len*.85,.056]);
+  ks=keys.filter(([s])=>s<len-.015);ks.push([len,cuff]);}
+ else if(type==='flare'){keys.push([.16,.050],[len*.75,.062]);
+  ks=keys.filter(([s])=>s<len-.015);ks.push([len,cuff]);}
+ else{ /* long / short / threequarter / cross: identical profile */
+  ks=keys.concat([[.16,.051],[.28,.047],[.42,.042],[.56,.038],[.70,.035]]);}
+ ks.sort((a,b)=>a[0]-b[0]);
+ /* Fritsch–Carlson monotone cubic tangents */
+ const n=ks.length,dx=[],dy=[],m=new Array(n);
+ for(let i=0;i<n-1;i++){dx.push(ks[i+1][0]-ks[i][0]);
+  dy.push((ks[i+1][1]-ks[i][1])/dx[i]);}
+ m[0]=dy[0];m[n-1]=dy[n-2];
+ for(let i=1;i<n-1;i++)m[i]=dy[i-1]*dy[i]<=0?0:
+  (dx[i-1]+dx[i])/(dx[i-1]/dy[i-1]+dx[i]/dy[i]);
+ for(let i=0;i<n-1;i++){if(dy[i]===0){m[i]=0;m[i+1]=0;continue;}
+  const a=m[i]/dy[i],b=m[i+1]/dy[i],q=a*a+b*b;
+  if(q>9){const t=3/Math.sqrt(q);m[i]=t*a*dy[i];m[i+1]=t*b*dy[i];}}
+ return s=>{if(s<=ks[0][0])return ks[0][1];
+  for(let i=0;i<n-1;i++){const[s1,r1]=ks[i],[s2,r2]=ks[i+1];
+   if(s<=s2){const t=(s-s1)/dx[i],t2=t*t,t3=t2*t;
+    return (2*t3-3*t2+1)*r1+(t3-2*t2+t)*dx[i]*m[i]
+     +(-2*t3+3*t2)*r2+(t3-t2)*dx[i]*m[i+1];}}
+  return ks[n-1][1];};}
 function buildSleeves(){disposeGroup(sleeveGroup);sleeveRefs=[];const yy=Y();
  cuffMat.color.set(S.pipingColor);
  const pipeR=.00042*S.pipingW;

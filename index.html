@@ -60,6 +60,15 @@ section.edu{margin-top:1.4rem}
 ol.steps li{margin:.5rem 0}
 .callout{border-left:4px solid var(--gold);background:rgba(201,164,92,.08);padding:.7rem 1rem;border-radius:0 10px 10px 0;margin:1rem 0}
 .callout.red{border-color:var(--red);background:rgba(166,61,64,.12)}
+.myDesigns{border-top:1px solid var(--line);margin-top:.8rem;padding-top:.6rem}
+.myDesigns h3{color:var(--gold);margin:.2rem 0 .4rem}
+.mySaveRow{display:flex;gap:.45rem}.mySaveRow input{flex:1;margin-top:0}
+.myList{display:grid;gap:.45rem;margin:.5rem 0}
+.myCard{display:flex;gap:.45rem;align-items:stretch}
+.myCard .myLoad{flex:1;text-align:left}
+.myCard .myLoad small{display:block;color:var(--muted);font-size:.78rem}
+.myCard .myOps{display:flex;gap:.3rem;flex-wrap:wrap;align-content:center}
+.myCard .myOps button{padding:.3rem .5rem;font-size:.8rem}
 pre#spec{white-space:pre-wrap;background:#120e0b;border:1px solid var(--line);border-radius:12px;padding:1rem;font-family:inherit;max-height:480px;overflow:auto}
 footer{text-align:center;color:var(--muted);padding:2rem 1rem;font-size:.9rem}
 footer a{color:var(--gold)}
@@ -155,6 +164,19 @@ footer a{color:var(--gold)}
 <button data-preset="wedding">婚嫁紅織錦 Wedding</button>
 <button data-preset="modern">現代極簡暗扣款 Modern</button>
 <button data-preset="summer">夏日棉麻長衫 Summer</button>
+</div>
+<div class="myDesigns" id="myDesigns">
+<h3>我的設計 My Designs</h3>
+<div class="mySaveRow">
+<input type="text" id="myDesignName" maxlength="60" placeholder="設計名稱 Design name" aria-label="設計名稱 Design name">
+<button id="btnSaveDesign" type="button">儲存目前設計 Save current</button>
+</div>
+<div class="myList" id="myDesignList"></div>
+<div class="toolbar">
+<button id="btnExportDesigns" type="button">匯出全部 Export all</button>
+<label class="btn" for="importDesigns">匯入設計 Import</label><input type="file" id="importDesigns" accept="application/json" hidden>
+</div>
+<p class="note" id="myDesignStatus" role="status"></p>
 </div>
 
 <details open><summary>衣型與尺寸 Garment &amp; Measurements</summary><div class="sec">
@@ -598,7 +620,7 @@ drawC.addEventListener('pointerup',e=>{if(drawing&&(tool==='line'||tool==='rect'
  drawing=false;refreshTexture();
  if(S.patternName!=='自繪 Custom'){S.patternName='自繪 Custom';updateSpec();}});
 drawC.addEventListener('pointercancel',()=>{drawing=false;refreshTexture();});
-$('#toolFill').onclick=()=>{pushUndo();dctx.fillStyle=$('#brushColor').value;dctx.fillRect(0,0,512,512);refreshTexture();};
+$('#toolFill').onclick=()=>{pushUndo();dctx.fillStyle=$('#brushColor').value;dctx.fillRect(0,0,512,512);S.patternName='自繪 Custom';refreshTexture();};
 $('#toolClear').onclick=()=>{pushUndo();dctx.clearRect(0,0,512,512);S.patternName='自繪 Custom';refreshTexture();};
 $('#toolUndo').onclick=()=>{const prev=undoStack.pop();if(!prev)return;const img=new Image();
  img.onload=()=>{dctx.clearRect(0,0,512,512);dctx.drawImage(img,0,0);refreshTexture();};img.src=prev;};
@@ -3659,6 +3681,146 @@ $$('#presets button').forEach(b=>b.onclick=()=>{const p={...PRESETS[b.dataset.pr
   const pat=p.pattern;delete p.pattern;Object.assign(S,p);
   const f=FABRICS[S.fabric];S.sheen=f.sheen;S.stiffness=f.stiff;S.elasticity=f.elas;
   syncInputs();presetPattern(pat);rebuild();});
+
+/* ---------- 我的設計 My Designs (saved like presets) ----------
+   Full state (S incl. frogSide/pose/backHem) + pattern (preset key
+   when a generated preset, else the draw-canvas image data URL for
+   uploaded/drawn/Gemini patterns) + brush settings, in localStorage
+   under a versioned key. Feedback is the list updating; status text
+   only for errors (quota/corrupt/import). */
+const MY_KEY='cheongsamMyDesigns.v1';
+const PATTERN_PRESET_BY_NAME={'牡丹 Peony':'peony','雲紋 Clouds':'cloud',
+ '回紋幾何 Huiwen':'huiwen','竹葉 Bamboo':'bamboo','素色暗紋 Damask':'damask','素色 Plain':'plain'};
+const STATE_DEFAULTS=JSON.parse(JSON.stringify(S));
+function myStatus(msg,err){const el=$('#myDesignStatus');
+ el.className='note'+(err?' err':'');el.textContent=msg||'';}
+function cleanState(raw){const out={};
+ if(!raw||typeof raw!=='object'||Array.isArray(raw))return null;
+ for(const k of Object.keys(STATE_DEFAULTS)){const v=raw[k],d=STATE_DEFAULTS[k];
+  if(v===undefined)continue;
+  if(typeof d==='number'){if(Number.isFinite(+v))out[k]=+v;}
+  else if(typeof d==='boolean'){if(typeof v==='boolean')out[k]=v;}
+  else if(typeof v==='string'&&v.length<200)out[k]=v;}
+ if(out.frogSide!=='left'&&out.frogSide!=='right')out.frogSide='right';
+ if(!['stand','walk','sit','sitSlant','cross'].includes(out.pose))out.pose='stand';
+ if(out.backHem!=='sweep'&&out.backHem!=='nosweep')out.backHem='sweep';
+ if(!FABRICS[out.fabric])out.fabric='silk';
+ return out;}
+function cleanDesign(raw){if(!raw||typeof raw!=='object')return null;
+ const state=cleanState(raw.state);if(!state)return null;
+ const name=String(raw.name||'').trim().slice(0,60);if(!name)return null;
+ const pat=(raw.pattern&&typeof raw.pattern==='object')?raw.pattern:{};
+ const preset=['peony','cloud','huiwen','bamboo','damask','plain'].includes(pat.preset)?pat.preset:null;
+ const image=(typeof pat.image==='string'&&/^data:image\/(png|jpeg|webp);base64,/.test(pat.image)
+   &&pat.image.length<4000000)?pat.image:null;
+ if(!preset&&!image)return null;
+ const brush=(raw.brush&&typeof raw.brush==='object')?raw.brush:{};
+ return{id:String(raw.id||'').slice(0,40)||('d'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)),
+  name,createdAt:Number.isFinite(+raw.createdAt)?+raw.createdAt:Date.now(),
+  updatedAt:Number.isFinite(+raw.updatedAt)?+raw.updatedAt:Date.now(),
+  state,pattern:{preset,image,patternName:String(pat.patternName||state.patternName||'').slice(0,60)},
+  brush:{color:/^#[0-9a-f]{6}$/i.test(brush.color||'')?brush.color:'#c9a45c',
+   size:clamp(+brush.size||8,1,60),mirror:!!brush.mirror}};}
+function myLoadAll(){try{const raw=localStorage.getItem(MY_KEY);
+  if(!raw)return[];
+  const data=JSON.parse(raw);
+  const list=Array.isArray(data)?data:(Array.isArray(data.designs)?data.designs:null);
+  if(!list)throw new Error('bad format');
+  return list.map(cleanDesign).filter(Boolean);
+ }catch(e){myStatus('已儲存設計資料損壞，未能讀取；儲存新設計會覆寫。Saved designs data is corrupted and could not be read; saving will overwrite it.',true);
+  return[];}}
+function myStoreAll(list){try{localStorage.setItem(MY_KEY,
+   JSON.stringify({version:1,designs:list}));return true;}
+ catch(e){myStatus('儲存空間不足（花紋圖片太大或設計太多），未能儲存。請刪除舊設計或匯出備份後再試。Storage quota exceeded — delete old designs or export a backup, then retry.',true);
+  return false;}}
+function captureDesign(name){const preset=PATTERN_PRESET_BY_NAME[S.patternName]||null;
+ return{id:'d'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),
+  name,createdAt:Date.now(),updatedAt:Date.now(),
+  state:JSON.parse(JSON.stringify(S)),
+  pattern:{preset,image:preset?null:drawC.toDataURL('image/png'),patternName:S.patternName},
+  brush:{color:$('#brushColor').value,size:+$('#brushSize').value,mirror:$('#mirror').checked}};}
+function applyDesign(d){const state=cleanState(d.state);if(!state)return;
+ Object.assign(S,state);
+ $('#brushColor').value=d.brush.color;$('#brushSize').value=d.brush.size;
+ $('#brushSizeVal').textContent=d.brush.size;$('#mirror').checked=d.brush.mirror;
+ $$('[data-pose]').forEach(x=>x.classList.toggle('on',x.dataset.pose===S.pose));
+ syncInputs();
+ const finish=()=>{syncInputs();rebuild();};
+ if(d.pattern.preset){presetPattern(d.pattern.preset);finish();}
+ else{const img=new Image();
+  img.onload=()=>{pushUndo();dctx.clearRect(0,0,512,512);dctx.drawImage(img,0,0,512,512);
+   S.patternName=d.pattern.patternName||S.patternName;refreshTexture();finish();};
+  img.onerror=()=>{myStatus('花紋圖片未能載入，已套用其他設定。Pattern image could not be loaded; other settings applied.',true);finish();};
+  img.src=d.pattern.image;}}
+function designMeta(d){const st=d.state;
+ return `${LABELS.type[st.type]||st.type} · ${st.length} cm · ${FABRICS[st.fabric]?.zh||st.fabric} · ${new Date(d.updatedAt).toLocaleDateString()}`;}
+function renderMyDesigns(){const list=myLoadAll(),box=$('#myDesignList');box.innerHTML='';
+ if(!list.length){const p=document.createElement('p');p.className='note';
+  p.textContent='尚未有已儲存設計 — 調好款式後按「儲存目前設計」。No saved designs yet — style your cheongsam, then Save current.';
+  box.appendChild(p);return;}
+ for(const d of list){const card=document.createElement('div');card.className='myCard';
+  const load=document.createElement('button');load.type='button';load.className='myLoad';
+  load.textContent=d.name;
+  const small=document.createElement('small');small.textContent=designMeta(d);
+  load.appendChild(small);load.title='載入 Load';
+  load.onclick=()=>{myStatus('');applyDesign(d);};
+  const ops=document.createElement('div');ops.className='myOps';
+  const mk=(label,title,fn)=>{const b=document.createElement('button');b.type='button';
+   b.textContent=label;b.title=title;b.onclick=fn;ops.appendChild(b);};
+  mk('更新','以目前設計覆寫 Overwrite with current',()=>{
+   if(!confirm(`以目前設計覆寫「${d.name}」？Overwrite "${d.name}" with the current design?`))return;
+   const all=myLoadAll(),i=all.findIndex(x=>x.id===d.id);if(i<0)return;
+   const fresh=captureDesign(d.name);fresh.id=d.id;fresh.createdAt=d.createdAt;
+   all[i]=fresh;if(myStoreAll(all)){myStatus('');renderMyDesigns();}});
+  mk('改名','Rename',()=>{const name=prompt('新名稱 New name',d.name);
+   if(name===null)return;const t=name.trim().slice(0,60);if(!t)return;
+   const all=myLoadAll(),x=all.find(y=>y.id===d.id);if(!x)return;
+   x.name=t;x.updatedAt=Date.now();
+   if(myStoreAll(all)){myStatus('');renderMyDesigns();}});
+  mk('複製','Duplicate',()=>{const all=myLoadAll();
+   const copy=JSON.parse(JSON.stringify(d));
+   copy.id='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+   copy.name=(d.name+' 副本').slice(0,60);copy.createdAt=copy.updatedAt=Date.now();
+   all.unshift(copy);if(myStoreAll(all)){myStatus('');renderMyDesigns();}});
+  mk('匯出','Export this design',()=>download(
+   'cheongsam-'+d.name.replace(/[^\w\u4e00-\u9fff-]+/g,'_')+'.json',
+   URL.createObjectURL(new Blob([JSON.stringify(
+    {app:'cheongsam-maker',version:1,designs:[d]},null,2)],{type:'application/json'}))));
+  mk('刪除','Delete',()=>{
+   if(!confirm(`刪除「${d.name}」？Delete "${d.name}"?`))return;
+   if(myStoreAll(myLoadAll().filter(x=>x.id!==d.id))){myStatus('');renderMyDesigns();}});
+  card.append(load,ops);box.appendChild(card);}}
+$('#btnSaveDesign').onclick=()=>{const input=$('#myDesignName');
+ const all=myLoadAll();
+ const name=input.value.trim().slice(0,60)||
+  `我的設計 ${all.length+1} My design ${all.length+1}`;
+ const dup=all.find(x=>x.name===name);
+ if(dup){if(!confirm(`已有同名設計「${name}」，覆寫？A design named "${name}" exists — overwrite?`))return;
+  const fresh=captureDesign(name);fresh.id=dup.id;fresh.createdAt=dup.createdAt;
+  all[all.findIndex(x=>x.id===dup.id)]=fresh;}
+ else all.unshift(captureDesign(name));
+ if(myStoreAll(all)){input.value='';myStatus('');renderMyDesigns();}};
+$('#myDesignName').addEventListener('keydown',e=>{
+ if(e.key==='Enter'){e.preventDefault();$('#btnSaveDesign').click();}});
+$('#btnExportDesigns').onclick=()=>{const all=myLoadAll();
+ if(!all.length){myStatus('尚未有已儲存設計可匯出。No saved designs to export.',true);return;}
+ download('cheongsam-my-designs.json',URL.createObjectURL(new Blob(
+  [JSON.stringify({app:'cheongsam-maker',version:1,exportedAt:new Date().toISOString(),
+   designs:all},null,2)],{type:'application/json'})));};
+$('#importDesigns').onchange=async e=>{const file=e.target.files[0];e.target.value='';
+ if(!file)return;
+ try{const data=JSON.parse(await file.text());
+  const rawList=Array.isArray(data)?data:(Array.isArray(data.designs)?data.designs:[data]);
+  const incoming=rawList.map(cleanDesign).filter(Boolean);
+  if(!incoming.length)throw new Error('no valid designs');
+  const all=myLoadAll();
+  for(const d of incoming){
+   d.id='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+   if(all.some(x=>x.name===d.name))d.name=(d.name+'（匯入）').slice(0,60);
+   all.unshift(d);}
+  if(myStoreAll(all)){myStatus('');renderMyDesigns();}
+ }catch(err){myStatus('匯入失敗：檔案不是有效的設計 JSON。Import failed: not a valid designs JSON file.',true);}};
+renderMyDesigns();
 /* view / pose controls: camera moves are tweened (never a cut), and
    framing fits the whole figure incl. shoes/hem/chair for the
    current pose, height and canvas aspect. Any direct orbit/zoom/

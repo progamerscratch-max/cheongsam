@@ -282,6 +282,7 @@ footer a{color:var(--gold)}
 <label>腰帶顏色 Belt colour<input type="color" data-k="beltColor" value="#2b231c"></label>
 <label class="check"><input type="checkbox" data-k="pockets">隱形側袋 Pockets</label>
 <label class="check"><input type="checkbox" data-k="safetyShorts">配安全褲／底裙 Safety shorts（防走光建議）</label>
+<label>面部 Face<select data-k="face"><option value="face">有臉 With face</option><option value="none">無臉 No face（人台）</option></select></label>
 </div></div></details>
 </div>
 
@@ -443,7 +444,7 @@ collar:'standard',collarH:4.5,collarStiff:70,collarPiping:true,
 sleeve:'cross',sleeveLen:22,sleeveW:100,cuffPiping:true,
 placket:'slant',pipingRows:1,pipingW:6,pipingColor:'#c9a45c',laceTrim:false,embroidery:false,embroideryPos:'chest',
 closure:'frog',frogStyle:'bar',frogCount:5,frogSize:100,frogColor:'#c9a45c',frogMaterial:'cord',frogPos:'placket',frogSide:'right',
-belt:false,beltColor:'#2b231c',pockets:false,safetyShorts:false,shoe:'high',shoeColor:'#1c1a1a',
+belt:false,beltColor:'#2b231c',pockets:false,safetyShorts:false,shoe:'high',shoeColor:'#1c1a1a',face:'face',
 patScale:4,patRot:0,patOX:0,patOY:0,patOpacity:85,patBlend:'source-over',patMode:'tile',
 pose:'stand',backHem:'sweep',patternName:'牡丹 Peony'};
 const FABRICS={
@@ -487,7 +488,7 @@ frogPos:{placket:'領口＋襟',collar:'只領口',waist:'腰側',slit:'衩口',
  frogSide:{right:'右側',left:'左側'},
 embroideryPos:{chest:'胸前',hem:'下襬',collar:'領口',all:'全身散點'},
 backHem:{sweep:'掃裙（後襬壓在大腿與椅面之間）',nosweep:'不掃裙（後襬垂椅後）'},
-shoe:{none:'無鞋',low:'低跟鞋',high:'高跟鞋'}};
+shoe:{none:'無鞋',low:'低跟鞋',high:'高跟鞋'},face:{face:'有臉',none:'無臉（人台）'}};
 
 /* ---------- pattern canvas ---------- */
 const drawC=$('#draw'), dctx=drawC.getContext('2d');
@@ -801,10 +802,16 @@ const liningMat=new THREE.MeshStandardMaterial({color:0xf5ead6,emissive:0x2a241c
  polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}); /* band wins over coplanar cloth backface (sitting DoubleSide) */
 let liningMesh=new THREE.Mesh(new THREE.BufferGeometry(),liningMat);
 liningMesh.frustumCulled=false;liningMesh.renderOrder=1;figure.add(liningMesh);
-const skinMat=new THREE.MeshPhysicalMaterial({color:0xe2bda1,roughness:.62,clearcoat:.04,clearcoatRoughness:.8});
-const lipMat=new THREE.MeshStandardMaterial({color:0xa96a5e,roughness:.55});
-const browMat=new THREE.MeshStandardMaterial({color:0x54402f,roughness:.7});
+const skinMat=new THREE.MeshPhysicalMaterial({color:0xe6c2a4,roughness:.54,sheen:.32,sheenRoughness:.6,sheenColor:new THREE.Color(0xffd9bd),specularIntensity:.38,clearcoat:.05,clearcoatRoughness:.8});
+const lipMat=new THREE.MeshStandardMaterial({color:0xb27668,roughness:.5});
+const browMat=new THREE.MeshStandardMaterial({color:0x4a3828,roughness:.75});
 const lidMat=new THREE.MeshStandardMaterial({color:0xdbb294,roughness:.65});
+const eyeWhiteMat=new THREE.MeshPhysicalMaterial({color:0xf7f1e8,roughness:.22,clearcoat:.7,clearcoatRoughness:.25});
+const irisMat=new THREE.MeshPhysicalMaterial({color:0x4a2e1c,roughness:.18,clearcoat:.8,clearcoatRoughness:.2});
+const pupilMat=new THREE.MeshBasicMaterial({color:0x140d09});
+const blushMat=new THREE.MeshBasicMaterial({color:0xd98a76,transparent:true,opacity:.07,depthWrite:false});
+const mouthMat=new THREE.MeshStandardMaterial({color:0x7e463c,roughness:.6});
+const noseMat=new THREE.MeshPhysicalMaterial({color:0xdfb294,roughness:.52,sheen:.3,sheenRoughness:.6,sheenColor:new THREE.Color(0xffd9bd),specularIntensity:.4});
 /* Hair strand texture: fine wavy streaks following the cap UVs, so the
    hair reads as swept hair, not a glossy helmet. */
 const hairC=document.createElement('canvas');hairC.width=hairC.height=256;
@@ -830,7 +837,7 @@ let limbRefs={},pinnedIndices=[],bodyGeomData=null,showMannequin=true,wire=false
 /* Rebuilt groups must release GPU resources: mannequin/chair were
    cleared without disposal, so dragging sliders leaked geometries
    and materials until the WebGL context died. Shared materials stay. */
-const SHARED_MATS=new Set([garmentMat,liningMat,skinMat,lipMat,browMat,lidMat,
+const SHARED_MATS=new Set([garmentMat,liningMat,skinMat,lipMat,browMat,lidMat,eyeWhiteMat,irisMat,pupilMat,blushMat,mouthMat,noseMat,
  hairMat,sleeveMat,cuffMat]);
 function disposeGroup(g){g.traverse(o=>{if(o.geometry)o.geometry.dispose();
  if(o.material&&!SHARED_MATS.has(o.material))o.material.dispose();});g.clear();}
@@ -2638,21 +2645,46 @@ function poseHand(g,side,el,wr){const k=bodyScale();g.scale.setScalar(k);
  g.quaternion.setFromRotationMatrix(m);g.position.set(...wr);}
 function buildMannequin(){disposeGroup(mannequin);limbRefs={};const yy=Y(),j=jointPositions();
  const add=m=>{mannequin.add(m);return m;};
- /* Head: lofted profile (chin -> jaw -> cheek -> forehead -> crown)
-    instead of an egg sphere + jaw blob. Subtle brows, lash lines,
-    nose and lips keep it a stylized elegant mannequin, not uncanny. */
- {const bs=H()/1.63,colsH2=48;
-  const prof=[[-.106,.014,.015,.017],[-.098,.036,.036,.013],[-.086,.051,.049,.006],
-   [-.070,.060,.056,.002],[-.052,.066,.060,0],[-.032,.070,.064,-.001],
-   [-.010,.072,.064,-.002],[.014,.072,.066,0],[.040,.070,.065,-.003],
-   [.064,.065,.062,-.004],[.084,.056,.054,-.005],[.100,.041,.041,-.005],
-   [.110,.022,.023,-.005],[.114,.004,.005,-.005]];
-  const rowsH2=40,posH2=[],idxH2=[];
-  const profAt=t=>{const f=t*(prof.length-1),i=Math.min(prof.length-2,Math.floor(f)),u=f-i,
-    sm=u*u*(3-2*u);return prof[i].map((v,k)=>v+(prof[i+1][k]-v)*sm);};
+ /* Head: sculpted parametric skull/face. Lathe profile (chin -> jaw
+    -> cheek -> forehead -> crown) deformed by anatomical gaussians:
+    forehead curve, brow ridge, eye-socket hollow, cheekbone + apple,
+    temple hollow, jaw taper and chin point — a flat lathe front read
+    as a mask with a square jaw. Measured proportions (bs=1): crown
+    +.114, brow +.002, eye line -.014 (just below mid-head), nose
+    base -.052, mouth -.067, chin -.112. S.face==='none' keeps the
+    smooth skull + hair and omits every facial feature (mannequin). */
+ {const bs=H()/1.63,colsH2=96,rowsH2=64,hasFace=S.face!=='none';
+  const prof=[[-.112,.010,.012,.024],[-.104,.030,.032,.020],
+   [-.092,.043,.044,.014],[-.078,.052,.052,.005],[-.062,.059,.057,.001],
+   [-.046,.066,.061,-.001],[-.030,.069,.064,-.002],[-.014,.071,.065,-.002],
+   [.002,.072,.066,-.001],[.020,.072,.067,-.002],[.040,.070,.066,-.004],
+   [.062,.066,.063,-.005],[.082,.058,.056,-.006],[.098,.044,.044,-.006],
+   [.108,.026,.027,-.006],[.114,.005,.006,-.006]];
+  const profAt=t=>{const f=t*(prof.length-1),i=Math.min(prof.length-2,Math.floor(f)),u=f-i;
+    const P=j=>prof[clamp(j,0,prof.length-1)];
+    return prof[i].map((v,k)=>{const p0=P(i-1)[k],p1=v,p2=P(i+1)[k],p3=P(i+2)[k];
+     return .5*((2*p1)+(-p0+p2)*u+(2*p0-5*p1+4*p2-p3)*u*u+(-p0+3*p1-3*p2+p3)*u*u*u);});};
+  const G=(x,y,cx,cy,sx,sy)=>Math.exp(-(((x-cx)/sx)**2+((y-cy)/sy)**2));
+  const posH2=[],idxH2=[];
   for(let r=0;r<=rowsH2;r++){const[dy,rx,rz,zc]=profAt(r/rowsH2);
-   for(let c=0;c<=colsH2;c++){const th=c/colsH2*Math.PI*2;
-    posH2.push(rx*bs*Math.sin(th),yy.head+dy*bs,(zc+rz*Math.cos(th))*bs);}}
+   for(let c=0;c<=colsH2;c++){const th=c/colsH2*Math.PI*2,si=Math.sin(th),co=Math.cos(th);
+    let x=rx*si,z=zc+rz*co;
+    const front=Math.max(0,co);
+    /* jaw taper: narrow toward the chin, keep the jaw angle */
+    x*=1-.16*smooth(-.048,-.104,dy)*Math.abs(si);
+    /* temple hollow + cheekbone width */
+    x*=1-.035*G(Math.abs(x),dy,.068,.030,.016,.030);
+    x*=1+.030*G(Math.abs(x),dy,.064,-.030,.018,.020);
+    if(front>0){
+     z+=.0026*G(x,dy,0,.036,.046,.032);            /* forehead */
+     z+=.0016*(G(x,dy,-.030,.002,.020,.010)+G(x,dy,.030,.002,.020,.010)); /* brow ridge */
+     if(hasFace)z-=.0042*(G(x,dy,-.030,-.014,.017,.011)+G(x,dy,.030,-.014,.017,.011)); /* eye sockets */
+     z+=.0030*(G(x,dy,-.047,-.031,.019,.015)+G(x,dy,.047,-.031,.019,.015)); /* cheekbones */
+     z+=.0018*(G(x,dy,-.035,-.047,.021,.014)+G(x,dy,.035,-.047,.021,.014)); /* cheek apples */
+     z+=.0014*G(x,dy,0,-.066,.025,.013);           /* mouth mound */
+     z+=.0030*G(x,dy,0,-.100,.021,.015);           /* chin point */
+     z-=.0016*G(x,dy,0,-.082,.020,.010);}          /* under-lip hollow */
+    posH2.push(x*bs,yy.head+dy*bs,z*bs);}}
   for(let r=0;r<rowsH2;r++)for(let c=0;c<colsH2;c++){
    const a=r*(colsH2+1)+c,b=a+1,d=a+colsH2+1,e=d+1;idxH2.push(a,b,d,b,e,d);}
   const gHead=new THREE.BufferGeometry();
@@ -2660,42 +2692,83 @@ function buildMannequin(){disposeGroup(mannequin);limbRefs={};const yy=Y(),j=joi
   gHead.setIndex(idxH2);gHead.computeVertexNormals();
   const head=new THREE.Mesh(gHead,skinMat);head.castShadow=true;add(head);
   const hy=dy=>yy.head+dy*bs;
-  /* brows: three tapered segments along a soft arc */
-  for(const sd of[-1,1]){const brow=tube([[sd*.013*bs,hy(.004),.0635*bs],
-    [sd*.028*bs,hy(.0085),.0645*bs],[sd*.045*bs,hy(.0045),.058*bs]],.0016*bs,browMat);
-   if(brow)add(brow);}
-  /* eyelids + lash line (no eyeballs: serene stylized face) */
-  for(const sd of[-1,1]){
-   const lash=tube([[sd*.016*bs,hy(-.016),.0625*bs],[sd*.030*bs,hy(-.0185),.0635*bs],
-    [sd*.044*bs,hy(-.015),.058*bs ]],.0009*bs,browMat);if(lash)add(lash);}
-  /* nose: bridge, tip, nostril base — visible in profile */
-  ellipsoid(mannequin,skinMat,[0,hy(-.020),.0615*bs],[.0062*bs,.018*bs,.0068*bs],[.28,0,0]);
-  ellipsoid(mannequin,skinMat,[0,hy(-.041),.066*bs],[.0076*bs,.0058*bs,.0058*bs]);
-  ellipsoid(mannequin,skinMat,[0,hy(-.049),.0615*bs],[.0122*bs,.0045*bs,.006*bs]);
-  /* lips: upper/lower with a soft mouth line */
-  ellipsoid(mannequin,lipMat,[0,hy(-.061),.0565*bs],[.0175*bs,.0032*bs,.0038*bs]);
-  ellipsoid(mannequin,lipMat,[0,hy(-.068),.0555*bs],[.0148*bs,.0038*bs,.0038*bs]);
-  /* ears: vertical ovals at eye-nose level, inner ear shadow */
-  for(const sd of[-1,1]){
-   ellipsoid(mannequin,skinMat,[sd*.070*bs,hy(-.020),-.004*bs],
-    [.0085*bs,.0195*bs,.0125*bs],[0,0,sd*-.08]);
-   ellipsoid(mannequin,lidMat,[sd*.076*bs,hy(-.020),-.003*bs],
-    [.0026*bs,.010*bs,.0062*bs],[0,0,sd*-.08]);}
+  if(hasFace){
+   /* Eyes: almond eyeball in the socket hollow, iris/pupil/highlight,
+      upper-lid shell covering the top of the iris, lash line arc and
+      a faint lower-lid line. Serene forward gaze. */
+   for(const sd of[-1,1]){
+    ellipsoid(mannequin,eyeWhiteMat,[sd*.0288*bs,hy(-.0148),.0522*bs],
+     [.0126*bs,.0067*bs,.0046*bs],[0,sd*-.10,sd*.04]);
+    ellipsoid(mannequin,irisMat,[sd*.0288*bs,hy(-.0148),.0568*bs],
+     [.0049*bs,.0049*bs,.0020*bs]);
+    ellipsoid(mannequin,pupilMat,[sd*.0288*bs,hy(-.0148),.0583*bs],
+     [.0022*bs,.0022*bs,.0011*bs]);
+    ellipsoid(mannequin,new THREE.MeshBasicMaterial({color:0xffffff}),
+     [sd*.0272*bs,hy(-.0126),.0591*bs],[.0012*bs,.0012*bs,.0007*bs]);
+    /* upper lid shell + crease */
+    ellipsoid(mannequin,skinMat,[sd*.0288*bs,hy(-.0098),.0538*bs],
+     [.0136*bs,.0046*bs,.0040*bs],[-.30,sd*-.10,sd*.05]);
+    const lash=tube([[sd*.0155*bs,hy(-.0155),.0585*bs],[sd*.023*bs,hy(-.0108),.0612*bs],
+     [sd*.031*bs,hy(-.0102),.0610*bs],[sd*.040*bs,hy(-.0118),.0578*bs],
+     [sd*.0455*bs,hy(-.0148),.0535*bs]],.00105*bs,browMat);if(lash)add(lash);
+    const low=tube([[sd*.017*bs,hy(-.0195),.0578*bs],[sd*.0295*bs,hy(-.0218),.0592*bs],
+     [sd*.042*bs,hy(-.0188),.0552*bs]],.00065*bs,lidMat);if(low)add(low);
+    /* brow: soft arc, thicker inner, tapered tail */
+    const brow=tube([[sd*.010*bs,hy(.0032),.0642*bs],[sd*.022*bs,hy(.0078),.0648*bs],
+     [sd*.034*bs,hy(.0088),.0628*bs],[sd*.045*bs,hy(.0058),.0582*bs],
+     [sd*.050*bs,hy(.0028),.0548*bs]],.00160*bs,browMat);if(brow)add(brow);
+    /* subtle blush on the cheek apple */
+    const bl=ellipsoid(mannequin,blushMat,[sd*.041*bs,hy(-.045),.0505*bs],
+     [.020*bs,.011*bs,.0022*bs],[0,sd*.55,sd*-.15]);bl.castShadow=false;}
+   /* Nose: lofted wedge (bridge -> tip -> winged base) instead of
+      stacked blobs; nostril shadows under the base. */
+   {const rowsN=[[.008,.0052,.0645,.0025],[-.006,.0062,.0672,.0052],
+     [-.020,.0072,.0708,.0090],[-.032,.0086,.0742,.0140],
+     [-.042,.0104,.0742,.0162],[-.050,.0138,.0704,.0142],
+     [-.055,.0112,.0668,.0118]];
+    const colsN2=14,posN2=[],idxN2=[];
+    for(const[dy,hw,zc2,drop]of rowsN)for(let c=0;c<=colsN2;c++){
+     const u=c/colsN2*2-1;
+     posN2.push(u*hw*bs,hy(dy),(zc2-drop*Math.pow(Math.abs(u),2.6))*bs);}
+    for(let r=0;r<rowsN.length-1;r++)for(let c=0;c<colsN2;c++){
+     const a=r*(colsN2+1)+c,b=a+1,d=a+colsN2+1,e=d+1;idxN2.push(a,b,d,b,e,d);}
+    const gNose=new THREE.BufferGeometry();
+    gNose.setAttribute('position',new THREE.Float32BufferAttribute(posN2,3));
+    gNose.setIndex(idxN2);gNose.computeVertexNormals();
+    const nose=new THREE.Mesh(gNose,noseMat);nose.castShadow=true;add(nose);
+    for(const sd of[-1,1])ellipsoid(mannequin,mouthMat,
+     [sd*.0072*bs,hy(-.0562),.0642*bs],[.0017*bs,.0009*bs,.0014*bs],[.5,0,sd*.3]);}
+   /* Lips: two upper lobes with a centre dip, fuller lower lip,
+      mouth line arc slightly upturned at the corners. */
+   for(const sd of[-1,1])ellipsoid(mannequin,lipMat,
+    [sd*.0092*bs,hy(-.0638),.0578*bs],[.0112*bs,.0026*bs,.0036*bs],[0,sd*-.18,sd*-.10]);
+   ellipsoid(mannequin,lipMat,[0,hy(-.0714),.0580*bs],[.0162*bs,.0046*bs,.0044*bs]);
+   const mouth=tube([[-.023*bs,hy(-.0660),.0568*bs],[-.011*bs,hy(-.0678),.0608*bs],
+    [0,hy(-.0682),.0614*bs],[.011*bs,hy(-.0678),.0608*bs],
+    [.023*bs,hy(-.0660),.0568*bs]],.00085*bs,mouthMat);if(mouth)add(mouth);
+   /* ears: outer shell + inner shadow + lobe, eye-to-nose level */
+   for(const sd of[-1,1]){
+    ellipsoid(mannequin,skinMat,[sd*.0695*bs,hy(-.024),-.005*bs],
+     [.0080*bs,.021*bs,.0124*bs],[0,sd*.12,sd*-.07]);
+    ellipsoid(mannequin,lidMat,[sd*.0728*bs,hy(-.022),-.004*bs],
+     [.0024*bs,.0095*bs,.0058*bs],[0,sd*.12,sd*-.07]);
+    ellipsoid(mannequin,skinMat,[sd*.0680*bs,hy(-.038),-.004*bs],
+     [.0064*bs,.0088*bs,.0088*bs]);}}
   /* jaw underside blending into the neck */
-  ellipsoid(mannequin,skinMat,[0,hy(-.090),.002*bs],[.037*bs,.018*bs,.038*bs]);}
+  ellipsoid(mannequin,skinMat,[0,hy(-.088),-.006*bs],[.036*bs,.018*bs,.044*bs],[.32,0,0]);}
  /* Hair: parametric cap with a designed hairline — soft widow dip at
     centre, recessed temples, sideburn points, tapered nape, slight
     side-part sweep and front volume; strand texture along UVs. */
  {const bs=H()/1.63,colsH=72,rowsH=26,posH=[],uvH=[],idxH=[];
-  const rxH=.078*bs,ryH=.118*bs,rzH=.074*bs;
+  const rxH=.083*bs,ryH=.121*bs,rzH=.079*bs;
   for(let r=0;r<=rowsH;r++){const t=r/rowsH;
    for(let c=0;c<=colsH;c++){const th=c/colsH*Math.PI*2,co=Math.cos(th),si=Math.sin(th);
     const front=Math.max(0,co),back=Math.max(0,-co);
     let maxPhi=1.62-.45*Math.pow(front,1.6)+.52*Math.pow(back,1.4)
-     +.03*Math.exp(-Math.pow(si/.25,2))*front
-     -.10*Math.exp(-Math.pow((Math.abs(si)-.72)/.22,2))*front
+     +.09*Math.exp(-Math.pow(si/.30,2))*front
+     -.19*Math.exp(-Math.pow((Math.abs(si)-.72)/.22,2))*front
      +.07*Math.exp(-Math.pow((Math.abs(si)-1)/.20,2))*Math.exp(-Math.pow(co/.38,2))
-     +.055*si*front;
+     +.18*si*front;
     const phi=maxPhi*Math.pow(t,.92);
     const bulge=1+.028*Math.exp(-Math.pow((phi-.55)/.45,2))*front
      +.03*back*Math.sin(phi);
@@ -2709,11 +2782,14 @@ function buildMannequin(){disposeGroup(mannequin);limbRefs={};const yy=Y(),j=joi
   gH.setAttribute('uv',new THREE.Float32BufferAttribute(uvH,2));
   gH.setIndex(idxH);gH.computeVertexNormals();
   const hair=new THREE.Mesh(gH,hairMat);hair.castShadow=true;add(hair);
+  /* connector mass closing the cap-to-bun gap (pale shard showed) */
+  ellipsoid(mannequin,hairMat,[0,yy.head+.074*bs,-.056*bs],
+   [.045*bs,.038*bs,.040*bs]);
   /* twisted bun, lower and fuller, with wrap + gold hairpin */
-  ellipsoid(mannequin,hairMat,[0,yy.head+.070*bs,-.080*bs],[.040*bs,.036*bs,.038*bs]);
+  ellipsoid(mannequin,hairMat,[0,yy.head+.068*bs,-.072*bs],[.045*bs,.040*bs,.043*bs]);
   ellipsoid(mannequin,hairMat,[.012*bs,yy.head+.082*bs,-.084*bs],[.030*bs,.026*bs,.030*bs],[.4,0,.5]);
   const wrap=new THREE.Mesh(new THREE.TorusGeometry(.034*bs,.0085*bs,10,28),hairMat);
-  wrap.position.set(0,yy.head+.068*bs,-.078*bs);wrap.rotation.set(1.15,0,.35);
+  wrap.position.set(0,yy.head+.066*bs,-.070*bs);wrap.rotation.set(1.15,0,.35);
   wrap.castShadow=true;add(wrap);
   const pinMat=new THREE.MeshStandardMaterial({color:0xc9a45c,roughness:.35,metalness:.7});
   const pin=tube([[-.045*bs,yy.head+.052*bs,-.096*bs],[0,yy.head+.074*bs,-.108*bs],
@@ -2724,8 +2800,8 @@ function buildMannequin(){disposeGroup(mannequin);limbRefs={};const yy=Y(),j=joi
     under the jaw (visible with low/none collars). */
  {const bs=H()/1.63,colsN=32;
   const nk=clamp(S.neck/34,.85,1.38);
-  const profN=[[yy.shoulder-.055,.058,.045],[yy.shoulder-.020,.050,.040],
-   [yy.neck-.045,.0445,.037],[yy.neck+.005,.042,.035],[yy.head-.088,.043,.036]]
+  const profN=[[yy.shoulder-.055,.062,.048],[yy.shoulder-.020,.054,.043],
+   [yy.neck-.045,.048,.040],[yy.neck+.005,.0455,.038],[yy.head-.088,.046,.039]]
    .map(([y,rx,rz])=>[y,rx*nk,rz*nk]);
   const posN=[],idxN=[];
   profN.forEach(([y,rx,rz],r)=>{for(let c=0;c<=colsN;c++){const th=c/colsN*Math.PI*2;
@@ -3534,7 +3610,7 @@ function specText(){const fab=FABRICS[S.fabric],L=(k,v)=>LABELS[k]?.[v]||v;
 扣合：${L('closure',S.closure)}${S.closure==='metal'?'（子母扣縫於領口及斜襟內側，正面無外露鈕；腰側隱形拉鏈，拉牌藏於腰側縫）':S.closure==='hiddenFrog'?'（花鈕縫於襟體內側暗折／雙層布料之間）':''}
 花鈕：${L('frogStyle',S.frogStyle)}｜數量 ${S.frogCount}｜大小 ${S.frogSize}%｜顏色 ${S.frogColor}｜材質 ${L('frogMaterial',S.frogMaterial)}｜位置 ${L('frogPos',S.frogPos)}｜花鈕側 ${L('frogSide',S.frogSide||'right')}
 開衩：${S.slit} cm${S.slit>slitEff()+1?'（預覽上限 '+Math.round(slitEff())+' cm，衩頭至胯）':''}｜${L('slitSides',S.slitSides)}｜${L('slitShape',S.slitShape)}｜衩邊緄邊 ${S.slitPiping?'有':'無'}｜衩頭三角套結加固 ${S.slitReinforce?'有（必須）':'無（不建議）'}
-預覽姿勢：${poseZh}｜坐姿後襬：${L('backHem',S.backHem)}\n其他：${S.belt?'腰帶 '+S.beltColor+'｜':''}${S.pockets?'隱形側袋｜':''}${S.safetyShorts?'配安全褲／底裙｜':''}鞋：${L('shoe',S.shoe)}${S.shoe!=='none'?' '+S.shoeColor+'，跟高約 '+(S.shoe==='high'?'7':'3.5')+' cm':''}｜爆衩相對風險估計 ${riskScore()}/100
+預覽姿勢：${poseZh}｜坐姿後襬：${L('backHem',S.backHem)}\n其他：面部預覽 ${L('face',S.face||'face')}｜${S.belt?'腰帶 '+S.beltColor+'｜':''}${S.pockets?'隱形側袋｜':''}${S.safetyShorts?'配安全褲／底裙｜':''}鞋：${L('shoe',S.shoe)}${S.shoe!=='none'?' '+S.shoeColor+'，跟高約 '+(S.shoe==='high'?'7':'3.5')+' cm':''}｜爆衩相對風險估計 ${riskScore()}/100
 製作 notes：
 ・歸拔：臀部布料歸攏、衩邊拔長定型（拔衩），靜止貼腿、行走流暢散開；衩線微調 0.5–1 cm 帶弧度（撇衩）。
 ・衩頭內側燙牽條襯，側縫倒針，剪口留 1–2 mm，打三角套結分散應力。
@@ -3636,8 +3712,8 @@ function rebuild(){const fab=FABRICS[S.fabric];
     138cm wedding hem clears the floor in 7cm heels instead of
     pooling through the shoes. Sitting keeps seat contact. */
  figure.position.y=isSitting()?sitOffset():shoeLift()*bodyScale();
- const mannKey=[S.pose,S.height,S.bust,S.waist,S.hip,S.shoulder,S.type,S.fit,
-  S.ease,S.length,S.sleeve==='sleeveless',S.shoe,S.shoeColor,S.safetyShorts].join('/');
+ const mannKey=[S.pose,S.height,S.bust,S.waist,S.hip,S.shoulder,S.neck,S.type,S.fit,
+  S.ease,S.length,S.sleeve==='sleeveless',S.shoe,S.shoeColor,S.safetyShorts,S.face].join('/');
  if(mannKey!==lastMannKey){lastMannKey=mannKey;buildMannequin();}
  buildAccessories();buildSleeves();refreshTexture();updateRisk();fitWarnings();
  $('#fabricNote').textContent=fab.note;
@@ -3682,21 +3758,21 @@ const PRESETS={
   collar:'round',collarH:4,collarStiff:70,collarPiping:true,
   sleeve:'cap',sleeveLen:2,sleeveW:98,cuffPiping:false,
   placket:'slant',pipingRows:0,pipingW:6,pipingColor:'#ffffff',laceTrim:false,embroidery:false,embroideryPos:'chest',
-  closure:'hiddenFrog',frogStyle:'bar',frogCount:5,frogSize:100,frogColor:'#8fc7f2',frogMaterial:'cord',frogPos:'waist',frogSide:'right',
+  closure:'hiddenFrog',frogStyle:'bar',frogCount:5,frogSize:100,frogColor:'#8fc7f2',frogMaterial:'cord',frogPos:'waist',frogSide:'right',face:'face',
   belt:false,beltColor:'#2b231c',pockets:true,safetyShorts:true,
   patScale:4,patRot:0,patOX:0,patOY:0,pattern:'plain'},
  shanghai:{type:'cheongsam',fit:'tight',length:128,hem:'straight',ease:2.5,slit:48,fabric:'silk',baseColor:'#14532d',
   pipingColor:'#c9a45c',pipingRows:2,collar:'high',collarH:4.6,sleeve:'short',sleeveLen:16,placket:'slant',
-  closure:'frog',frogStyle:'ruyi',frogSide:'right',frogCount:6,frogSize:100,frogColor:'#c9a45c',embroidery:false,belt:false,pockets:false,laceTrim:false,safetyShorts:false,shoe:'high',shoeColor:'#1c1a1a',patScale:4.2,pattern:'peony'},
+  closure:'frog',frogStyle:'ruyi',frogSide:'right',face:'face',frogCount:6,frogSize:100,frogColor:'#c9a45c',embroidery:false,belt:false,pockets:false,laceTrim:false,safetyShorts:false,shoe:'high',shoeColor:'#1c1a1a',patScale:4.2,pattern:'peony'},
  wedding:{type:'cheongsam',fit:'regular',length:138,hem:'arc',ease:3,slit:42,fabric:'brocade',baseColor:'#a31621',
   pipingColor:'#e5c15c',pipingRows:2,collar:'yuanbao',collarH:4.2,sleeve:'threequarter',sleeveLen:42,placket:'double',
-  closure:'frog',frogStyle:'doublejoy',frogSide:'right',frogCount:7,frogSize:100,frogColor:'#e5c15c',embroidery:true,embroideryPos:'chest',belt:false,pockets:false,laceTrim:false,safetyShorts:false,shoe:'high',shoeColor:'#a31621',patScale:4,pattern:'cloud'},
+  closure:'frog',frogStyle:'doublejoy',frogSide:'right',face:'face',frogCount:7,frogSize:100,frogColor:'#e5c15c',embroidery:true,embroideryPos:'chest',belt:false,pockets:false,laceTrim:false,safetyShorts:false,shoe:'high',shoeColor:'#a31621',patScale:4,pattern:'cloud'},
  modern:{type:'cheongsam',fit:'regular',length:112,hem:'straight',ease:4,slit:36,fabric:'stretch',baseColor:'#22242a',
   pipingColor:'#22242a',pipingRows:0,collar:'low',collarH:3,sleeve:'sleeveless',sleeveLen:0,placket:'slant',
-  closure:'metal',frogStyle:'bar',frogSide:'right',frogMaterial:'cord',frogPos:'placket',frogCount:4,frogSize:100,frogColor:'#43464e',cuffPiping:false,embroidery:false,belt:false,pockets:false,laceTrim:false,safetyShorts:false,shoe:'high',shoeColor:'#1c1a1a',liningColor:'#2a2c33',patScale:4,pattern:'plain'},
+  closure:'metal',frogStyle:'bar',frogSide:'right',face:'face',frogMaterial:'cord',frogPos:'placket',frogCount:4,frogSize:100,frogColor:'#43464e',cuffPiping:false,embroidery:false,belt:false,pockets:false,laceTrim:false,safetyShorts:false,shoe:'high',shoeColor:'#1c1a1a',liningColor:'#2a2c33',patScale:4,pattern:'plain'},
  summer:{type:'changshan',fit:'loose',length:115,hem:'arc',ease:9,slit:32,fabric:'linen',baseColor:'#e8e0cc',
   pipingColor:'#7fb3a3',pipingRows:1,collar:'round',collarH:3.5,sleeve:'cross',sleeveLen:26,placket:'round',
-  closure:'hiddenFrog',frogStyle:'leaf',frogSide:'right',frogCount:4,frogSize:100,frogColor:'#7fb3a3',lining:false,embroidery:false,belt:false,pockets:false,laceTrim:false,safetyShorts:false,shoe:'low',shoeColor:'#c8a186',patScale:4.2,pattern:'bamboo'}};
+  closure:'hiddenFrog',frogStyle:'leaf',frogSide:'right',face:'face',frogCount:4,frogSize:100,frogColor:'#7fb3a3',lining:false,embroidery:false,belt:false,pockets:false,laceTrim:false,safetyShorts:false,shoe:'low',shoeColor:'#c8a186',patScale:4.2,pattern:'bamboo'}};
 $$('#presets button').forEach(b=>b.onclick=()=>{const p={...PRESETS[b.dataset.preset]};
   const pat=p.pattern;delete p.pattern;Object.assign(S,p);
   const f=FABRICS[S.fabric];S.sheen=f.sheen;S.stiffness=f.stiff;S.elasticity=f.elas;
@@ -3722,6 +3798,7 @@ function cleanState(raw){const out={};
   else if(typeof d==='boolean'){if(typeof v==='boolean')out[k]=v;}
   else if(typeof v==='string'&&v.length<200)out[k]=v;}
  if(out.frogSide!=='left'&&out.frogSide!=='right')out.frogSide='right';
+ if(out.face!=='face'&&out.face!=='none')out.face='face';
  if(!['stand','walk','sit','sitSlant','cross'].includes(out.pose))out.pose='stand';
  if(out.backHem!=='sweep'&&out.backHem!=='nosweep')out.backHem='sweep';
  if(!FABRICS[out.fabric])out.fabric='silk';

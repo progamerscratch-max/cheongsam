@@ -2202,8 +2202,8 @@ function jointPositions(t=0){const yy=Y(),lower=isSitting()?sitOffset():0,ly=g=>
 /* ---------- realistic hands / legs / feet (procedural) ---------- */
 const nailMat=new THREE.MeshPhysicalMaterial({color:0xe4bda4,roughness:.34,clearcoat:.45});
 SHARED_MATS.add(nailMat);
-const unitSphere=new THREE.SphereGeometry(1,18,14);
-const unitCyl=new THREE.CylinderGeometry(.97,1,1,14,1);
+const unitSphere=new THREE.SphereGeometry(1,40,28);
+const unitCyl=new THREE.CylinderGeometry(.97,1,1,32,1);
 function bodyScale(){return H()/1.63;}
 function ellipsoid(parent,mat,pos,scale,rot){const m=new THREE.Mesh(unitSphere,mat||skinMat);
  m.position.set(...pos);m.scale.set(...scale);if(rot)m.rotation.set(...rot);
@@ -2219,17 +2219,42 @@ function seg(parent,a,b,r,mat){const A=new THREE.Vector3(...a),B=new THREE.Vecto
 /* Leg: lofted elliptical sections hip(u=0) -> knee(u=1) -> ankle(u=2).
    Profile [u, lateral radius, front radius, back radius]: full thigh,
    kneecap front bulge, calf back bulge, narrow ankle. */
+/* Smooth silhouette: profile radii interpolated with monotone cubic
+   (Fritsch-Carlson, C1 slope through keys). The old smoothstep had
+   zero slope at every key, so radius plateaued then jumped between
+   keys — at close zoom the arm/leg edge read as stacked rectangular
+   blocks instead of one continuous curve (user screenshot). Loft
+   rows/cols are also densified below so no facet step survives. */
+function monotoneTangents(ks,col){const n=ks.length,dx=[],dy=[],m=new Array(n);
+ for(let i=0;i<n-1;i++){dx.push(ks[i+1][0]-ks[i][0]);
+  dy.push((ks[i+1][col]-ks[i][col])/dx[i]);}
+ m[0]=dy[0];m[n-1]=dy[n-2];
+ for(let i=1;i<n-1;i++)m[i]=dy[i-1]*dy[i]<=0?0:
+  (dx[i-1]+dx[i])/(dx[i-1]/dy[i-1]+dx[i]/dy[i]);
+ for(let i=0;i<n-1;i++){if(dy[i]===0){m[i]=0;m[i+1]=0;continue;}
+  const a=m[i]/dy[i],b=m[i+1]/dy[i],q=a*a+b*b;
+  if(q>9){const t=3/Math.sqrt(q);m[i]=t*a*dy[i];m[i+1]=t*b*dy[i];}}
+ return m;}
+function profileRadii(ks,tans,u){
+ if(u<=ks[0][0])return ks[0].slice(1);
+ for(let i=0;i<ks.length-1;i++){const a=ks[i],b=ks[i+1];
+  if(u<=b[0]){const dx=b[0]-a[0],t=(u-a[0])/dx,t2=t*t,t3=t2*t;
+   return[1,2,3].map(c=>(2*t3-3*t2+1)*a[c]+(t3-2*t2+t)*dx*tans[c-1][i]
+    +(-2*t3+3*t2)*b[c]+(t3-t2)*dx*tans[c-1][i+1]);}}
+ return ks[ks.length-1].slice(1);}
+function densifyU(keys,sub){const out=[];
+ for(let i=0;i<keys.length-1;i++)for(let j=0;j<sub;j++)
+  out.push(keys[i]+(keys[i+1]-keys[i])*j/sub);
+ out.push(keys[keys.length-1]);return out;}
 const LEG_PROFILE=[[0,.084,.080,.094],[.16,.081,.077,.090],[.36,.072,.070,.080],
  [.56,.062,.062,.070],[.76,.053,.055,.060],[.90,.047,.054,.052],[1,.044,.056,.047],
  [1.10,.046,.048,.058],[1.24,.052,.050,.066],[1.42,.046,.046,.057],
  [1.62,.036,.038,.044],[1.80,.028,.031,.035],[1.93,.023,.027,.030],[2,.021,.026,.028],
  [2.07,.021,.025,.028],[2.14,.020,.024,.026]];
-const LEG_U=[0,.08,.16,.26,.36,.46,.56,.66,.76,.84,.90,.95,1,1.05,1.10,1.17,1.24,1.33,1.42,1.52,1.62,1.71,1.80,1.87,1.93,1.97,2,2.07,2.14];
-function legProfile(u){for(let i=0;i<LEG_PROFILE.length-1;i++){const a=LEG_PROFILE[i],b=LEG_PROFILE[i+1];
-  if(u>=a[0]&&u<=b[0]){const t=(u-a[0])/(b[0]-a[0]),s=t*t*(3-2*t);
-   return[1,2,3].map(k=>a[k]+(b[k]-a[k])*s);}}
- return LEG_PROFILE[LEG_PROFILE.length-1].slice(1);}
-function makeLegMesh(sideSign){const cols=24,rows=LEG_U.length;
+const LEG_TAN=[1,2,3].map(c=>monotoneTangents(LEG_PROFILE,c));
+const LEG_U=densifyU([0,.08,.16,.26,.36,.46,.56,.66,.76,.84,.90,.95,1,1.05,1.10,1.17,1.24,1.33,1.42,1.52,1.62,1.71,1.80,1.87,1.93,1.97,2,2.07,2.14],3);
+function legProfile(u){return profileRadii(LEG_PROFILE,LEG_TAN,u);}
+function makeLegMesh(sideSign){const cols=56,rows=LEG_U.length;
  const pos=new Float32Array((rows*cols+2)*3),idx=[];
  for(let r=0;r<rows-1;r++)for(let c=0;c<cols;c++){
   const a=r*cols+c,b=r*cols+(c+1)%cols,d=a+cols,e=b+cols;idx.push(a,b,d,b,e,d);}
@@ -2243,10 +2268,14 @@ function makeLegMesh(sideSign){const cols=24,rows=LEG_U.length;
 function poseLeg(mesh,hip,knee,ank){const{cols,rows,sideSign}=mesh.userData;
  const k=bodyScale()*Math.pow(clamp(S.hip/92,.84,1.42),.5);
  const Hv=new THREE.Vector3(...hip),Kv=new THREE.Vector3(...knee),Av=new THREE.Vector3(...ank);
- let centers=LEG_U.map(u=>u<=1?Hv.clone().lerp(Kv,u):Kv.clone().lerp(Av,u-1));
- for(let pass=0;pass<2;pass++)centers=centers.map((c,i)=>(i===0||i===rows-1)?c:
-  centers[i-1].clone().multiplyScalar(.22).add(c.clone().multiplyScalar(.56))
-   .add(centers[i+1].clone().multiplyScalar(.22)));
+ /* Centreline: centripetal Catmull-Rom through hip/knee/ankle.
+    Diffusion smoothing of densified rows stretched the end segments
+    into a pointed wedge at the wrist/ankle. */
+ const legCurve=new THREE.CatmullRomCurve3(
+  [Hv.clone().add(Hv.clone().sub(Kv).multiplyScalar(.25)),Hv,Kv,Av,
+   Av.clone().add(Av.clone().sub(Kv).multiplyScalar(.18))],false,'centripetal');
+ const centers=LEG_U.map(u=>legCurve.getPoint(
+  u<=1?(1+u)/4:u<=2?(2+(u-1))/4:(3+(u-2)/.14*.18)/4));
  const pos=mesh.geometry.attributes.position.array;
  let prevSide=null;
  for(let r=0;r<rows;r++){const u=LEG_U[r],c=centers[r];
@@ -2282,12 +2311,10 @@ const ARM_PROFILE=[[-.12,.036,.034,.036],[-.04,.045,.042,.045],[0,.049,.046,.049
  [.10,.051,.048,.052],[.26,.049,.047,.051],[.44,.044,.042,.046],[.62,.039,.038,.042],
  [.80,.034,.033,.037],[.93,.031,.030,.035],[1,.030,.029,.035],
  [1.10,.036,.034,.036],[1.26,.037,.035,.037],[1.44,.033,.031,.033],
- [1.62,.028,.026,.028],[1.78,.022,.020,.022],[1.92,.0175,.0155,.0175],[2.04,.0145,.013,.0145]];
-const ARM_U=[-.12,-.04,0,.06,.10,.18,.26,.35,.44,.53,.62,.71,.80,.87,.93,1,1.05,1.10,1.18,1.26,1.35,1.44,1.53,1.62,1.70,1.78,1.86,1.92,1.98,2.04];
-function armProfile(u){for(let i=0;i<ARM_PROFILE.length-1;i++){const a=ARM_PROFILE[i],b=ARM_PROFILE[i+1];
-  if(u>=a[0]&&u<=b[0]){const t=(u-a[0])/(b[0]-a[0]),s=t*t*(3-2*t);
-   return[1,2,3].map(k=>a[k]+(b[k]-a[k])*s);}}
- return ARM_PROFILE[ARM_PROFILE.length-1].slice(1);}
+ [1.62,.028,.026,.028],[1.78,.0235,.0215,.0235],[1.92,.019,.017,.019],[2,.0175,.0155,.0175],[2.08,.016,.020,.016],[2.16,.013,.026,.013],[2.24,.010,.030,.010]]; /* flatten+widen into palm, end buried inside it: abrupt wrist cap read as a pointed wedge over the hand */
+const ARM_TAN=[1,2,3].map(c=>monotoneTangents(ARM_PROFILE,c));
+const ARM_U=densifyU([-.12,-.04,0,.06,.10,.18,.26,.35,.44,.53,.62,.71,.80,.87,.93,1,1.05,1.10,1.18,1.26,1.35,1.44,1.53,1.62,1.70,1.78,1.86,1.92,1.97,2,2.08,2.16,2.24],3);
+function armProfile(u){return profileRadii(ARM_PROFILE,ARM_TAN,u);}
 function makeLoftMesh(cols,rows,mat,sideSign){const pos=new Float32Array((rows*cols+2)*3),idx=[];
  for(let r=0;r<rows-1;r++)for(let c=0;c<cols;c++){
   const a=r*cols+c,b=r*cols+(c+1)%cols,d=a+cols,e=b+cols;idx.push(a,b,d,b,e,d);}
@@ -2324,37 +2351,38 @@ function poseLoft(mesh,centers,radii){const{cols,rows,sideSign}=mesh.userData;
 function smoothCenters(centers,amt){return centers.map((c,i)=>(i===0||i===centers.length-1)?c:
  centers[i-1].clone().multiplyScalar(amt).add(c.clone().multiplyScalar(1-2*amt))
   .add(centers[i+1].clone().multiplyScalar(amt)));}
-function makeArmMesh(sideSign){return makeLoftMesh(22,ARM_U.length,skinMat,sideSign);}
+function makeArmMesh(sideSign){const m=makeLoftMesh(56,ARM_U.length,skinMat,sideSign);
+ m.userData.botCap=.003; /* flat wrist end inside palm, no pointed wedge over hand */
+ return m;}
 function poseArm(mesh,sh,el,wr){const sideSign=mesh.userData.sideSign;
  const k=bodyScale()*Math.pow(clamp(S.bust/86,.88,1.18),.3)*.95;
  const Sh=new THREE.Vector3(...sh),El=new THREE.Vector3(...el),Wr=new THREE.Vector3(...wr);
  const inset=Sh.clone().add(new THREE.Vector3(-sideSign*.055,.022,0));
  const foreDir=Wr.clone().sub(El).normalize();
- let centers=ARM_U.map(u=>u<0?inset.clone().lerp(Sh,(u+.12)/.12)
-  :u<=1?Sh.clone().lerp(El,u)
-  :u<=2?El.clone().lerp(Wr,u-1)
-  :Wr.clone().addScaledVector(foreDir,(u-2)*El.distanceTo(Wr)));
- centers=smoothCenters(smoothCenters(centers,.18),.18);
+ const armCurve=new THREE.CatmullRomCurve3(
+  [inset,Sh,El,Wr,Wr.clone().addScaledVector(foreDir,.07)],false,'centripetal');
+ const centers=ARM_U.map(u=>armCurve.getPoint(
+  u<0?((u+.12)/.12)/4:u<=1?(1+u)/4:u<=2?(2+(u-1))/4:(3+(u-2)/.24)/4));
  const radii=ARM_U.map(u=>armProfile(u).map(v=>v*k));
  poseLoft(mesh,centers,radii);}
 /* Safety shorts: lofted over the thigh profile (leg radii + fabric ease) with
    a hem, instead of a fat capsule that protruded past the garment hip and
    shaded near-black in the slit. Colour is the lining colour lifted toward
    white with a touch of emissive so the form always reads as fabric. */
-const SHORTS_U=[-.06,0,.08,.16,.26,.36,.46,.54,.60];
+const SHORTS_U=densifyU([-.06,0,.08,.16,.26,.36,.46,.54,.60],3);
 function makeSafetyMesh(sideSign){
  const col=new THREE.Color(S.liningColor).lerp(new THREE.Color(0xcfc4b4),.35)
   .multiplyScalar(.88); /* soft beige-grey fabric, never a white board */
  const mat=new THREE.MeshStandardMaterial({color:col,emissive:col.clone().multiplyScalar(.05),
   roughness:.88,side:THREE.DoubleSide});
- const m=makeLoftMesh(24,SHORTS_U.length,mat,sideSign);
+ const m=makeLoftMesh(48,SHORTS_U.length,mat,sideSign);
  m.userData.botCap=-.035; /* hem cap recessed: open tube over thigh, no flat disc */
  m.userData.topCap=-.01;return m;}
 function poseSafety(mesh,hip,knee){const k=bodyScale()*Math.pow(clamp(S.hip/92,.84,1.42),.5);
  const yy=Y(),Hv=new THREE.Vector3(...hip),Kv=new THREE.Vector3(...knee);
  let centers=SHORTS_U.map(u=>Hv.clone().lerp(Kv,Math.max(0,u)));
  centers[0]=Hv.clone().add(new THREE.Vector3(0,isSitting()?.005:.045,isSitting()?-.03:0));
- centers=smoothCenters(centers,.15);
+ for(let pass=0;pass<3;pass++)centers=smoothCenters(centers,.15);
  if(isSitting())centers.forEach((c,i)=>{c.y-=.028;if(i<=2)c.z-=.02;});
  mesh.userData.botCap=isSitting()?.004:-.035; /* sitting: hem capped, no hollow tube */
  const radii=SHORTS_U.map((u,i)=>{const ease=u>=.60?.0009:.0038;
@@ -2381,8 +2409,16 @@ function makeFoot(sideSign){const g=new THREE.Group();
   [0,.028,.088,0,.006],[.028,.028,.070,.012,.019],[.057,.029,.057,.016,.022],
   [.086,.031,.046,.010,.013],[.110,.032,.040,.002,.005],[.130,.033,.034,0,0],
   [.143,.032,.029,.002,0],[.151,.026,.023,.006,0]];
- const cols=20,rows=st.length,pos=[],idx=[];
- for(let r=0;r<rows;r++){const[z,rx,top,bot,arch]=st[r];
+ const cols=44,pos=[],idx=[];
+ const stTan=[1,2,3,4].map(c=>monotoneTangents(st,c));
+ const footRows=densifyU(st.map(q=>q[0]),4),rows=footRows.length;
+ for(let r=0;r<rows;r++){const z=footRows[r];
+  const[rx,top,bot,arch]=(()=>{if(z<=st[0][0])return st[0].slice(1);
+   for(let i=0;i<st.length-1;i++){const a=st[i],b=st[i+1];
+    if(z<=b[0]){const dx=b[0]-a[0],t=(z-a[0])/dx,t2=t*t,t3=t2*t;
+     return[1,2,3,4].map(c=>(2*t3-3*t2+1)*a[c]+(t3-2*t2+t)*dx*stTan[c-1][i]
+      +(-2*t3+3*t2)*b[c]+(t3-t2)*dx*stTan[c-1][i+1]);}}
+   return st[st.length-1].slice(1);})();
   const cy=(top+bot)/2-.075,ry=(top-bot)/2;
   for(let c=0;c<cols;c++){const th=c/cols*Math.PI*2,co=Math.cos(th),si=Math.sin(th);
    let y=cy+ry*Math.sign(si)*Math.pow(Math.abs(si),.62);
@@ -2573,10 +2609,19 @@ function poseFoot(g,side,ank,knee){const k=bodyScale();g.scale.setScalar(k);
 function makeHand(sideSign){const g=new THREE.Group(),s=sideSign;
  /* Palm ~9 cm wrist->knuckles, tapered, dorsal side flatter than the
     palm; top stations taper into the forearm (no puppet-joint step). */
- const st=[[.052,.0175,.0105],[.032,.020,.0115],[.008,.025,.0125],[-.02,.032,.0135],
+ const st=[[.034,.019,.0175],[.020,.022,.0165],[.008,.025,.015],[-.02,.032,.0135],
   [-.048,.0355,.0125],[-.070,.0355,.011],[-.086,.033,.0095],[-.094,.029,.008]];
- const cols=18,rows=st.length,pos=[],idx=[];
- for(let r=0;r<rows;r++){const[y,rx,rz]=st[r];
+ const cols=40,pos=[],idx=[];
+ /* stations keyed by -y ascending for monotone interpolation */
+ const stK=st.map(q=>[-q[0],q[1],q[2]]),stTan=[1,2].map(c=>monotoneTangents(stK,c));
+ const palmRows=densifyU(stK.map(q=>q[0]),4),rows=palmRows.length;
+ for(let r=0;r<rows;r++){const ny=palmRows[r],y=-ny;
+  const[rx,rz]=(()=>{if(ny<=stK[0][0])return stK[0].slice(1);
+   for(let i=0;i<stK.length-1;i++){const a=stK[i],b=stK[i+1];
+    if(ny<=b[0]){const dx=b[0]-a[0],t=(ny-a[0])/dx,t2=t*t,t3=t2*t;
+     return[1,2].map(c=>(2*t3-3*t2+1)*a[c]+(t3-2*t2+t)*dx*stTan[c-1][i]
+      +(-2*t3+3*t2)*b[c]+(t3-t2)*dx*stTan[c-1][i+1]);}}
+   return stK[stK.length-1].slice(1);})();
   for(let c=0;c<cols;c++){const th=c/cols*Math.PI*2,co=Math.cos(th),si=Math.sin(th);
    pos.push(rx*Math.sign(co)*Math.pow(Math.abs(co),.72),y,
     rz*Math.sign(si)*Math.pow(Math.abs(si),si>0?.72:.55));}}
@@ -2584,7 +2629,7 @@ function makeHand(sideSign){const g=new THREE.Group(),s=sideSign;
   const a=r*cols+c,b=r*cols+(c+1)%cols,d=a+cols,e=b+cols;idx.push(a,b,d,b,e,d);}
  const capC=pos.length/3;pos.push(0,-.098,0);
  for(let c=0;c<cols;c++)idx.push(capC,(rows-1)*cols+(c+1)%cols,(rows-1)*cols+c);
- const topC=pos.length/3;pos.push(0,.058,0);
+ const topC=pos.length/3;pos.push(0,.038,0);
  for(let c=0;c<cols;c++)idx.push(topC,c,(c+1)%cols);
  const geo=new THREE.BufferGeometry();
  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setIndex(idx);
@@ -2598,7 +2643,7 @@ function makeHand(sideSign){const g=new THREE.Group(),s=sideSign;
     knuckle bumps, almond nails on the dorsal side. */
  const fingerLoft=(pts,r0)=>{const curve=new THREE.CatmullRomCurve3(
    pts.map(q=>new THREE.Vector3(...q)));
-  const rowsF=24,colsF=14,posF=[],idxF=[];
+  const rowsF=48,colsF=28,posF=[],idxF=[];
   for(let i2=0;i2<=rowsF;i2++){const t=i2/rowsF,c=curve.getPoint(t),
     tan=curve.getTangent(t);
    let lat=new THREE.Vector3(1,0,0).addScaledVector(tan,-tan.x);
@@ -2759,7 +2804,7 @@ function buildMannequin(){disposeGroup(mannequin);limbRefs={};const yy=Y(),j=joi
  /* Hair: parametric cap with a designed hairline — soft widow dip at
     centre, recessed temples, sideburn points, tapered nape, slight
     side-part sweep and front volume; strand texture along UVs. */
- {const bs=H()/1.63,colsH=72,rowsH=26,posH=[],uvH=[],idxH=[];
+ {const bs=H()/1.63,colsH=96,rowsH=56,posH=[],uvH=[],idxH=[];
   const rxH=.083*bs,ryH=.121*bs,rzH=.079*bs;
   for(let r=0;r<=rowsH;r++){const t=r/rowsH;
    for(let c=0;c<=colsH;c++){const th=c/colsH*Math.PI*2,co=Math.cos(th),si=Math.sin(th);
@@ -2798,11 +2843,18 @@ function buildMannequin(){disposeGroup(mannequin);limbRefs={};const yy=Y(),j=joi
    [.050*bs,yy.head+.096*bs,-.093*bs],[.006*bs,.006*bs,.006*bs]);}
  /* Neck: tapered loft flaring into trapezius slopes, no cylinder step
     under the jaw (visible with low/none collars). */
- {const bs=H()/1.63,colsN=32;
+ {const bs=H()/1.63,colsN=56;
   const nk=clamp(S.neck/34,.85,1.38);
-  const profN=[[yy.shoulder-.055,.062,.048],[yy.shoulder-.020,.054,.043],
+  const profK=[[yy.shoulder-.055,.062,.048],[yy.shoulder-.020,.054,.043],
    [yy.neck-.045,.048,.040],[yy.neck+.005,.0455,.038],[yy.head-.088,.046,.039]]
    .map(([y,rx,rz])=>[y,rx*nk,rz*nk]);
+  const profTan=[1,2].map(c=>monotoneTangents(profK,c));
+  const profN=densifyU(profK.map(q=>q[0]),10).map(y=>{
+   for(let i=0;i<profK.length-1;i++){const a=profK[i],b=profK[i+1];
+    if(y<=b[0]){const dx=b[0]-a[0],t=(y-a[0])/dx,t2=t*t,t3=t2*t;
+     return[y,...[1,2].map(c=>(2*t3-3*t2+1)*a[c]+(t3-2*t2+t)*dx*profTan[c-1][i]
+      +(-2*t3+3*t2)*b[c]+(t3-t2)*dx*profTan[c-1][i+1])];}}
+   return profK[profK.length-1];});
   const posN=[],idxN=[];
   profN.forEach(([y,rx,rz],r)=>{for(let c=0;c<=colsN;c++){const th=c/colsN*Math.PI*2;
    posN.push(rx*bs*Math.sin(th),y,rz*bs*Math.cos(th)-.002*bs);}});
@@ -2816,7 +2868,7 @@ function buildMannequin(){disposeGroup(mannequin);limbRefs={};const yy=Y(),j=joi
    [sd*.070*bs,yy.shoulder-.054,-.004*bs],[.058*bs,.020*bs,.040*bs],[0,0,sd*-.30]);} /* under the yoke/sleeve: at -.040 tan specks poked out at the shoulder top */
  // Torso follows the garment profile (scaled inside it) so it never pokes
  // through the narrower waist/abdomen, which showed as a bare band on 長衫.
- const torsoRows=24,torsoCols=40,tPos=[],tIdx=[];
+ const torsoRows=72,torsoCols=72,tPos=[],tIdx=[];
  for(let r=0;r<=torsoRows;r++){const y=yy.hip-.06+(yy.shoulder-.055-yy.hip+.06)*r/torsoRows;
   const[trx,trz]=radiiAt(Math.min(y,yy.shoulder));
   /* Stay inside the garment everywhere incl. the neckline: garment front
@@ -2933,7 +2985,7 @@ function buildMannequin(){disposeGroup(mannequin);limbRefs={};const yy=Y(),j=joi
 function tube(points,radius,mat,closed=false){if(points.length<2)return null;
  const pts=closed?points:[points[0],...points,points[points.length-1]];
  const curve=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)),closed,'catmullrom',.08);
- const m=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.min(440,Math.max(16,points.length*3)),radius,8,closed),mat);
+ const m=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.min(720,Math.max(32,points.length*6)),radius,14,closed),mat);
  m.castShadow=true;return m;}
 /* Piping follows the drape; only piping pooled flat ON the seat surface
    is omitted (back-hem piping behind the edge and hem piping hanging
@@ -3074,7 +3126,7 @@ function sleeveProfileFn(type,len){
   ks=keys.filter(([s])=>s<len-.015);ks.push([len,cuff]);}
  else if(type==='puff'){keys.push([.13,.072],[Math.max(.17,len*.55),.080],[len*.85,.056]);
   ks=keys.filter(([s])=>s<len-.015);ks.push([len,cuff]);}
- else if(type==='flare'){keys.push([.16,.050],[len*.75,.062]);
+ else if(type==='flare'){keys.push([.16,.054],[len*.75,.062]);
   ks=keys.filter(([s])=>s<len-.015);ks.push([len,cuff]);}
  else{ /* long / short / threequarter / cross: identical profile */
   ks=keys.concat([[.16,.051],[.28,.047],[.42,.042],[.56,.038],[.70,.035]]);}
@@ -3102,7 +3154,7 @@ function buildSleeves(){disposeGroup(sleeveGroup);sleeveRefs=[];const yy=Y();
   for(const side of[-1,1]){
    /* Armhole piping: ellipse around the arm root, centre tucked inside
       the garment shoulder cap so only the outer arc shows. */
-   const ring=new THREE.Mesh(new THREE.TorusGeometry(1,pipeR*1.05/.049,8,44),cuffMat);
+   const ring=new THREE.Mesh(new THREE.TorusGeometry(1,pipeR*1.05/.049,16,96),cuffMat);
    ring.castShadow=true;sleeveGroup.add(ring);
    sleeveRefs.push({side,ring,armhole:true});}
   poseSleeves(jointPositions(walkT));return;}
@@ -3113,7 +3165,7 @@ function buildSleeves(){disposeGroup(sleeveGroup);sleeveRefs=[];const yy=Y();
  let len=clamp(Math.max(S.sleeveLen/100,minLen),.06,.68);
  if(S.sleeve==='cap')len=clamp(S.sleeveLen/100,.08,.15);
  const w=S.sleeveW/100,prof=sleeveProfileFn(S.sleeve,len);
- const rowsS=36,colsS=36;
+ const rowsS=110,colsS=72;
  /* Pattern density matched to body: sleeve u span = sleeve circumference /
     body circumference; sleeve v = arc length / garment height. */
  let meanRad=0;for(let i=0;i<=12;i++)meanRad+=prof(-.09+(len+.09)*i/12)/13;
@@ -3134,7 +3186,7 @@ function buildSleeves(){disposeGroup(sleeveGroup);sleeveRefs=[];const yy=Y();
   let ring=null;
   if(S.cuffPiping){const rad=Math.min(.105,prof(len)*w);
    const rLat=rad*(S.sleeve==='puff'?1:1.05),rFB=rad*(S.sleeve==='puff'?1:S.sleeve==='cap'?1.09:.98);
-   ring=new THREE.Mesh(new THREE.TorusGeometry(1,pipeR/Math.max(.03,(rLat+rFB)/2),8,40),cuffMat);
+   ring=new THREE.Mesh(new THREE.TorusGeometry(1,pipeR/Math.max(.03,(rLat+rFB)/2),16,96),cuffMat);
    ring.castShadow=true;sleeveGroup.add(ring);}
   sleeveRefs.push({side,mesh:m,ring,len,prof,w,rowsS,colsS});}
  poseSleeves(jointPositions(walkT));}
@@ -3172,13 +3224,14 @@ function poseSleeves(j){const yy=Y();
   /* Smooth the centreline through the shoulder/elbow bends: the raw
      polyline kinked at the shoulder joint, creasing the tube top
      into a shelf edge. Two [1,2,1] passes round the bend. */
+  /* Centreline as a centripetal Catmull-Rom curve through the joints,
+     sampled by arc length: the old polyline + [1,2,1] diffusion left
+     straight runs between rings, so the sleeve/arm silhouette stepped
+     in blocks at close zoom instead of one continuous curve. */
+  const curve=new THREE.CatmullRomCurve3(line,false,'centripetal');
   const centers=[];
-  for(let r=0;r<=rowsS;r++)centers.push(sample(-.09+(len+.09)*r/rowsS).pos);
-  for(let pass=0;pass<2;pass++)
-   for(let r=1;r<rowsS;r++)
-    centers[r]=centers[r-1].clone().multiplyScalar(.25)
-     .add(centers[r].clone().multiplyScalar(.5))
-     .add(centers[r+1].clone().multiplyScalar(.25));
+  for(let r=0;r<=rowsS;r++){const s=-.09+(len+.09)*r/rowsS;
+   centers.push(curve.getPointAt(clamp((s+startOff)/total,0,1)));}
   for(let r=0;r<=rowsS;r++){const s=-.09+(len+.09)*r/rowsS;
    const cen=centers[r];
    const tan=(r<rowsS?centers[r+1].clone().sub(cen)
@@ -3195,10 +3248,11 @@ function poseSleeves(j){const yy=Y();
     posS[o+2]=cen.z+lat.z*Math.cos(ph)*rLat+fwd.z*Math.sin(ph)*rFB;}}
   ref.mesh.geometry.attributes.position.needsUpdate=true;
   ref.mesh.geometry.computeVertexNormals();
-  if(ref.ring&&endInfo){ref.ring.position.copy(endInfo.cen);
+  if(ref.ring&&endInfo){ref.ring.position.copy(endInfo.cen)
+    .addScaledVector(endInfo.tan,-.004); /* half-embedded in hem, not a floating hoop */
    /* scale z by avg radius too: z=1 left tube thickness pipeR/avgR along
       the arm = the thick gold cylinder under the sleeve */
-   ref.ring.scale.set(endInfo.rLat,endInfo.rFB,(endInfo.rLat+endInfo.rFB)/2);
+   ref.ring.scale.set(endInfo.rLat*.995,endInfo.rFB*.995,(endInfo.rLat+endInfo.rFB)/2);
    ref.ring.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),endInfo.tan);}}}
 
 function buildAccessories(){disposeGroup(accessories);const yy=Y();

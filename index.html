@@ -2299,7 +2299,7 @@ const LEG_PROFILE=[[0,.084,.080,.094],[.16,.081,.077,.090],[.36,.072,.070,.080],
  [1.62,.034,.036,.042],[1.80,.027,.030,.034],[1.93,.024,.027,.030],[2,.023,.026,.029],
  [2.07,.022,.025,.028],[2.14,.019,.022,.025],[2.22,.014,.017,.019],[2.30,.008,.011,.013]];
 const LEG_TAN=[1,2,3].map(c=>monotoneTangents(LEG_PROFILE,c));
-const LEG_U=densifyU([0,.08,.16,.26,.36,.46,.56,.66,.76,.84,.90,.95,1,1.05,1.10,1.17,1.24,1.33,1.42,1.52,1.62,1.71,1.80,1.87,1.93,1.97,2,2.07,2.14,2.22,2.30],3);
+const LEG_U=densifyU([0,.08,.16,.26,.36,.46,.56,.66,.76,.84,.90,.95,1,1.05,1.10,1.17,1.24,1.33,1.42,1.52,1.62,1.71,1.78],3); /* ends ~77mm above ankle: ankle-foot loft shares this ring (see updateAnkleFoot) */
 function legProfile(u){return profileRadii(LEG_PROFILE,LEG_TAN,u);}
 function makeLegMesh(sideSign){const cols=56,rows=LEG_U.length;
  const pos=new Float32Array((rows*cols+2)*3),idx=[];
@@ -2322,7 +2322,8 @@ function poseLeg(mesh,hip,knee,ank){const{cols,rows,sideSign}=mesh.userData;
   [Hv.clone().add(Hv.clone().sub(Kv).multiplyScalar(.25)),Hv,Kv,Av,
    Av.clone().add(Av.clone().sub(Kv).multiplyScalar(.18))],false,'centripetal');
  const centers=LEG_U.map(u=>legCurve.getPoint(
-  u<=1?(1+u)/4:u<=2?(2+(u-1))/4:(3+(u-2)/.14*.40)/4)); /* extension ends ~35mm below ankle, buried in foot: 11mm left the cap cone exposed as an ankle pinch */
+  u<=1?(1+u)/4:(2+(u-1))/4));
+ mesh.userData.centers=centers; /* ankle-foot loft seam ring = last centre */
  const pos=mesh.geometry.attributes.position.array;
  let prevSide=null;
  for(let r=0;r<rows;r++){const u=LEG_U[r],c=centers[r];
@@ -2343,12 +2344,19 @@ function poseLeg(mesh,hip,knee,ank){const{cols,rows,sideSign}=mesh.userData;
  const t0=centers[1].clone().sub(centers[0]).normalize();
  const t1=centers[rows-1].clone().sub(centers[rows-2]).normalize();
  pos[topO]=centers[0].x-t0.x*.05;pos[topO+1]=centers[0].y-t0.y*.05;pos[topO+2]=centers[0].z-t0.z*.05;
- /* Bottom cap sits inside the foot volume: the loft now extends past the
-    ankle (u>2) into the foot, so no exposed cap cone / dark strap band. */
+ /* Bottom cap cone dives inside the ankle-foot loft, which shares the
+    u=1.78 ring centre/radii, so the shin surface continues into the
+    ankle with no pinch ring, step or exposed cap. */
  pos[botO]=centers[rows-1].x+t1.x*.018;pos[botO+1]=centers[rows-1].y+t1.y*.018;
  pos[botO+2]=centers[rows-1].z+t1.z*.018;
  mesh.geometry.attributes.position.needsUpdate=true;
- mesh.geometry.computeVertexNormals();}
+ mesh.geometry.computeVertexNormals();
+ /* Cap triangles would tilt the seam ring normals and print a bright
+    band where the ankle-foot loft takes over: copy the neighbour ring. */
+ const nrm=mesh.geometry.attributes.normal.array;
+ for(let cI=0;cI<cols;cI++){const a=((rows-1)*cols+cI)*3,b=((rows-2)*cols+cI)*3;
+  nrm[a]=nrm[b];nrm[a+1]=nrm[b+1];nrm[a+2]=nrm[b+2];}
+ mesh.geometry.attributes.normal.needsUpdate=true;}
 /* Arm: lofted elliptical sections shoulder(u=0) -> elbow(u=1) -> wrist(u=2),
    replacing the uniform upper-arm/forearm capsules (thick flat-cut upper arm
    + thin forearm puppet look). Deltoid rounding at the shoulder, bicep/
@@ -2449,73 +2457,40 @@ function poseSafety(mesh,hip,knee){const k=bodyScale()*Math.pow(clamp(S.hip/92,.
    rzF*=.42;rzB=Math.min(rzB*.40,.016);rx*=.88;}
   return[rx,rzF,rzB];});
  poseLoft(mesh,centers,radii);}
-/* Foot: lofted stations heel->ball with arch, plus five toes. Local origin
-   at the ankle joint, +z forward. The loft is built with sole at y=-.075
-   then dropped FOOT_DROP so the origin truly sits at the ankle joint
-   (yy.ankle is 114mm above the bare sole at 163cm): poseFoot used to
-   contact-solve the group ~39mm below the ankle, exposing the leg cap
-   cone as a pinched diamond between shin and a slab-like foot. */
+/* Foot + ankle: ONE continuous loft from the lower shin (sharing the
+   leg loft's u=1.78 ring) through the ankle into the foot and toes base.
+   The old construction -- leg loft tapering to a point 35mm below the
+   ankle joint, piercing a separate foot dome whose top sat 32mm below
+   the joint, plus ellipsoid malleoli balls -- read as a pinched egg
+   stuck on a slab (user: "connection between leg and foot is so weird
+   and unrealistic"). Now the centreline bends shin -> ankle -> instep
+   -> toes and the cross-section morphs ellipse -> ankle (front hollow,
+   Achilles teardrop, integrated malleoli bumps, retro-malleolar
+   grooves) -> foot section (flat sole, medial arch, instep ridge), so
+   there is no intersection crease anywhere. Local origin at the ankle
+   joint, +z forward, bare sole at y=-.1141 (yy.ankle at 163cm).
+   Proportions kept from the foot remake: length ~235mm heel to 2nd-toe
+   tip, ball ~84mm wide, heel ~54mm, slim ankle. updateAnkleFoot()
+   re-poses the loft from the shin direction each poseFoot call, so
+   heels / walking dorsi- and plantarflexion / crossed dangle bend the
+   junction instead of detaching it. */
 const FOOT_DROP=.0391;
+const ANK_COLS=56,ANK_SUB=5,ANK_RINGS=(16-1)*ANK_SUB+1;
 function makeFoot(sideSign){const g=new THREE.Group(),inner=new THREE.Group();
  inner.position.y=-FOOT_DROP;g.add(inner);
- /* Stations [z, halfWidth, top, bottom, medialArch, centreShift]
-    heel->toes, heights above the sole. Proportions from a real
-    female foot reference (163cm figure): length ~235mm heel to
-    2nd-toe tip, ball ~84mm wide, heel ~54mm, ankle ~51mm — the old
-    58mm-wide ball on a 218mm foot read as a long flat wedge with
-    tiny fused toes. Instep rises long and low into the ankle;
-    forefoot widens at the ball, centre shifting medially. */
- const st=[[-.058,.015,.036,.012,0,0],[-.048,.023,.048,.002,0,0],
-  [-.034,.025,.060,0,.002,0],[-.018,.0235,.076,0,.005,0],
-  [0,.0235,.082,.001,.009,-.001],[.020,.026,.072,.004,.018,-.001],
-  [.045,.030,.061,.006,.022,-.002],[.070,.034,.051,.005,.017,-.002],
-  [.095,.039,.043,.002,.009,-.003],[.115,.042,.038,0,.004,-.003],
-  [.132,.039,.032,.001,0,-.003],[.143,.033,.027,.004,0,-.002],
-  [.150,.021,.019,.009,0,-.001]];
- const cols=56,pos=[],idx=[],shod=S.shoe!=='none';
- const stTan=[1,2,3,4,5].map(c=>monotoneTangents(st,c));
- const footRows=densifyU(st.map(q=>q[0]),5),rows=footRows.length;
- for(let r=0;r<rows;r++){const z=footRows[r];
-  const[rx,top,bot,arch,shift]=(()=>{if(z<=st[0][0])return st[0].slice(1);
-   for(let i=0;i<st.length-1;i++){const a=st[i],b=st[i+1];
-    if(z<=b[0]){const dx=b[0]-a[0],t=(z-a[0])/dx,t2=t*t,t3=t2*t;
-     return[1,2,3,4,5].map(c=>(2*t3-3*t2+1)*a[c]+(t3-2*t2+t)*dx*stTan[c-1][i]
-      +(-2*t3+3*t2)*b[c]+(t3-t2)*dx*stTan[c-1][i+1]);}}
-   return st[st.length-1].slice(1);})();
-  const topS=shod?bot+(top-bot)*.90:top;
-  const cy=(topS+bot)/2-.075,ry=(topS-bot)/2;
-  for(let c=0;c<cols;c++){const th=c/cols*Math.PI*2,co=Math.cos(th),si=Math.sin(th);
-   /* medial = -sideSign x (big-toe side), lateral = +sideSign x */
-   const med=clamp(-sideSign*co,0,1),lat=clamp(sideSign*co,0,1);
-   let y=cy+ry*Math.sign(si)*Math.pow(Math.abs(si),si>0?.80:.50);
-   /* instep ridge sits slightly medial, lateral dorsum falls away;
-      medial arch hollows up, lateral sole stays planted */
-   if(si>0)y+=.0035*med*si*Math.exp(-Math.pow((z-.01)/.07,2))
-             -.0020*lat*si*Math.exp(-Math.pow((z-.06)/.08,2));
-   y=Math.max(y,bot-.075+arch*med*med);
-   /* in a closed shoe the foot is held narrower than barefoot;
-      uncompressed it spilled over the topline as a flesh slab */
-   const wk=shod?.78:1;
-   const wob=1+.03*med-.015*lat; /* medial ball fuller, lateral taper */
-   pos.push(-sideSign*shift*wk+rx*wk*wob*Math.sign(co)*Math.pow(Math.abs(co),.82),y,z);}}
- for(let r=0;r<rows-1;r++)for(let c=0;c<cols;c++){
-  const a=r*cols+c,b=r*cols+(c+1)%cols,d=a+cols,e=b+cols;idx.push(a,b,d,b,e,d);}
- const heelC=pos.length/3;pos.push(0,.026-.075,-.060);
- const toeC=pos.length/3;pos.push(-sideSign*.001,.014-.075,.152);
- for(let c=0;c<cols;c++){idx.push(heelC,c,(c+1)%cols);
-  idx.push(toeC,(rows-1)*cols+(c+1)%cols,(rows-1)*cols+c);}
- const geo=new THREE.BufferGeometry();
- geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setIndex(idx);
- geo.computeVertexNormals();
- const body=new THREE.Mesh(geo,skinMat);body.castShadow=true;inner.add(body);
- /* Achilles taper + rounded narrow heel behind the ankle, and a
-    dorsal blend so shin slopes into instep with no ankle crease */
- ellipsoid(inner,skinMat,[0,-.053,-.039],[.020,.021,.014]);
- ellipsoid(inner,skinMat,[0,-.058,-.030],[.021,.014,.022]); /* heel pad */
- /* malleoli at ankle-joint height: medial higher/forward, lateral
-    lower/back, as in the reference */
- ellipsoid(g,skinMat,[sideSign*.010,-.015,-.009],[.0045,.0075,.0065]); /* lateral */
- ellipsoid(g,skinMat,[-sideSign*.010,-.007,-.001],[.0045,.007,.006]); /* medial */
+ const shod=S.shoe!=='none';
+ /* Ankle-foot loft shell; vertices filled by updateAnkleFoot(). */
+ const aCols=ANK_COLS,aRows=ANK_RINGS,apos=new Float32Array((aRows*aCols+2)*3),aidx=[];
+ for(let r=0;r<aRows-1;r++)for(let c=0;c<aCols;c++){
+  const a=r*aCols+c,b=r*aCols+(c+1)%aCols,d=a+aCols,e=b+aCols;aidx.push(a,b,d,b,e,d);}
+ const aTop=aRows*aCols,aBot=aRows*aCols+1;
+ for(let c=0;c<aCols;c++){aidx.push(aTop,c,(c+1)%aCols);
+  aidx.push(aBot,(aRows-1)*aCols+(c+1)%aCols,(aRows-1)*aCols+c);}
+ const ageo=new THREE.BufferGeometry();
+ ageo.setAttribute('position',new THREE.BufferAttribute(apos,3));ageo.setIndex(aidx);
+ const ankle=new THREE.Mesh(ageo,skinMat);ankle.castShadow=true;
+ ankle.frustumCulled=false;g.add(ankle);
+ g.userData.ankle=ankle;g.userData.sideSign=sideSign;
  /* Toes graduated as in the reference: big toe thick with a broad
     nail, 2nd longest, then tapering to the little toe; bases webbed
     into the forefoot, tips separated with a slight splay. */
@@ -2541,6 +2516,122 @@ function makeFoot(sideSign){const g=new THREE.Group(),inner=new THREE.Group();
   if(!shod)ellipsoid(inner,tipMat,[tip[0],tip[1]+r*.56,tip[2]+r*.30],
    [r*.50,r*.11,r*.14],[.42,0,0]);}
  return g;}
+/* Pose the ankle-foot loft. Keys: [centre(local), rx, rFront, rBack,
+   footShape 0..1, arch, shodK]. The first three keys sit on the shin
+   (centres/radii sampled from the leg loft, so the seam ring matches
+   exactly); the rest are fixed in foot-local space. The centreline
+   therefore bends by however much the shin tilts against the foot --
+   heels, gait and the crossed dangle all flex the same surface. */
+function updateAnkleFoot(g,side,ank,knee,pitch,yaw){
+ const mesh=g.userData.ankle;if(!mesh)return;
+ const s=g.userData.sideSign,shod=S.shoe!=='none';
+ const k=bodyScale(),hf=Math.pow(clamp(S.hip/92,.84,1.42),.5);
+ const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch,yaw,0));
+ const qi=q.clone().invert(),ankV=new THREE.Vector3(...ank);
+ const toLocal=p=>p.clone().sub(ankV).applyQuaternion(qi).divideScalar(k);
+ const cents=limbRefs['leg'+side]?.userData?.centers;
+ let topFig,dirFig;
+ if(cents&&cents.length){topFig=cents[cents.length-1].clone();
+  dirFig=cents[Math.max(0,cents.length-2)].clone().sub(topFig).normalize();} /* up the shin, seam-local tangent */
+ else{dirFig=new THREE.Vector3(...knee).sub(ankV).normalize();
+  topFig=ankV.clone().addScaledVector(dirFig,.077*k);}
+ const lp=u=>legProfile(u).map(v=>v*hf),V=(x,y,z)=>new THREE.Vector3(x,y,z);
+ /* Blend the ankle keys toward the shin line so a large shin/foot
+    angle (heels, crossed dangle, toe-off) bends over a longer arc
+    instead of creasing at one ring. */
+ const topLocal=toLocal(topFig),shinUp=dirFig.clone().applyQuaternion(qi);
+ const bend=(fixed,d,k)=>fixed.lerp(topLocal.clone().addScaledVector(shinUp,-d),k);
+ const keys=[
+  [topLocal,...lp(1.78),0,0,0],
+  [toLocal(topFig.clone().addScaledVector(dirFig,-.024*k)),...lp(1.87),0,0,0],
+  [toLocal(topFig.clone().addScaledVector(dirFig,-.042*k)),...lp(1.94),.05,0,0],
+  [bend(V(0,.004,-.002),.054,.40),.0235,.0262,.0288,.10,0,0],
+  [bend(V(0,-.018,-.003),.076,.25),.0228,.0245,.0265,.15,0,.05],
+  [bend(V(0,-.040,-.002),.098,.12),.0232,.0240,.0300,.25,.002,.15],
+  [V(0,-.062,-.001),.0248,.0270,.0580,.45,.006,.35],
+  [V(0,-.072,.006),.0260,.0300,.0500,.55,.012,.55],
+  [V(0,-.078,.014),.0265,.0330,.0440,.65,.014,.65],
+  [V(s*.001,-.083,.038),.0295,.0300,.0285,.85,.020,.85],
+  [V(s*.002,-.086,.063),.0335,.0235,.0240,1,.019,1],
+  [V(s*.003,-.091,.089),.0385,.0215,.0210,1,.010,1],
+  [V(s*.003,-.095,.111),.0415,.0190,.0195,1,.004,1],
+  [V(s*.002,-.098,.129),.0395,.0160,.0165,1,0,1],
+  [V(s*.001,-.0985,.142),.0330,.0115,.0115,1,0,1],
+  [V(0,-.097,.151),.0210,.0080,.0080,1,0,1]];
+ const curve=new THREE.CatmullRomCurve3(keys.map(q2=>q2[0]),false,'centripetal');
+ const K1=keys.map((q2,i)=>[i,q2[1],q2[2],q2[3]]);
+ const T1=[1,2,3].map(c=>monotoneTangents(K1,c));
+ const K2=keys.map((q2,i)=>[i,q2[4],q2[5],q2[6]]);
+ const T2=[1,2,3].map(c=>monotoneTangents(K2,c));
+ const gauss=(x,mu,sig)=>Math.exp(-Math.pow((x-mu)/sig,2));
+ const angD=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
+ const medAng=Math.atan2(.28,-s),latAng=Math.atan2(-.35,s);
+ const sLeg=new THREE.Vector3(1,0,0).applyQuaternion(qi);
+ const pos=mesh.geometry.attributes.position.array,cols=ANK_COLS,rows=ANK_RINGS;
+ const soleY=-.1141;
+ for(let r=0;r<rows;r++){const t=r/ANK_SUB,u=t/(keys.length-1);
+  const C=curve.getPoint(u),T=curve.getTangent(u).normalize();
+  /* Side axis twists from the shin frame to the foot frame (slant /
+     crossed yaw) instead of stepping at the seam ring. */
+  const sideV=sLeg.clone().lerp(new THREE.Vector3(1,0,0),smooth(2.2,5.2,t));
+  sideV.addScaledVector(T,-sideV.dot(T)).normalize();
+  const frontV=new THREE.Vector3().crossVectors(T,sideV).normalize();
+  let[rx,rF,rB]=profileRadii(K1,T1,t);
+  const[shape,arch,shodK]=profileRadii(K2,T2,t);
+  if(shod){rx*=1-.22*shodK;rF*=1-.10*shodK;}
+  const px=1-.18*shape,pf=1-.20*shape,pb=1-.50*shape;
+  const achK=.28*gauss(t,4,1.8)*(1-.5*shape);
+  for(let cI=0;cI<cols;cI++){const th=cI/cols*Math.PI*2,co=Math.cos(th),si=Math.sin(th);
+   const med=clamp(-s*co,0,1),lat=clamp(s*co,0,1);
+   let xo=rx*Math.sign(co)*Math.pow(Math.abs(co),px);
+   let fo=si>=0?rF*Math.pow(si,pf):-rB*Math.pow(-si,pb);
+   xo*=1+shape*(.03*med-.015*lat); /* medial ball fuller */
+   if(si<0)xo*=1-achK*Math.pow(-si,3); /* Achilles teardrop */
+   /* Malleoli integrated as flush bumps: medial higher/forward,
+      lateral lower/back -- no separate balls, no step. */
+   xo+=Math.sign(co)*(.0032*gauss(t,4.1,.75)*gauss(angD(th,medAng),0,.62)
+                     +.0035*gauss(t,5.1,.75)*gauss(angD(th,latAng),0,.62));
+   /* Retro-malleolar grooves either side of the Achilles. */
+   fo+=.0020*gauss(t,4.6,1.1)*Math.exp(-Math.pow((Math.abs(co)-.72)/.28,2))
+        *Math.exp(-Math.pow((si+.72)/.28,2));
+   /* Front ankle hollow between two soft tendon ridges. */
+   if(si>0){fo+=.0011*gauss(t,4.2,1.4)*Math.exp(-Math.pow((Math.abs(co)-.38)/.24,2))*Math.pow(si,3)
+               -.0008*gauss(t,4.4,1.2)*Math.exp(-Math.pow(co/.30,2))*Math.pow(si,3);}
+   fo+=shape*.0032*med*Math.max(si,0)*gauss(t,9.5,2.2); /* instep ridge */
+   fo+=arch*med*med*Math.max(-si,0); /* medial arch */
+   let px2=C.x+sideV.x*xo+frontV.x*fo,
+       py2=C.y+sideV.y*xo+frontV.y*fo,
+       pz2=C.z+sideV.z*xo+frontV.z*fo;
+   if(shape>.4){const fl=soleY+arch*med*med*.6,x2=py2-fl;
+    py2=fl+(x2>.012?x2:.003*Math.log1p(Math.exp(x2/.003)));} /* flat sole, soft edge, never below floor */
+   const o=(r*cols+cI)*3;pos[o]=px2;pos[o+1]=py2;pos[o+2]=pz2;}}
+ const topC=curve.getPoint(0),topT=curve.getTangent(0).normalize();
+ const botC=curve.getPoint(1),botT=curve.getTangent(1).normalize();
+ let o=rows*cols*3;
+ pos[o]=topC.x-topT.x*.012;pos[o+1]=topC.y-topT.y*.012;pos[o+2]=topC.z-topT.z*.012;
+ o+=3;
+ pos[o]=botC.x+botT.x*.010;pos[o+1]=botC.y+botT.y*.010;pos[o+2]=botC.z+botT.z*.010;
+ mesh.geometry.attributes.position.needsUpdate=true;
+ mesh.geometry.computeVertexNormals();
+ const nrm=mesh.geometry.attributes.normal.array;
+ /* Seam ring shares normals with the leg loft's last ring (same cols,
+    same angle convention) so no shading line prints at the join. */
+ const legMesh=limbRefs['leg'+side];
+ const legNrm=legMesh?.geometry?.attributes?.normal?.array;
+ const legRows=legMesh?.userData?.rows;
+ for(let cI=0;cI<cols;cI++){
+  let a=cI*3,b=(cols+cI)*3;
+  if(legNrm&&legRows){const la=((legRows-1)*cols+cI)*3,lb=((legRows-2)*cols+cI)*3;
+   /* Average in figure space: ankle normals are foot-local. */
+   const an=new THREE.Vector3(nrm[b],nrm[b+1],nrm[b+2]).applyQuaternion(q);
+   const avg=new THREE.Vector3(legNrm[lb]+an.x,legNrm[lb+1]+an.y,legNrm[lb+2]+an.z).normalize();
+   legNrm[la]=avg.x;legNrm[la+1]=avg.y;legNrm[la+2]=avg.z;
+   avg.applyQuaternion(qi);nrm[a]=avg.x;nrm[a+1]=avg.y;nrm[a+2]=avg.z;}
+  else{nrm[a]=nrm[b];nrm[a+1]=nrm[b+1];nrm[a+2]=nrm[b+2];}
+  a=((rows-1)*cols+cI)*3;b=((rows-2)*cols+cI)*3;
+  nrm[a]=nrm[b];nrm[a+1]=nrm[b+1];nrm[a+2]=nrm[b+2];}
+ mesh.geometry.attributes.normal.needsUpdate=true;
+ if(legMesh)legMesh.geometry.attributes.normal.needsUpdate=true;}
 /* ---------- shoes: elegant pump / Mary Jane in foot-local space ----------
    Local frame matches makeFoot: origin at ankle, +z forward, bare sole
    at y=-.075. The upper is a heightfield over (z,u): a closed dome at
@@ -2675,22 +2766,21 @@ function makeShoe(sideSign){const outer=new THREE.Group(),g=new THREE.Group(),hh
  return outer;}
 function poseFoot(g,side,ank,knee){const k=bodyScale();g.scale.setScalar(k);
  const alpha=shoePitch();
- let pitch=alpha,yaw=(side==='R'?1:-1)*.03,lift=0;
+ let pitch=alpha,yaw=(side==='R'?1:-1)*.03;
  if(S.pose==='walk'){const gait=clamp(-(ank[2]-knee[2])*1.35,-.34,.40);
   /* heel strike: toe up toward flat; toe-off: plantarflexion adds to
      the shoe pitch. Swing phase lifts clear of the floor. */
-  pitch=alpha+gait*.82;
-  const ph=walkT*3.2,fwd=side==='L'?Math.cos(ph):-Math.cos(ph);
-  lift=.030*Math.pow(clamp(fwd,0,1),1.6)*k*walkAmp;}
+  pitch=alpha+gait*.82;}
  if(S.pose==='sitSlant')yaw=.48;
- if(S.pose==='cross'&&side==='L'){pitch=.55+alpha*.7;yaw=.35;
-  g.position.set(ank[0],ank[1],ank[2]);g.rotation.set(pitch,yaw,0);return;}
+ if(S.pose==='cross'&&side==='L'){pitch=.55+alpha*.7;yaw=.35;}
  /* Origin at the ankle joint. Standing/sitting the figure lift /
     sitting ankle lift already place the lowest contact on the floor;
-    walking, the ankle rises/falls by the contact correction for the
-    current pitch (heel strike lower, toe-off higher) instead of the
-    whole foot detaching from the shin. */
- g.position.set(ank[0],ank[1],ank[2]);g.rotation.set(pitch,yaw,0);}
+    walking, the ankle rises/falls by the contact correction in
+    jointPositions for the current pitch. The ankle-foot loft is
+    re-posed from the shin direction, so the junction flexes with
+    the pitch instead of detaching or folding. */
+ g.position.set(ank[0],ank[1],ank[2]);g.rotation.set(pitch,yaw,0);
+ updateAnkleFoot(g,side,ank,knee,pitch,yaw);}
 /* Hand: lofted palm, thenar/hypothenar mounds, four curled segmented
    fingers and an opposed thumb. Local: wrist origin, fingers -y,
    palm facing +z, thumb on x = sideSign side. */

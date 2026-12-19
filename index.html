@@ -774,7 +774,7 @@ const garmentMat=new THREE.MeshPhysicalMaterial({map:garmentTex,side:THREE.Doubl
 let garmentMesh=new THREE.Mesh(new THREE.BufferGeometry(),garmentMat);
 garmentMesh.castShadow=true;garmentMesh.frustumCulled=false;garmentMesh.renderOrder=2;figure.add(garmentMesh);
 const liningMat=new THREE.MeshStandardMaterial({color:0xf5ead6,emissive:0x2a241c,side:THREE.BackSide,roughness:.8,
- polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:2});
+ polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}); /* band wins over coplanar cloth backface (sitting DoubleSide) */
 let liningMesh=new THREE.Mesh(new THREE.BufferGeometry(),liningMat);
 liningMesh.frustumCulled=false;liningMesh.renderOrder=1;figure.add(liningMesh);
 const skinMat=new THREE.MeshPhysicalMaterial({color:0xe2bda1,roughness:.62,clearcoat:.04,clearcoatRoughness:.8});
@@ -1244,13 +1244,13 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
    let sideZ=(S.backHem==='nosweep'?.020-.155*Math.tanh(dn/.30)
      :.030-.090*Math.tanh(dn/.25))*bs;
    if(under){
-    sideY=yy.hip+(.014-.094*(1-Math.exp(-dn/.10))+flatGather)*bs; /* asymptote hip-.080: clear of seat-top resolver (hip-.092) or adjacent columns cliff between trapped layer and seat surface */
+    sideY=yy.hip+(.014-.094*(1-Math.exp(-dn/.145))+flatGather)*bs; /* asymptote hip-.080: clear of seat-top resolver (hip-.092) or adjacent columns cliff between trapped layer and seat surface; slower dive (.10->.145) keeps cloth over the buttock side — the fast dive left a torn-looking skin/background hole at the sitting hip side */
     /* Cap the forward run inside the seat front edge (z=.21): the old
        .245 endpoint peeked past the seat front corner beside the shin,
        where occlusion by leg/seat/hem cut the trapped layer into
        cream lining shards (user close-up). Trapped means trapped —
        the layer ends under the thigh, never beside the shin. */
-    {const zz=(-.020-.055*smooth(0,.15,dn)+.32*smooth(.09,.56,dn));
+    {const zz=(-.020-.055*smooth(0,.15,dn)+.32*smooth(.17,.60,dn)); /* forward run delayed: diving under the thigh from dn=.09 left a back-coverage gap over the buttock side (skin patches in back view); cloth must hang down the buttock back to the seat first, then run forward trapped */
      sideZ=(zz<.17?zz:.17+.015*(1-Math.exp(-(zz-.17)/.015)))*bs;} /* soft cap: hard min collapsed hem columns into a sawtooth fold */
    }
    /* 後襬 back hem, two sitting behaviours (user-selectable):
@@ -1262,8 +1262,8 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
       unless the garment is truly floor-length. */
    let backY,backZ;
    if(under){
-    backY=yy.hip+(.010-.090*(1-Math.exp(-dn/.09))+flatGather)*bs;
-    backZ=(-.140-.045*smooth(0,.16,dn)+.34*smooth(.08,.56,dn))*bs;
+    backY=yy.hip+(.010-.090*(1-Math.exp(-dn/.13))+flatGather)*bs; /* slower dive, as sideY: buttock-side coverage */
+    backZ=(-.140-.045*smooth(0,.16,dn)+.34*smooth(.20,.62,dn))*bs; /* delayed forward run, as sideZ: back cloth covers the buttock down to the seat before trapping under the thigh */
    }else if(S.backHem==='nosweep'){
     /* Fall uses the garment's length: capping at .26 compressed 60cm
        of a 140cm hem into a stiff horizontal shelf/wing behind the
@@ -1288,11 +1288,18 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
       side/back cloth above the seat as skin triangles from behind.
       Bridge runs further down the buttock curve (dn .2) so cloth
       stays over the buttock side all the way to the seat surface. */
-   sideY+=.046*Math.exp(-Math.pow(dn/.20,2))*bs;
-   backY+=.050*Math.exp(-Math.pow(dn/.20,2))
+   sideY+=.058*Math.exp(-Math.pow(dn/.24,2))*bs;
+   backY+=.060*Math.exp(-Math.pow(dn/.24,2))
      *Math.exp(-Math.pow((Math.abs(u)-.55)/.55,2))*bs;
-   sideZ-=.030*Math.exp(-Math.pow(dn/.20,2))*bs;
-   backZ-=.038*Math.exp(-Math.pow(dn/.20,2))*bs;
+   /* Bridge must also sit BEHIND the buttock back surface: at
+      -.034/-.042 the side/back cloth (z~-0.11 at theta~2.0) lay
+      inside the buttock ellipsoid (back z~-0.17), so the pelvis
+      poked behind the cloth through the fold valley as skin
+      patches at both back hips in crossed/sitting back views
+      (mannequin-off check showed true holes). Push the bridge
+      back over the buttock crown; chair posts are at z=-.245. */
+   sideZ-=.078*Math.exp(-Math.pow(dn/.24,2))*bs;
+   backZ-=.082*Math.exp(-Math.pow(dn/.24,2))*bs;
    backY=floorY+.030*sp((backY-floorY)/.030);
    let ty,tz;
    if(f>=-.25){const w=smooth(-.05,.65,f);ty=sideY+(frontY-sideY)*w;tz=sideZ+(frontZ-sideZ)*w;}
@@ -1357,7 +1364,7 @@ function posePoint(p,theta){let[x,y,z]=p;const yy=Y();
       skin triangles show at the buttock sides from behind where the
       cloth dives to the seat layer inside the buttock width. */
    if(f<.35&&Math.abs(u)>.35&&Math.abs(x)>.02){
-    const wantB=.208*bs*Math.exp(-Math.pow((dn-.17)/.18,2))*smooth(.45,.95,Math.abs(u));
+    const wantB=.222*bs*Math.exp(-Math.pow((dn-.20)/.22,2))*smooth(.45,.95,Math.abs(u));
     if(Math.abs(x*xw)<wantB)xw=Math.min(2.3,wantB/Math.abs(x));}
    x*=xw;
    if(f>.3)x*=1-.075*t*smooth(.28,.55,sf)*Math.pow(Math.abs(u),2); /* lap panel tapers toward hem, not a rectangle */
@@ -1748,7 +1755,7 @@ function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY();
    return false;};
   const subdivide=(t,depth)=>{
    const hit=triHits(t);
-   if((depth<7&&hit)||(depth<5&&crossesUnder(t))||(depth<4&&triLegHit(t))){
+   if((depth<7&&hit)||(depth<5&&crossesUnder(t))||(depth<3&&triLegHit(t))){ /* leg subdivision depth 4 made sub-mm leaves that compaction then dropped as degenerate, tearing holes at the back hip */
     const[a,b,c]=t,ab=mid(a,b),bc=mid(b,c),ca=mid(c,a);
     subdivide([a,ab,ca],depth+1);subdivide([ab,b,bc],depth+1);
     subdivide([ca,bc,c],depth+1);subdivide([ab,bc,ca],depth+1);return;}
@@ -1989,7 +1996,7 @@ function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY();
   const ux=pos[b*3]-pos[a*3],uy=pos[b*3+1]-pos[a*3+1],uz=pos[b*3+2]-pos[a*3+2];
   const vx=pos[c*3]-pos[a*3],vy=pos[c*3+1]-pos[a*3+1],vz=pos[c*3+2]-pos[a*3+2];
   const cx=uy*vz-uz*vy,cy=uz*vx-ux*vz,cz=ux*vy-uy*vx;
-  if(cx*cx+cy*cy+cz*cz<1e-12)continue; /* zero-area sliver (margin for Float32 rounding) */
+  if(cx*cx+cy*cy+cz*cz<4e-14)continue; /* zero-area sliver only: at 1e-12 legit subdivided cloth leaves (<0.5mm2) were dropped, tearing skin-patch holes at the back hip; 4e-14 stays above validateClothMesh's 1e-14 NeDO degenerate gate */
   keepTris.push(a,b,c);}
  const remap=new Int32Array(pos.length/3).fill(-1),cPos=[],cUv=[],cIdx=[];
  for(const vi of keepTris){
@@ -2706,7 +2713,7 @@ function buildMannequin(){disposeGroup(mannequin);limbRefs={};const yy=Y(),j=joi
   gN.setIndex(idxN);gN.computeVertexNormals();
   const neckM=new THREE.Mesh(gN,skinMat);neckM.castShadow=true;add(neckM);
   for(const sd of[-1,1])ellipsoid(mannequin,skinMat,
-   [sd*.072*bs,yy.shoulder-.040,-.004*bs],[.064*bs,.024*bs,.043*bs],[0,0,sd*-.30]);}
+   [sd*.070*bs,yy.shoulder-.054,-.004*bs],[.058*bs,.020*bs,.040*bs],[0,0,sd*-.30]);} /* under the yoke/sleeve: at -.040 tan specks poked out at the shoulder top */
  // Torso follows the garment profile (scaled inside it) so it never pokes
  // through the narrower waist/abdomen, which showed as a bare band on 長衫.
  const torsoRows=24,torsoCols=40,tPos=[],tIdx=[];
@@ -2737,17 +2744,18 @@ function buildMannequin(){disposeGroup(mannequin);limbRefs={};const yy=Y(),j=joi
  /* Pelvis centre sits back of the axis (buttock depth share), or
     the ellipsoid front poked through the flatter garment front. */
  const hipZ=(2*depthShare(yy.hip)-1)*hrz*.88;
- if(isSitting()){hips.scale.set(hrx*.82,.080,hrz*.85);hips.position.set(0,yy.hip+.008,hipZ);}
+ if(isSitting()){hips.scale.set(hrx*.74,.080,hrz*.76);hips.position.set(0,yy.hip+.008,hipZ);} /* inside the sitting fold valley: at .82/.85 the pelvis poked through the buttock-side fold as a skin patch */
  else{hips.scale.set(hrx*.95,.13,hrz*.88);hips.position.set(0,yy.hip,hipZ);}
  /* Briefs under the garment: short hems / high slits exposed the
     bare pelvis ellipsoid like a skin blob. Neutral fabric, inside
     the garment silhouette at normal lengths. */
  {const briefMat=new THREE.MeshStandardMaterial({color:0xb3a28c,roughness:.92});
   const bs2=H()/1.63;
+  const bk=isSitting()?.84:1; /* sitting fold valley is tighter than the standing silhouette */
   ellipsoid(mannequin,briefMat,[0,yy.hip-.045*bs2,hipZ*.9],
-   [hrx*.83,.100*bs2,hrz*.77]);
+   [hrx*.83*bk,.100*bs2,hrz*.77*bk]);
   ellipsoid(mannequin,briefMat,[0,yy.hip+.035*bs2,hipZ*.7],
-   [hrx*.87,.042*bs2,hrz*.80]);}
+   [hrx*.87*bk,.042*bs2,hrz*.80*bk]);}
  for(const[side,sh,el,wr]of[['L',j.shL,j.elL,j.wrL],['R',j.shR,j.elR,j.wrR]]){
   const arm=makeArmMesh(side==='R'?1:-1);add(arm);poseArm(arm,sh,el,wr);
   if(S.sleeve==='sleeveless')ellipsoid(mannequin,skinMat,
@@ -2934,7 +2942,7 @@ function surfNormal(theta,y,off=0){const p=surf(theta,y,off);
  /* Orient outward (away from body axis / posed cloth interior). */
  if(n[0]*Math.sin(theta)+n[2]*Math.cos(theta)<0)n=n.map(v=>-v);
  return{p,n};}
-function placeFrog(theta,y,off=.005,ang=0){const{p,n}=surfNormal(theta,y,off),f=frogMesh();
+function placeFrog(theta,y,off=.005,ang=0,scale=1){const{p,n}=surfNormal(theta,y,off),f=frogMesh();f.scale.multiplyScalar(scale);
  f.position.set(...p);f.lookAt(p[0]+n[0],p[1]+n[1],p[2]+n[2]);
  if(ang)f.rotateZ(ang);accessories.add(f);}
 
@@ -2952,8 +2960,9 @@ function sleeveProfileFn(type,len){
     puff/flare replace the taper keys instead of fighting them
     (puff previously had .084 at s=.10, .050 at s=.13, .088 after —
     a groove cut into the puff). */
- const keys=[[-.09,.050],[-.04,.057],[0,.060],[.08,.056]]; /* sleeve must clear arm profile (.051 lateral) + centreline offset, or a skin oval pokes through the outer upper arm when sitting */
- const cuff={cross:.044,short:.044,cap:.049,long:.036,threequarter:.043,flare:.080,puff:.044}[type]||.048;
+ const keys=[[-.09,.042],[-.04,.052],[0,.060],[.08,.056]]; /* sleeve must clear arm profile (.051 lateral) + centreline offset, or a skin oval pokes through the outer upper arm when sitting; start ring is inside the garment cap, so it stays small — at .050 its top poked above the shoulder slope as a dark notch/tip beside the collar */
+ const cuff={cross:.044,short:.044,cap:.064,long:.036,threequarter:.043,flare:.080,puff:.044}[type]||.048; /* cap cuff clears the arm back: at .049/.058 a skin oval still poked through the cap sleeve rear in back view (sleeve centre sits forward of the arm centre, eating the margin) */
+ if(type==='cap'){keys[2][1]=.068;keys[3][1]=.065;}
  if(type==='puff')keys.push([.13,.072],[Math.max(.17,len*.55),.080],[len*.85,.056]);
  else if(type==='flare')keys.push([.16,.050],[len*.75,.062]);
  else if(type==='long')keys.push([.16,.050],[.28,.046],[.42,.041]);
@@ -3002,7 +3011,7 @@ function buildSleeves(){disposeGroup(sleeveGroup);sleeveRefs=[];const yy=Y();
   sleeveGroup.add(m);
   let ring=null;
   if(S.cuffPiping){const rad=Math.min(.105,prof(len)*w);
-   const rLat=rad*(S.sleeve==='puff'?1:1.05),rFB=rad*(S.sleeve==='puff'?1:.98);
+   const rLat=rad*(S.sleeve==='puff'?1:1.05),rFB=rad*(S.sleeve==='puff'?1:S.sleeve==='cap'?1.09:.98);
    ring=new THREE.Mesh(new THREE.TorusGeometry(1,pipeR/Math.max(.03,(rLat+rFB)/2),8,40),cuffMat);
    ring.castShadow=true;sleeveGroup.add(ring);}
   sleeveRefs.push({side,mesh:m,ring,len,prof,w,rowsS,colsS});}
@@ -3024,7 +3033,7 @@ function poseSleeves(j){const yy=Y();
   /* Start centre low, on the garment shoulder slope: starting at
      shoulder-.028 put the tube top above the cap near the neck,
      a horizontal shelf ridge across the shoulder. */
-  const start=new THREE.Vector3(side*(effShoulder()/200-.085),yy.shoulder-.056,sh.z*.35);
+  const start=new THREE.Vector3(side*(effShoulder()/200-.085),yy.shoulder-.068,sh.z*.35); /* low enough that the tube top stays under the shoulder slope until it emerges as the sleeve dome (dark notch at shoulder point otherwise) */
   const ext=wr.clone().add(wr.clone().sub(el).normalize().multiplyScalar(.15));
   const line=[start,sh,el,wr,ext],segLen=[];let total=0;
   for(let i=0;i<line.length-1;i++){const l=line[i].distanceTo(line[i+1]);segLen.push(l);total+=l;}
@@ -3056,7 +3065,7 @@ function poseSleeves(j){const yy=Y();
    if(lat.lengthSq()<1e-6)lat.set(1,0,0);lat.normalize();
    const fwd=new THREE.Vector3().crossVectors(tan,lat).normalize();
    const rad=Math.min(.105,prof(s)*w);
-   const rLat=rad*(S.sleeve==='puff'?1:1.05),rFB=rad*(S.sleeve==='puff'?1:.98);
+   const rLat=rad*(S.sleeve==='puff'?1:1.05),rFB=rad*(S.sleeve==='puff'?1:S.sleeve==='cap'?1.09:.98);
    if(r===rowsS)endInfo={cen,tan,rLat,rFB};
    for(let c=0;c<=colsS;c++){const ph=c/colsS*Math.PI*2,o=(r*(colsS+1)+c)*3;
     posS[o]=cen.x+lat.x*Math.cos(ph)*rLat+fwd.x*Math.sin(ph)*rFB;
@@ -3289,7 +3298,13 @@ function buildAccessories(){disposeGroup(accessories);const yy=Y();
    else if(S.placket!=='none')for(let i=0;i<S.frogCount;i++)placeFrog(0,yy.neck-.055-i*.09);
    else placeFrog(0,yy.neck-.052,.008); /* 無襟： collar frog only, back closure */}
   if(S.frogPos==='collar')placeFrog(0,yy.neck-.048,.010);
-  if(S.frogPos==='waist')for(let i=0;i<Math.min(3,S.frogCount);i++)placeFrog(Math.PI/2,yy.waist+.05-i*.09);
+  if(S.frogPos==='waist'){/* 腰側： collar frog (as in HK school changshan photos)
+     plus the remaining frogs down the right waist side seam, so the
+     full count shows and the clean front stays unbroken. */
+   placeFrog(0,yy.neck-.066,.013,0,1.45);
+   const nw=Math.max(0,S.frogCount-1);
+   for(let i=0;i<nw;i++){const f=nw===1?.5:i/(nw-1);
+    placeFrog(Math.PI/2-.38,yy.waist+.14-f*.30,.009,0,1.45);}}
   if((S.frogPos==='slit'||S.frogPos==='all')&&slitEff()>0)
    for(const side of slitSidesList())
     /* Seated on cloth at the slit top, spanning the front panel edge
@@ -3297,16 +3312,74 @@ function buildAccessories(){disposeGroup(accessories);const yy=Y();
        floating detached from the draped cloth in sitting pose). */
     placeFrog(side-Math.sign(side)*slitHalfAt(0)*.45,hemY()+slitEff()/100+.004,.004);}
  if(S.closure==='hiddenFrog'||S.closure==='metal'){
-  const dotMat=new THREE.MeshStandardMaterial({color:S.closure==='metal'?0xb8b8c0:S.frogColor,metalness:S.closure==='metal'?.9:0,roughness:.35});
-  const pts=path.length?path:[[0,yy.neck],[.4,yy.bust],[1.2,yy.waist]];
-  for(let i=0;i<Math.max(3,S.frogCount);i++){const f=i/(Math.max(3,S.frogCount)-1);
-   const seg=Math.min(pts.length-2,Math.floor(f*(pts.length-1))),lf=f*(pts.length-1)-seg;
-   const th=pts[seg][0]+(pts[seg+1][0]-pts[seg][0])*lf,y=pts[seg][1]+(pts[seg+1][1]-pts[seg][1])*lf;
-   const d=new THREE.Mesh(new THREE.SphereGeometry(.0065,14,10),dotMat);
-   d.position.set(...surf(th-.10,y,.002));accessories.add(d);}
-  if(S.closure==='metal'){const pts2=[];for(let i=0;i<=8;i++)pts2.push(surf(Math.PI/2,yy.waist+.08-i*.025,.006));
-   const t=tube(pts2,.0035,dotMat);if(t)accessories.add(t);}}
- if(S.closure==='backZip'||S.placket==='none'){
+  /* Remade hidden closures: NO buttons/frogs on the outer surface.
+     The clean 斜襟 seam line is the only front feature; the fasteners
+     sit on the UNDERSIDE of the placket edge (small flattened snap
+     discs / cloth frog bumps tucked just inside the edge, visible
+     only as a subtle shadow bump at close zoom). Metal adds a fine
+     waist-side invisible zip: fabric tape, tiny teeth, small pull. */
+  const metal=S.closure==='metal';
+  const pts=path.length?path:[[0,yy.neck-.048],[.24,yy.neck-.073],[.52,yy.bust+.07],[.82,yy.bust],[1.12,yy.waist+.05],[1.38,yy.waist-.10]];
+  const spline=new THREE.CatmullRomCurve3(pts.map(([t,y])=>new THREE.Vector3(t,y,0)));
+  /* seam line: thin, fabric-toned (darker shade of base), hugging cloth */
+  const seamMat=new THREE.MeshStandardMaterial({color:new THREE.Color(S.baseColor).multiplyScalar(.55),roughness:.8});
+  const seamPts=spline.getPoints(48).map(p=>{const sn=surfNormal(p.x,p.y,.0015);
+   return sn.p.map((v,i)=>v+sn.n[i]*.0018);});
+  const seam=tube(seamPts,.0016,seamMat);if(seam)accessories.add(seam);
+  /* underside fasteners */
+  const snapMat=new THREE.MeshStandardMaterial({color:metal?0x8a8d94:S.frogColor,
+   metalness:metal?.92:0,roughness:metal?.32:.75});
+  const nSnap=Math.max(3,S.frogCount);
+  for(let i=0;i<nSnap;i++){const f=nSnap===1?.08:.04+i/(nSnap-1)*.90;
+   const p=spline.getPoint(f);
+   /* tucked inside the edge: theta offset toward the overlap underside,
+      sunk well below the cloth surface — at -1mm the flat disc edges
+      poked through the curved/folded chest cloth as dark metal spots
+      on the front (hidden snaps must be hidden). */
+   const sn=surfNormal(p.x-.085,p.y,-.005);
+   const d=new THREE.Mesh(new THREE.CylinderGeometry(metal?.0048:.0068,metal?.0048:.0068,.0022,18),snapMat);
+   d.position.set(sn.p[0]-sn.n[0]*.001,sn.p[1]-sn.n[1]*.001,sn.p[2]-sn.n[2]*.001);
+   d.lookAt(d.position.x+sn.n[0],d.position.y+sn.n[1],d.position.z+sn.n[2]);
+   d.rotateX(Math.PI/2);accessories.add(d);
+   if(metal){/* snap socket ring, even smaller, beside the stud */
+    const sn2=surfNormal(p.x-.125,p.y,-.0055);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(.0034,.0011,8,18),snapMat);
+    ring.position.set(sn2.p[0]-sn2.n[0]*.001,sn2.p[1]-sn2.n[1]*.001,sn2.p[2]-sn2.n[2]*.001);
+    ring.lookAt(ring.position.x+sn2.n[0],ring.position.y+sn2.n[1],ring.position.z+sn2.n[2]);
+    accessories.add(ring);}}
+  if(metal){
+   /* waist-side invisible zip at the right side seam: two fabric tape
+      strips, fine alternating teeth, small pull tab at the top */
+   const tapeMat=new THREE.MeshStandardMaterial({color:new THREE.Color(S.baseColor).multiplyScalar(.82),roughness:.85});
+   const teethMat=new THREE.MeshStandardMaterial({color:0x9a9da4,metalness:.85,roughness:.38});
+   const y0=yy.waist+.10,y1=yy.hip-.06,nT=26;
+   /* Invisible zip: tape and teeth sit IN the seam groove, sunk to
+      the cloth surface — proud of it they read as a black dotted
+      shard line down the waist silhouette in front view. Only the
+      slider/pull show, as on a real concealed zip. */
+   for(const dth of[-.030,.030]){
+    const tapePts=[];for(let i=0;i<=12;i++){const y=y0+(y1-y0)*i/12;
+     const sn=surfNormal(Math.PI/2-.34+dth,y,-.001);
+     tapePts.push(sn.p.map((v,j)=>v-sn.n[j]*.0008));}
+    const tape=tube(tapePts,.0022,tapeMat);if(tape)accessories.add(tape);}
+   for(let i=0;i<nT;i++){const y=y0+(y1-y0)*(i+.5)/nT;
+    const sn=surfNormal(Math.PI/2-.34+(i%2?.009:-.009),y,-.0015);
+    const tooth=new THREE.Mesh(new THREE.BoxGeometry(.0036,.0040,.0018),teethMat);
+    tooth.position.set(sn.p[0]-sn.n[0]*.0004,sn.p[1]-sn.n[1]*.0004,sn.p[2]-sn.n[2]*.0004);
+    tooth.lookAt(tooth.position.x+sn.n[0],tooth.position.y+sn.n[1],tooth.position.z+sn.n[2]);
+    accessories.add(tooth);}
+   /* slider + pull tab at zip top */
+   const snT=surfNormal(Math.PI/2-.34,y0+.004,.001);
+   const slider=new THREE.Mesh(new THREE.BoxGeometry(.007,.011,.0035),teethMat);
+   slider.position.set(snT.p[0]+snT.n[0]*.002,snT.p[1]+snT.n[1]*.002,snT.p[2]+snT.n[2]*.002);
+   slider.lookAt(slider.position.x+snT.n[0],slider.position.y+snT.n[1],slider.position.z+snT.n[2]);
+   accessories.add(slider);
+   const snP=surfNormal(Math.PI/2-.34,y0-.020,.001);
+   const pull=new THREE.Mesh(new THREE.TorusGeometry(.006,.0016,8,20),teethMat);
+   pull.position.set(snP.p[0]+snP.n[0]*.004,snP.p[1]+snP.n[1]*.004,snP.p[2]+snP.n[2]*.004);
+   pull.lookAt(pull.position.x+snP.n[0],pull.position.y+snP.n[1],pull.position.z+snP.n[2]);
+   pull.scale.set(.72,1.25,1);accessories.add(pull);}}
+ if(S.closure==='backZip'||(S.placket==='none'&&S.closure!=='metal'&&S.closure!=='hiddenFrog')){
   const zipMat=new THREE.MeshStandardMaterial({color:0x444444,roughness:.4,metalness:.6});
   const pts=[];for(let i=0;i<=10;i++)pts.push(surf(Math.PI,yy.neck-.02-i*(yy.neck-yy.hip)/10,.006));
   const t=tube(pts,.004,zipMat);if(t)accessories.add(t);}
@@ -3323,9 +3396,11 @@ function buildAccessories(){disposeGroup(accessories);const yy=Y();
    new THREE.MeshStandardMaterial({color:0xc9a45c,metalness:.8,roughness:.3}));
   buckle.position.set(0,yy.waist,2*depthShare(yy.waist)*rz+.02);
   buckle.rotation.z=Math.PI/4;accessories.add(buckle);}
- if(S.pockets)for(const side of[Math.PI/2,-Math.PI/2]){
-  const pts=[surf(side-.35,yy.hip+.02,.008),surf(side-.3,yy.hip-.12,.008)];
-  const t=tube(pts,.004,pipeMat);if(t)accessories.add(t);}
+ if(S.pockets){const pocketMat=new THREE.MeshStandardMaterial(
+   {color:new THREE.Color(S.baseColor).multiplyScalar(.62),roughness:.85});
+  for(const side of[Math.PI/2,-Math.PI/2]){
+   const pts=[surf(side-.35,yy.hip+.02,.004),surf(side-.3,yy.hip-.12,.004)];
+   const t=tube(pts,.0018,pocketMat);if(t)accessories.add(t);}}
  if(S.embroidery){const em=new THREE.MeshStandardMaterial({color:S.pipingColor,roughness:.4,metalness:.35});
   const spots=S.embroideryPos==='chest'?[[.40,yy.bust+.035]]:S.embroideryPos==='hem'?[[0,hemY()+.14],[.8,hemY()+.1],[-.8,hemY()+.1]]
    :S.embroideryPos==='collar'?[[.3,yy.neck-.06],[-.3,yy.neck-.06]]
@@ -3409,7 +3484,7 @@ function specText(){const fab=FABRICS[S.fabric],L=(k,v)=>LABELS[k]?.[v]||v;
 領：${L('collar',S.collar)}｜領高 ${S.collarH} cm｜領挺度 ${S.collarStiff}%｜領邊緄邊 ${S.collarPiping?'有':'無'}
 袖：${L('sleeve',S.sleeve)}｜袖長 ${S.sleeveLen} cm｜袖寬 ${S.sleeveW}%｜袖口緄邊 ${S.cuffPiping?'有':'無'}
 襟：${L('placket',S.placket)}｜緄邊 ${S.pipingRows} 行，寬 ${S.pipingW} mm，顏色 ${S.pipingColor}${S.laceTrim?'｜蕾絲飾邊':''}${S.embroidery?'｜刺繡（'+L('embroideryPos',S.embroideryPos)+'）':''}
-扣合：${L('closure',S.closure)}
+扣合：${L('closure',S.closure)}${S.closure==='metal'?'（子母扣縫於領口及斜襟內側，正面無外露鈕；腰側隱形拉鏈，拉牌藏於腰側縫）':S.closure==='hiddenFrog'?'（花鈕縫於襟體內側暗折／雙層布料之間）':''}
 花鈕：${L('frogStyle',S.frogStyle)}｜數量 ${S.frogCount}｜大小 ${S.frogSize}%｜顏色 ${S.frogColor}｜材質 ${L('frogMaterial',S.frogMaterial)}｜位置 ${L('frogPos',S.frogPos)}
 開衩：${S.slit} cm${S.slit>slitEff()+1?'（預覽上限 '+Math.round(slitEff())+' cm，衩頭至胯）':''}｜${L('slitSides',S.slitSides)}｜${L('slitShape',S.slitShape)}｜衩邊緄邊 ${S.slitPiping?'有':'無'}｜衩頭三角套結加固 ${S.slitReinforce?'有（必須）':'無（不建議）'}
 預覽姿勢：${poseZh}｜坐姿後襬：${L('backHem',S.backHem)}\n其他：${S.belt?'腰帶 '+S.beltColor+'｜':''}${S.pockets?'隱形側袋｜':''}${S.safetyShorts?'配安全褲／底裙｜':''}鞋：${L('shoe',S.shoe)}${S.shoe!=='none'?' '+S.shoeColor+'，跟高約 '+(S.shoe==='high'?'7':'3.5')+' cm':''}｜爆衩相對風險估計 ${riskScore()}/100
@@ -3484,11 +3559,17 @@ function rebuild(){const fab=FABRICS[S.fabric];
  applyFabric();
  liningMat.color.set(S.liningColor).multiplyScalar(S.pose==='cross'?.26:S.pose==='walk'?.28:.38); /* shaded but not flat grey; cross lift exposes the band, so shade it deeper there */liningMat.emissive.set(S.liningColor).multiplyScalar(.004);
  /* With a lining, the outer cloth is FrontSide only and the lining
-    mesh (BackSide, same geometry) is the one continuous inner
-    surface seen inside the slit / under the hem. DoubleSide outer
-    cloth fought the lining for back faces, showing pink lining
-    patches through folded lap triangles. */
- garmentMat.side=S.lining?THREE.FrontSide:THREE.DoubleSide;
+    mesh (BackSide, narrow band subset) is the inner surface seen
+    inside the slit / under the hem — EXCEPT sitting, where the
+    folded drape's underside triangles at the hip crease and
+    buttock side are back-facing from every normal viewpoint and
+    FrontSide culling tore skin/background holes in the cloth
+    (school sitting close-up). Sitting outer cloth is DoubleSide so
+    fold undersides render as cloth; the lining band keeps depth
+    priority (polygonOffset -4 vs garment -2) so the cream slit/hem
+    strip still shows over the cloth backface, and the slit opening
+    itself stays open (no lining sail: the band is unchanged). */
+ garmentMat.side=(S.lining&&!isSitting())?THREE.FrontSide:THREE.DoubleSide;
  /* Geometry cache: fabric/colour/sheen/collar/placket/frog edits do
     not change the cloth mesh — rebuilding it (1.2s sitting in the
     harness) on every slider tick made the panel feel frozen. Only
@@ -3515,7 +3596,7 @@ function rebuild(){const fab=FABRICS[S.fabric];
  $('#fabricNote').textContent=fab.note;
  $('#closureNote').textContent={frog:'傳統花鈕兼具扣合與裝飾，手工盤結。',
   hiddenFrog:'隱藏花鈕縫製在領口或襟體內側的暗折、滾邊或雙層布料之間，正面只見緄邊線條。',
-  metal:'領口及斜襟內部以暗金屬子母扣扣合，腰側另設隱藏式拉鏈，穿脫方便。',
+  metal:'領口及斜襟內部以暗金屬子母扣扣合（正面只見乾淨斜襟線，無外露鈕），腰側另設隱形拉鏈（細齒＋小拉牌），穿脫方便。',
   backZip:'正面無扣無襟線，背部隱形拉鏈開合。',
   backButtons:'正面無扣，背部以連衣裙鈕扣逐粒扣合。'}[S.closure];
  if(nedo.on){clearTimeout(nedo.timer);nedo.timer=setTimeout(()=>startNedo(true),900);}}
@@ -3536,6 +3617,7 @@ $$('[data-k]').forEach(el=>{el.addEventListener('input',()=>{const k=el.dataset.
    if(MEASURE_KEYS.includes(k)&&unit==='in')v*=2.54;S[k]=v;}
   else S[k]=el.value;
   if(k==='fabric'){const f=FABRICS[S.fabric];S.sheen=f.sheen;S.stiffness=f.stiff;S.elasticity=f.elas;syncInputs();}
+  if(k==='closure'&&S.closure==='metal'&&S.placket==='none'){S.placket='slant';syncInputs();}
   syncValsOnly();rebuild();});});
 function syncValsOnly(){$$('[data-val]').forEach(el=>{const k=el.dataset.val;
   el.textContent=k==='length'||k==='slit'||k==='sleeveLen'?S[k]+' cm':
@@ -3546,9 +3628,16 @@ $('#slitPreset').onchange=e=>{if(e.target.value){S.slit=+e.target.value;syncInpu
 $('#unitCm').onclick=()=>{unit='cm';$('#unitCm').classList.add('on');$('#unitIn').classList.remove('on');syncInputs();};
 $('#unitIn').onclick=()=>{unit='in';$('#unitIn').classList.add('on');$('#unitCm').classList.remove('on');syncInputs();};
 const PRESETS={
- school:{type:'changshan',fit:'regular',length:108,hem:'straight',ease:6,slit:32,slitSides:'both',slitShape:'curved',
-  fabric:'school',baseColor:'#a8c8e8',pipingColor:'#ffffff',pipingRows:1,collar:'standard',collarH:4,sleeve:'cross',sleeveLen:24,
-  placket:'slant',closure:'frog',frogStyle:'bar',frogCount:5,frogSize:100,frogColor:'#7fa8c9',lining:true,liningColor:'#ffffff',safetyShorts:true,embroidery:false,belt:false,pockets:false,laceTrim:false,shoe:'low',shoeColor:'#1c1a1a',patScale:4,pattern:'plain'},
+ school:{type:'changshan',fit:'regular',length:108,hem:'straight',ease:6,
+  height:163,bust:86,waist:68,hip:92,shoulder:38,neck:34,shoe:'high',shoeColor:'#1c1a1a',
+  slit:37,slitSides:'both',slitShape:'curved',slitReinforce:false,slitPiping:false,
+  fabric:'school',baseColor:'#8fc7f2',sheen:12,stiffness:50,elasticity:6,lining:true,liningColor:'#ffffff',
+  collar:'round',collarH:4,collarStiff:70,collarPiping:true,
+  sleeve:'cap',sleeveLen:2,sleeveW:98,cuffPiping:false,
+  placket:'none',pipingRows:0,pipingW:6,pipingColor:'#ffffff',laceTrim:false,embroidery:false,embroideryPos:'chest',
+  closure:'frog',frogStyle:'bar',frogCount:5,frogSize:100,frogColor:'#8fc7f2',frogMaterial:'cord',frogPos:'waist',
+  belt:false,beltColor:'#2b231c',pockets:true,safetyShorts:true,
+  patScale:4,patRot:0,patOX:0,patOY:0,pattern:'plain'},
  shanghai:{type:'cheongsam',fit:'tight',length:128,hem:'straight',ease:2.5,slit:48,fabric:'silk',baseColor:'#14532d',
   pipingColor:'#c9a45c',pipingRows:2,collar:'high',collarH:4.6,sleeve:'short',sleeveLen:16,placket:'slant',
   closure:'frog',frogStyle:'ruyi',frogCount:6,frogSize:100,frogColor:'#c9a45c',embroidery:false,belt:false,pockets:false,laceTrim:false,safetyShorts:false,shoe:'high',shoeColor:'#1c1a1a',patScale:4.2,pattern:'peony'},
@@ -3556,8 +3645,8 @@ const PRESETS={
   pipingColor:'#e5c15c',pipingRows:2,collar:'yuanbao',collarH:4.2,sleeve:'threequarter',sleeveLen:42,placket:'double',
   closure:'frog',frogStyle:'doublejoy',frogCount:7,frogSize:100,frogColor:'#e5c15c',embroidery:true,embroideryPos:'chest',belt:false,pockets:false,laceTrim:false,safetyShorts:false,shoe:'high',shoeColor:'#a31621',patScale:4,pattern:'cloud'},
  modern:{type:'cheongsam',fit:'regular',length:112,hem:'straight',ease:4,slit:36,fabric:'stretch',baseColor:'#22242a',
-  pipingColor:'#22242a',pipingRows:0,collar:'low',collarH:3,sleeve:'sleeveless',sleeveLen:0,placket:'none',
-  closure:'metal',frogCount:4,frogSize:100,frogColor:'#43464e',cuffPiping:false,embroidery:false,belt:false,pockets:false,laceTrim:false,safetyShorts:false,shoe:'high',shoeColor:'#1c1a1a',liningColor:'#2a2c33',patScale:4,pattern:'plain'},
+  pipingColor:'#22242a',pipingRows:0,collar:'low',collarH:3,sleeve:'sleeveless',sleeveLen:0,placket:'slant',
+  closure:'metal',frogStyle:'bar',frogMaterial:'cord',frogPos:'placket',frogCount:4,frogSize:100,frogColor:'#43464e',cuffPiping:false,embroidery:false,belt:false,pockets:false,laceTrim:false,safetyShorts:false,shoe:'high',shoeColor:'#1c1a1a',liningColor:'#2a2c33',patScale:4,pattern:'plain'},
  summer:{type:'changshan',fit:'loose',length:115,hem:'arc',ease:9,slit:32,fabric:'linen',baseColor:'#e8e0cc',
   pipingColor:'#7fb3a3',pipingRows:1,collar:'round',collarH:3.5,sleeve:'cross',sleeveLen:26,placket:'round',
   closure:'hiddenFrog',frogStyle:'leaf',frogCount:4,frogSize:100,frogColor:'#7fb3a3',lining:false,embroidery:false,belt:false,pockets:false,laceTrim:false,safetyShorts:false,shoe:'low',shoeColor:'#c8a186',patScale:4.2,pattern:'bamboo'}};

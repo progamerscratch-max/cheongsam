@@ -252,6 +252,7 @@ footer a{color:var(--gold)}
 <label>花鈕顏色 Frog colour<input type="color" data-k="frogColor" value="#c9a45c"></label>
 <label>花鈕材質 Frog material<select data-k="frogMaterial"><option value="cord">布繩盤結</option><option value="satin">緞面繩</option><option value="metal">金屬</option><option value="jade">玉石珠</option><option value="pearl">珍珠</option></select></label>
 <label>花鈕位置 Frog position<select data-k="frogPos"><option value="placket">領口＋襟</option><option value="collar">只領口</option><option value="waist">腰側</option><option value="slit">衩口</option><option value="all">領口＋襟＋衩口</option></select></label>
+<label>花鈕側 Frog side<select data-k="frogSide"><option value="right">右側 Right</option><option value="left">左側 Left</option></select></label>
 </div><p class="note" id="closureNote"></p></div></details>
 
 <details><summary>其他客製化 Extras</summary><div class="sec"><div class="grid">
@@ -419,7 +420,7 @@ fabric:'silk',baseColor:'#7a1f2b',sheen:55,stiffness:35,elasticity:10,lining:tru
 collar:'standard',collarH:4.5,collarStiff:70,collarPiping:true,
 sleeve:'cross',sleeveLen:22,sleeveW:100,cuffPiping:true,
 placket:'slant',pipingRows:1,pipingW:6,pipingColor:'#c9a45c',laceTrim:false,embroidery:false,embroideryPos:'chest',
-closure:'frog',frogStyle:'bar',frogCount:5,frogSize:100,frogColor:'#c9a45c',frogMaterial:'cord',frogPos:'placket',
+closure:'frog',frogStyle:'bar',frogCount:5,frogSize:100,frogColor:'#c9a45c',frogMaterial:'cord',frogPos:'placket',frogSide:'right',
 belt:false,beltColor:'#2b231c',pockets:false,safetyShorts:false,shoe:'high',shoeColor:'#1c1a1a',
 patScale:4,patRot:0,patOX:0,patOY:0,patOpacity:85,patBlend:'source-over',patMode:'tile',
 pose:'stand',backHem:'sweep',patternName:'牡丹 Peony'};
@@ -461,6 +462,7 @@ closure:{frog:'傳統花鈕（盤扣）',hiddenFrog:'隱藏花鈕',metal:'金屬
 frogStyle:{bar:'一字扣',leaf:'枝葉型',endless:'盤長結',huiwen:'回紋／方形',ruyi:'如意結',gourd:'葫蘆',butterfly:'蝴蝶',plum:'梅花',shou:'壽字',doublejoy:'雙喜'},
 frogMaterial:{cord:'布繩盤結',satin:'緞面繩',metal:'金屬',jade:'玉石珠',pearl:'珍珠'},
 frogPos:{placket:'領口＋襟',collar:'只領口',waist:'腰側',slit:'衩口',all:'領口＋襟＋衩口'},
+ frogSide:{right:'右側',left:'左側'},
 embroideryPos:{chest:'胸前',hem:'下襬',collar:'領口',all:'全身散點'},
 backHem:{sweep:'掃裙（後襬壓在大腿與椅面之間）',nosweep:'不掃裙（後襬垂椅後）'},
 shoe:{none:'無鞋',low:'低跟鞋',high:'高跟鞋'}};
@@ -2895,8 +2897,9 @@ function pipingRuns(pts,radius,mat,closed=false,keepMask=null,keepAll=false){
   else{if(cur.length>=2)runs.push(cur);cur=[];if(closed&&i>=n)break;}}
  if(cur.length>=2&&cur.length<=n)runs.push(cur);
  return runs.flatMap(r=>makeTube(r,false));}
-function placketPath(){const yy=Y(),n=yy.neck-.048,b=yy.bust,w=yy.waist,h=yy.hip;
- switch(S.placket){
+function frogSideSign(){return S.frogSide==='left'?-1:1;}
+function placketPath(){const yy=Y(),n=yy.neck-.048,b=yy.bust,w=yy.waist,h=yy.hip,sg=frogSideSign();
+ const base=(()=>{switch(S.placket){
  case 'slant':return[[0,n],[.24,n-.025],[.52,b+.07],[.82,b],[1.12,w+.05],[1.38,w-.10]];
  case 'square':return[[0,n],[.42,n-.008],[.56,n-.03],[.58,b+.03],[.72,b-.05],[1.10,w+.01],[1.34,w-.06]];
  case 'round':return[[0,n],[.30,n-.04],[.55,b+.05],[.72,b-.05],[1.05,w+.02],[1.30,w-.07]];
@@ -2904,7 +2907,8 @@ function placketPath(){const yy=Y(),n=yy.neck-.048,b=yy.bust,w=yy.waist,h=yy.hip
  case 'double':return[[0,n],[.18,n-.03],[.40,b+.06],[.58,b-.01],[.74,w+.05],[.88,w-.05]];
  case 'pipa':return[[0,n],[.36,n-.045],[.66,b+.04],[.78,b-.06],[.70,b-.16],[1.02,w+.01],[1.34,w-.09]];
  case 'ruyi':return[[0,n],[.26,n-.015],[.50,b+.065],[.38,b+.005],[.52,b-.075],[.88,w+.03],[1.32,w-.08]];
- default:return[];}}
+ default:return[];}})();
+ return base.map(([t,y])=>[sg*t,y]);}
 function frogMesh(){const g=new THREE.Group(),s=S.frogSize/100*.60; /* real 盤扣 ~4-5cm across; the old scale read as pretzels/rings on the chest */
  const mats={cord:new THREE.MeshStandardMaterial({color:S.frogColor,roughness:.75}),
   satin:new THREE.MeshStandardMaterial({color:S.frogColor,roughness:.3}),
@@ -3299,12 +3303,12 @@ function buildAccessories(){disposeGroup(accessories);const yy=Y();
    else placeFrog(0,yy.neck-.052,.008); /* 無襟： collar frog only, back closure */}
   if(S.frogPos==='collar')placeFrog(0,yy.neck-.048,.010);
   if(S.frogPos==='waist'){/* 腰側： collar frog (as in HK school changshan photos)
-     plus the remaining frogs down the right waist side seam, so the
+     plus the remaining frogs down the chosen-side waist seam, so the
      full count shows and the clean front stays unbroken. */
    placeFrog(0,yy.neck-.066,.013,0,1.45);
    const nw=Math.max(0,S.frogCount-1);
    for(let i=0;i<nw;i++){const f=nw===1?.5:i/(nw-1);
-    placeFrog(Math.PI/2-.38,yy.waist+.14-f*.30,.009,0,1.45);}}
+    placeFrog(frogSideSign()*(Math.PI/2-.38),yy.waist+.14-f*.30,.009,0,1.45);}}
   if((S.frogPos==='slit'||S.frogPos==='all')&&slitEff()>0)
    for(const side of slitSidesList())
     /* Seated on cloth at the slit top, spanning the front panel edge
@@ -3319,7 +3323,8 @@ function buildAccessories(){disposeGroup(accessories);const yy=Y();
      only as a subtle shadow bump at close zoom). Metal adds a fine
      waist-side invisible zip: fabric tape, tiny teeth, small pull. */
   const metal=S.closure==='metal';
-  const pts=path.length?path:[[0,yy.neck-.048],[.24,yy.neck-.073],[.52,yy.bust+.07],[.82,yy.bust],[1.12,yy.waist+.05],[1.38,yy.waist-.10]];
+  const sg=frogSideSign();
+   const pts=path.length?path:[[0,yy.neck-.048],[.24,yy.neck-.073],[.52,yy.bust+.07],[.82,yy.bust],[1.12,yy.waist+.05],[1.38,yy.waist-.10]].map(([t,y])=>[sg*t,y]);
   const spline=new THREE.CatmullRomCurve3(pts.map(([t,y])=>new THREE.Vector3(t,y,0)));
   /* seam line: thin, fabric-toned (darker shade of base), hugging cloth */
   const seamMat=new THREE.MeshStandardMaterial({color:new THREE.Color(S.baseColor).multiplyScalar(.55),roughness:.8});
@@ -3336,19 +3341,19 @@ function buildAccessories(){disposeGroup(accessories);const yy=Y();
       sunk well below the cloth surface — at -1mm the flat disc edges
       poked through the curved/folded chest cloth as dark metal spots
       on the front (hidden snaps must be hidden). */
-   const sn=surfNormal(p.x-.085,p.y,-.005);
+   const sn=surfNormal(p.x-sg*.085,p.y,-.005);
    const d=new THREE.Mesh(new THREE.CylinderGeometry(metal?.0048:.0068,metal?.0048:.0068,.0022,18),snapMat);
    d.position.set(sn.p[0]-sn.n[0]*.001,sn.p[1]-sn.n[1]*.001,sn.p[2]-sn.n[2]*.001);
    d.lookAt(d.position.x+sn.n[0],d.position.y+sn.n[1],d.position.z+sn.n[2]);
    d.rotateX(Math.PI/2);accessories.add(d);
    if(metal){/* snap socket ring, even smaller, beside the stud */
-    const sn2=surfNormal(p.x-.125,p.y,-.0055);
+    const sn2=surfNormal(p.x-sg*.125,p.y,-.0055);
     const ring=new THREE.Mesh(new THREE.TorusGeometry(.0034,.0011,8,18),snapMat);
     ring.position.set(sn2.p[0]-sn2.n[0]*.001,sn2.p[1]-sn2.n[1]*.001,sn2.p[2]-sn2.n[2]*.001);
     ring.lookAt(ring.position.x+sn2.n[0],ring.position.y+sn2.n[1],ring.position.z+sn2.n[2]);
     accessories.add(ring);}}
   if(metal){
-   /* waist-side invisible zip at the right side seam: two fabric tape
+   /* waist-side invisible zip at the chosen side seam: two fabric tape
       strips, fine alternating teeth, small pull tab at the top */
    const tapeMat=new THREE.MeshStandardMaterial({color:new THREE.Color(S.baseColor).multiplyScalar(.82),roughness:.85});
    const teethMat=new THREE.MeshStandardMaterial({color:0x9a9da4,metalness:.85,roughness:.38});
@@ -3359,22 +3364,22 @@ function buildAccessories(){disposeGroup(accessories);const yy=Y();
       slider/pull show, as on a real concealed zip. */
    for(const dth of[-.030,.030]){
     const tapePts=[];for(let i=0;i<=12;i++){const y=y0+(y1-y0)*i/12;
-     const sn=surfNormal(Math.PI/2-.34+dth,y,-.001);
+     const sn=surfNormal(sg*(Math.PI/2-.34)+dth,y,-.001);
      tapePts.push(sn.p.map((v,j)=>v-sn.n[j]*.0008));}
     const tape=tube(tapePts,.0022,tapeMat);if(tape)accessories.add(tape);}
    for(let i=0;i<nT;i++){const y=y0+(y1-y0)*(i+.5)/nT;
-    const sn=surfNormal(Math.PI/2-.34+(i%2?.009:-.009),y,-.0015);
+    const sn=surfNormal(sg*(Math.PI/2-.34)+(i%2?.009:-.009),y,-.0015);
     const tooth=new THREE.Mesh(new THREE.BoxGeometry(.0036,.0040,.0018),teethMat);
     tooth.position.set(sn.p[0]-sn.n[0]*.0004,sn.p[1]-sn.n[1]*.0004,sn.p[2]-sn.n[2]*.0004);
     tooth.lookAt(tooth.position.x+sn.n[0],tooth.position.y+sn.n[1],tooth.position.z+sn.n[2]);
     accessories.add(tooth);}
    /* slider + pull tab at zip top */
-   const snT=surfNormal(Math.PI/2-.34,y0+.004,.001);
+   const snT=surfNormal(sg*(Math.PI/2-.34),y0+.004,.001);
    const slider=new THREE.Mesh(new THREE.BoxGeometry(.007,.011,.0035),teethMat);
    slider.position.set(snT.p[0]+snT.n[0]*.002,snT.p[1]+snT.n[1]*.002,snT.p[2]+snT.n[2]*.002);
    slider.lookAt(slider.position.x+snT.n[0],slider.position.y+snT.n[1],slider.position.z+snT.n[2]);
    accessories.add(slider);
-   const snP=surfNormal(Math.PI/2-.34,y0-.020,.001);
+   const snP=surfNormal(sg*(Math.PI/2-.34),y0-.020,.001);
    const pull=new THREE.Mesh(new THREE.TorusGeometry(.006,.0016,8,20),teethMat);
    pull.position.set(snP.p[0]+snP.n[0]*.004,snP.p[1]+snP.n[1]*.004,snP.p[2]+snP.n[2]*.004);
    pull.lookAt(pull.position.x+snP.n[0],pull.position.y+snP.n[1],pull.position.z+snP.n[2]);
@@ -3485,7 +3490,7 @@ function specText(){const fab=FABRICS[S.fabric],L=(k,v)=>LABELS[k]?.[v]||v;
 袖：${L('sleeve',S.sleeve)}｜袖長 ${S.sleeveLen} cm｜袖寬 ${S.sleeveW}%｜袖口緄邊 ${S.cuffPiping?'有':'無'}
 襟：${L('placket',S.placket)}｜緄邊 ${S.pipingRows} 行，寬 ${S.pipingW} mm，顏色 ${S.pipingColor}${S.laceTrim?'｜蕾絲飾邊':''}${S.embroidery?'｜刺繡（'+L('embroideryPos',S.embroideryPos)+'）':''}
 扣合：${L('closure',S.closure)}${S.closure==='metal'?'（子母扣縫於領口及斜襟內側，正面無外露鈕；腰側隱形拉鏈，拉牌藏於腰側縫）':S.closure==='hiddenFrog'?'（花鈕縫於襟體內側暗折／雙層布料之間）':''}
-花鈕：${L('frogStyle',S.frogStyle)}｜數量 ${S.frogCount}｜大小 ${S.frogSize}%｜顏色 ${S.frogColor}｜材質 ${L('frogMaterial',S.frogMaterial)}｜位置 ${L('frogPos',S.frogPos)}
+花鈕：${L('frogStyle',S.frogStyle)}｜數量 ${S.frogCount}｜大小 ${S.frogSize}%｜顏色 ${S.frogColor}｜材質 ${L('frogMaterial',S.frogMaterial)}｜位置 ${L('frogPos',S.frogPos)}｜花鈕側 ${L('frogSide',S.frogSide||'right')}
 開衩：${S.slit} cm${S.slit>slitEff()+1?'（預覽上限 '+Math.round(slitEff())+' cm，衩頭至胯）':''}｜${L('slitSides',S.slitSides)}｜${L('slitShape',S.slitShape)}｜衩邊緄邊 ${S.slitPiping?'有':'無'}｜衩頭三角套結加固 ${S.slitReinforce?'有（必須）':'無（不建議）'}
 預覽姿勢：${poseZh}｜坐姿後襬：${L('backHem',S.backHem)}\n其他：${S.belt?'腰帶 '+S.beltColor+'｜':''}${S.pockets?'隱形側袋｜':''}${S.safetyShorts?'配安全褲／底裙｜':''}鞋：${L('shoe',S.shoe)}${S.shoe!=='none'?' '+S.shoeColor+'，跟高約 '+(S.shoe==='high'?'7':'3.5')+' cm':''}｜爆衩相對風險估計 ${riskScore()}/100
 製作 notes：
@@ -3598,7 +3603,7 @@ function rebuild(){const fab=FABRICS[S.fabric];
   hiddenFrog:'隱藏花鈕縫製在領口或襟體內側的暗折、滾邊或雙層布料之間，正面只見緄邊線條。',
   metal:'領口及斜襟內部以暗金屬子母扣扣合（正面只見乾淨斜襟線，無外露鈕），腰側另設隱形拉鏈（細齒＋小拉牌），穿脫方便。',
   backZip:'正面無扣無襟線，背部隱形拉鏈開合。',
-  backButtons:'正面無扣，背部以連衣裙鈕扣逐粒扣合。'}[S.closure];
+  backButtons:'正面無扣，背部以連衣裙鈕扣逐粒扣合。'}[S.closure]+(S.closure==='backZip'||S.closure==='backButtons'?'':' 花鈕／襟線位於'+(S.frogSide==='left'?'左側':'右側')+'。');
  if(nedo.on){clearTimeout(nedo.timer);nedo.timer=setTimeout(()=>startNedo(true),900);}}
 /* UI binding */
 const MEASURE_KEYS=['height','bust','waist','hip','shoulder','neck'];
@@ -3617,7 +3622,7 @@ $$('[data-k]').forEach(el=>{el.addEventListener('input',()=>{const k=el.dataset.
    if(MEASURE_KEYS.includes(k)&&unit==='in')v*=2.54;S[k]=v;}
   else S[k]=el.value;
   if(k==='fabric'){const f=FABRICS[S.fabric];S.sheen=f.sheen;S.stiffness=f.stiff;S.elasticity=f.elas;syncInputs();}
-  if(k==='closure'&&S.closure==='metal'&&S.placket==='none'){S.placket='slant';syncInputs();}
+  if(k==='closure'&&(S.closure==='metal'||S.closure==='hiddenFrog')&&S.placket==='none'){S.placket='slant';syncInputs();}
   syncValsOnly();rebuild();});});
 function syncValsOnly(){$$('[data-val]').forEach(el=>{const k=el.dataset.val;
   el.textContent=k==='length'||k==='slit'||k==='sleeveLen'?S[k]+' cm':
@@ -3634,22 +3639,22 @@ const PRESETS={
   fabric:'school',baseColor:'#8fc7f2',sheen:12,stiffness:50,elasticity:6,lining:true,liningColor:'#ffffff',
   collar:'round',collarH:4,collarStiff:70,collarPiping:true,
   sleeve:'cap',sleeveLen:2,sleeveW:98,cuffPiping:false,
-  placket:'none',pipingRows:0,pipingW:6,pipingColor:'#ffffff',laceTrim:false,embroidery:false,embroideryPos:'chest',
-  closure:'frog',frogStyle:'bar',frogCount:5,frogSize:100,frogColor:'#8fc7f2',frogMaterial:'cord',frogPos:'waist',
+  placket:'slant',pipingRows:0,pipingW:6,pipingColor:'#ffffff',laceTrim:false,embroidery:false,embroideryPos:'chest',
+  closure:'hiddenFrog',frogStyle:'bar',frogCount:5,frogSize:100,frogColor:'#8fc7f2',frogMaterial:'cord',frogPos:'waist',frogSide:'right',
   belt:false,beltColor:'#2b231c',pockets:true,safetyShorts:true,
   patScale:4,patRot:0,patOX:0,patOY:0,pattern:'plain'},
  shanghai:{type:'cheongsam',fit:'tight',length:128,hem:'straight',ease:2.5,slit:48,fabric:'silk',baseColor:'#14532d',
   pipingColor:'#c9a45c',pipingRows:2,collar:'high',collarH:4.6,sleeve:'short',sleeveLen:16,placket:'slant',
-  closure:'frog',frogStyle:'ruyi',frogCount:6,frogSize:100,frogColor:'#c9a45c',embroidery:false,belt:false,pockets:false,laceTrim:false,safetyShorts:false,shoe:'high',shoeColor:'#1c1a1a',patScale:4.2,pattern:'peony'},
+  closure:'frog',frogStyle:'ruyi',frogSide:'right',frogCount:6,frogSize:100,frogColor:'#c9a45c',embroidery:false,belt:false,pockets:false,laceTrim:false,safetyShorts:false,shoe:'high',shoeColor:'#1c1a1a',patScale:4.2,pattern:'peony'},
  wedding:{type:'cheongsam',fit:'regular',length:138,hem:'arc',ease:3,slit:42,fabric:'brocade',baseColor:'#a31621',
   pipingColor:'#e5c15c',pipingRows:2,collar:'yuanbao',collarH:4.2,sleeve:'threequarter',sleeveLen:42,placket:'double',
-  closure:'frog',frogStyle:'doublejoy',frogCount:7,frogSize:100,frogColor:'#e5c15c',embroidery:true,embroideryPos:'chest',belt:false,pockets:false,laceTrim:false,safetyShorts:false,shoe:'high',shoeColor:'#a31621',patScale:4,pattern:'cloud'},
+  closure:'frog',frogStyle:'doublejoy',frogSide:'right',frogCount:7,frogSize:100,frogColor:'#e5c15c',embroidery:true,embroideryPos:'chest',belt:false,pockets:false,laceTrim:false,safetyShorts:false,shoe:'high',shoeColor:'#a31621',patScale:4,pattern:'cloud'},
  modern:{type:'cheongsam',fit:'regular',length:112,hem:'straight',ease:4,slit:36,fabric:'stretch',baseColor:'#22242a',
   pipingColor:'#22242a',pipingRows:0,collar:'low',collarH:3,sleeve:'sleeveless',sleeveLen:0,placket:'slant',
-  closure:'metal',frogStyle:'bar',frogMaterial:'cord',frogPos:'placket',frogCount:4,frogSize:100,frogColor:'#43464e',cuffPiping:false,embroidery:false,belt:false,pockets:false,laceTrim:false,safetyShorts:false,shoe:'high',shoeColor:'#1c1a1a',liningColor:'#2a2c33',patScale:4,pattern:'plain'},
+  closure:'metal',frogStyle:'bar',frogSide:'right',frogMaterial:'cord',frogPos:'placket',frogCount:4,frogSize:100,frogColor:'#43464e',cuffPiping:false,embroidery:false,belt:false,pockets:false,laceTrim:false,safetyShorts:false,shoe:'high',shoeColor:'#1c1a1a',liningColor:'#2a2c33',patScale:4,pattern:'plain'},
  summer:{type:'changshan',fit:'loose',length:115,hem:'arc',ease:9,slit:32,fabric:'linen',baseColor:'#e8e0cc',
   pipingColor:'#7fb3a3',pipingRows:1,collar:'round',collarH:3.5,sleeve:'cross',sleeveLen:26,placket:'round',
-  closure:'hiddenFrog',frogStyle:'leaf',frogCount:4,frogSize:100,frogColor:'#7fb3a3',lining:false,embroidery:false,belt:false,pockets:false,laceTrim:false,safetyShorts:false,shoe:'low',shoeColor:'#c8a186',patScale:4.2,pattern:'bamboo'}};
+  closure:'hiddenFrog',frogStyle:'leaf',frogSide:'right',frogCount:4,frogSize:100,frogColor:'#7fb3a3',lining:false,embroidery:false,belt:false,pockets:false,laceTrim:false,safetyShorts:false,shoe:'low',shoeColor:'#c8a186',patScale:4.2,pattern:'bamboo'}};
 $$('#presets button').forEach(b=>b.onclick=()=>{const p={...PRESETS[b.dataset.preset]};
   const pat=p.pattern;delete p.pattern;Object.assign(S,p);
   const f=FABRICS[S.fabric];S.sheen=f.sheen;S.stiffness=f.stiff;S.elasticity=f.elas;
@@ -3733,7 +3738,7 @@ $('#btnPatternPng').onclick=()=>download('cheongsam-pattern.png',tileC.toDataURL
 $('#btnJson').onclick=()=>download('cheongsam-design.json',
  URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'})));
 $('#importJson').onchange=async e=>{try{const data=JSON.parse(await e.target.files[0].text());
-  Object.assign(S,data);syncInputs();rebuild();}catch(err){alert('JSON 匯入失敗：'+err.message);}};
+  Object.assign(S,data);if(S.frogSide!=='left'&&S.frogSide!=='right')S.frogSide='right';syncInputs();rebuild();}catch(err){alert('JSON 匯入失敗：'+err.message);}};
 $('#btnCopySpec').onclick=async()=>{try{await navigator.clipboard.writeText(specText());
  $('#btnCopySpec').textContent='已複製';setTimeout(()=>$('#btnCopySpec').textContent='複製裁縫規格表 Copy spec',1500);}
  catch{alert('瀏覽器不允許複製，請手動選取規格表文字。');}};

@@ -261,7 +261,8 @@ footer a{color:var(--gold)}
 <label>緄邊行數 Piping rows<select data-k="pipingRows"><option value="0">無緄</option><option value="1" selected>單緄</option><option value="2">雙緄</option><option value="3">三緄</option></select></label>
 <label>緄邊寬度 Piping width <span class="val" data-val="pipingW"></span><input type="range" data-k="pipingW" min="2" max="14" value="6"></label>
 <label>緄邊顏色 Piping colour<input type="color" data-k="pipingColor" value="#c9a45c"></label>
-<label class="check"><input type="checkbox" data-k="thickLine">粗緄邊線 Thick piping line（預設幼線）</label>
+<label>緄邊線 Piping edge<select data-k="pipingEdge">
+<option value="none">無緄邊線 None</option><option value="thin" selected>幼緄邊線 Thin natural edge</option><option value="thick">粗緄邊線 Thick</option></select></label>
 <label class="check"><input type="checkbox" data-k="laceTrim">蕾絲花邊飾邊 Lace trim</label>
 <label class="check"><input type="checkbox" data-k="embroidery">刺繡 Embroidery</label>
 <label>刺繡位置 Embroidery at<select data-k="embroideryPos"><option value="chest">胸前</option><option value="hem">下襬</option><option value="collar">領口</option><option value="all">全身散點</option></select></label>
@@ -507,7 +508,7 @@ slit:38,slitSides:'both',slitShape:'curved',slitReinforce:true,slitPiping:true,
 fabric:'silk',baseColor:'#7a1f2b',sheen:55,stiffness:35,elasticity:10,lining:true,liningColor:'#f5ead6',
 collar:'standard',collarH:4.5,collarStiff:70,collarPiping:true,
 sleeve:'cross',sleeveLen:22,sleeveW:100,cuffPiping:true,
-placket:'slant',pipingRows:1,pipingW:6,pipingColor:'#c9a45c',thickLine:false,laceTrim:false,embroidery:false,embroideryPos:'chest',
+placket:'slant',pipingRows:1,pipingW:6,pipingColor:'#c9a45c',pipingEdge:'thin',laceTrim:false,embroidery:false,embroideryPos:'chest',
 closure:'frog',frogStyle:'bar',frogCount:5,frogSize:100,frogColor:'#c9a45c',frogMaterial:'cord',frogPos:'placket',frogSide:'right',
 belt:false,beltColor:'#2b231c',pockets:false,safetyShorts:false,underwear:'braBriefs',underwearColor:'#f3e9d7',underwearLace:true,underPreview:false,shoe:'high',shoeColor:'#1c1a1a',face:'face',
 patScale:4,patRot:0,patOX:0,patOY:0,patOpacity:85,patBlend:'source-over',patMode:'tile',
@@ -1179,7 +1180,7 @@ function resolveChair(p,theta,plain=false){if(!isSitting())return p;
    Cloth trapped under the thighs in sitting （掃裙 layer between thigh
    underside and seat) is exempt: it is meant to be under the leg. */
 let legSegCache=null,legSegKey='';
-function legSegments(){const key=S.pose+(S.pose==='walk'?Math.round(walkT*1000):0)+(burst.active?'/b'+S.burstAction+Math.round(burst.k*200)+'/'+S.burstAmp+'/'+S.burstSpec:'')+'/'+S.height+'/'+S.hip+'/'+S.shoe;
+function legSegments(){const key=S.pose+(S.pose==='walk'?Math.round(walkT*1000):0)+(burst.active?'/b'+S.burstAction+Math.round(burst.k*200)+'/'+Math.round((burst.phase%1)*200)+'/'+S.burstAmp+'/'+S.burstSpec:'')+'/'+S.height+'/'+S.hip+'/'+S.shoe;
  if(legSegCache&&legSegKey===key)return legSegCache;
  const j=jointPositions(walkT),bs=H()/1.63,k=bs*Math.pow(clamp(S.hip/92,.84,1.42),.5);
  const segs=[];
@@ -1252,8 +1253,13 @@ function resolveLegs(p,theta,plain=false){const yy=Y();
  if(p[1]>yy.hip+.01&&!(isSitting()&&p[1]<yy.hip+.13&&p[2]>.02))return p;
  /* trapped layer under thighs / cloth below seat: leave it */
  if(isSitting()&&p[1]<yy.hip-.070*(H()/1.63)&&p[2]<.24&&(theta===undefined||Math.cos(theta)<.35))return p;
- if(isSitting()){
+ if(isSitting()||burst.active){
   /* Sitting drape needs a GENTLE push, not the walking resolver.
+     Burst actions too: with a horizontal raised thigh the standing
+     resolver snapped hip-level cloth rows onto the knee-end ellipse
+     plane, dragging them into a pointed horizontal fin at the hip
+     （高抬腿／跨步／踢腿 user-visible). SDF push only translates by
+     the clearance deficit, preserving the parametric drape.
      The walking version snapped each point onto an ellipse 18mm off
      the leg, remapped a 42mm soft band, and pushed from both legs
      sequentially; on the lap that folded cloth into crumpled shards
@@ -1265,7 +1271,7 @@ function resolveLegs(p,theta,plain=false){const yy=Y();
      distance weight so the thigh->shin transition at the knee bends
      gradually instead of flipping, and one blended push replaces
      sequential per-leg pushes. */
-  let[x,y,z]=p;const clear=plain?.0025:(S.pose==='cross'?.008:.010); /* crossed thigh rides higher: more clearance or it bursts through the panel */
+  let[x,y,z]=p;const clear=plain?.0025:(S.pose==='cross'?.008:.010); /* burst: same gentle clearance */ /* crossed thigh rides higher: more clearance or it bursts through the panel */
   for(let pass=0;pass<3;pass++){
    const cands=[];
    for(const sg of legSegments()){
@@ -1743,26 +1749,62 @@ function posePoint(p,theta,plain=false){let[x,y,z]=p;const yy=Y();
    const nx=x*Math.cos(ang)+z*Math.sin(ang)+.075*t,nz=-x*Math.sin(ang)+z*Math.cos(ang);x=nx;z=nz;}
   if(S.pose==='cross'&&p[1]<yy.hip){const t=smooth(yy.hip,yy.knee,p[1]);z+=.05*t*Math.max(0,Math.cos(Math.atan2(x,z||.001)));x+=.03*t;}
  }
- if(burst.active&&theta!==undefined&&!plain&&y<yy.hip+.04){
-  /* 爆衩動作布料受力：下襬隨腿張開／抬起被扯開，衩頭附近皺褶
-     隨應變加深；坐開時裙身橫向撐寬。 */
-  const e=burst.k*clamp((S.burstAmp/100)*(.35+.65*S.burstSpec/100),0,1);
+ if(burst.active&&theta!==undefined&&y<yy.hip+.04){
+  /* 爆衩動作布料受力：裙身必須跟隨動作——高抬腿／踢腿前片被大腿
+     托起上移、開衩張開；盤腿／深蹲／一字碼骨盆下沉，下襬在地面
+     攤開 pooling；坐開橫向撐寬。舊版只有輕微橫扯，長衫像掛在
+     固定衣架上，腿在裡面動（用戶：高抬腿長衫沒有跟著上）。 */
+  const eff=burstEff(),e=burst.k*eff,g=clamp(e*1.85,0,1),ph=burst.phase%1;
   const dn=smooth(yy.hip+.04,yy.hip-.34,y),u=Math.sin(theta),f=Math.cos(theta);
-  const spread={lateral:.34,split:.62,sitSpread:.40,highLift:.16,squat:.30,
-   stepUp:.14,crossLeg:.44,sideLunge:.38,kick:.18}[S.burstAction]||.25;
-  x*=1+e*spread*dn*Math.pow(Math.abs(u),.7);
-  if(S.burstAction==='highLift'||S.burstAction==='kick'||S.burstAction==='stepUp'){
-   const liftW=Math.exp(-Math.pow((u-.72)/.55,2))*Math.max(0,f);
-   z+=e*.20*dn*liftW;y+=e*.10*dn*liftW;}
-  if(S.burstAction==='squat'||S.burstAction==='split'){
-   z+=e*.10*dn*Math.max(0,f);y-=e*.05*dn;}
-  /* tension wrinkles radiating from slit top, depth by strain */
-  const slitTopY=hemY()+slitEff()/100;
-  const wZone=Math.exp(-Math.pow((y-slitTopY)/.09,2))
-   *Math.exp(-Math.pow((Math.abs(u)-1)/.35,2));
-  const wr=Math.sin(theta*22+burst.phase*6)*.0045*wZone
-   *clamp(burst.strainCache||0,0,1.6)*burst.k;
-  x+=Math.sign(u||1)*wr;z+=wr*.6;}
+  if(!plain){
+   const spread={lateral:.34,split:.62,sitSpread:.40,highLift:.16,squat:.34,
+    stepUp:.16,crossLeg:.55,sideLunge:.42,kick:.20}[S.burstAction]||.25;
+   x*=1+e*spread*dn*Math.pow(Math.abs(u),.7);
+   if(S.burstAction==='highLift'){
+    /* front/right panel rides UP over the raised thigh, hem lifted
+       clear of the knee, slit opening beside the leg */
+    const liftW=Math.exp(-Math.pow((u-.62)/.62,2))*smooth(-.25,.75,f);
+    y+=g*.34*dn*liftW*(H()/1.63);z+=g*.24*dn*liftW*(H()/1.63);
+    x+=g*.05*dn*Math.sign(u||1)*liftW;}
+   if(S.burstAction==='kick'){
+    const ex=burstSeg(ph,.30,.48)*(1-burstSeg(ph,.58,.82));
+    const ch=burstSeg(ph,0,.30)*(1-burstSeg(ph,.62,.94));
+    const liftW=Math.exp(-Math.pow((u-.55)/.70,2))*smooth(-.35,.8,f);
+    const amt=clamp(eff*1.7,0,1);
+    y+=(ch*.20+ex*.30)*amt*dn*liftW*(H()/1.63);
+    z+=(ch*.16+ex*.30)*amt*dn*liftW*(H()/1.63);
+    x*=1+ex*amt*.22*dn*Math.abs(u); /* flare on extension */}
+   if(S.burstAction==='stepUp'){
+    const lift=burstSeg(ph,0,.30),rise=burstSeg(ph,.30,.58),
+     reset=burstSeg(ph,.84,1);
+    const liftW=Math.exp(-Math.pow((u-.62)/.62,2))*smooth(-.25,.75,f);
+    y+=lift*(1-rise)*(1-reset)*.20*dn*liftW*(H()/1.63);
+    z+=lift*(1-reset)*.16*dn*liftW*(H()/1.63);}
+   if(S.burstAction==='squat'||S.burstAction==='split'){
+    z+=g*.10*dn*Math.max(0,f);x*=1+g*.10*dn;}
+   if(S.burstAction==='crossLeg'){
+    /* garment pools around the crossed legs on the ground */
+    x*=1+g*.42*dn;z=z*(1+g*.30*dn)+g*.06*dn*Math.max(0,f);}
+   /* tension wrinkles radiating from slit top, depth by strain
+      (static shading only — no flashing lines) */
+   const slitTopY=hemY()+slitEff()/100;
+   const wZone=Math.exp(-Math.pow((y-slitTopY)/.09,2))
+    *Math.exp(-Math.pow((Math.abs(u)-1)/.35,2));
+   const wr=Math.sin(theta*22)*.0045*wZone
+    *clamp(burst.strainCache||0,0,1.6)*burst.k;
+   x+=Math.sign(u||1)*wr;z+=wr*.6;}
+  /* Floor pooling in local coords when the pelvis drops （盤腿／深蹲／
+     一字碼／側弓步）: cloth that would sink through the floor spreads
+     out on it instead. Local floor = -figure T.y (lean approx). */
+  const b=burstBody();
+  if(b.drop<-.02){
+   const floorL=-(burstFigureT().T[1])+.012;
+   if(y<floorL+.06){
+    const pool=clamp((floorL+.06-y)/.12,0,1),pf=pool*pool*(3-2*pool);
+    y=floorL+.018*(Math.log1p(Math.exp(-Math.abs((y-floorL)/.018)))
+     +Math.max((y-floorL)/.018,0));
+    if(!plain){x*=1+.34*pf;z*=1+.20*pf;
+     y+=pf*.010*Math.sin(theta*5+1.2); /* pooled folds, not a disc */}}}}
  if(S.pose==='stand'){
   /* Standing floor pooling: hems longer than the (heeled) shoulder
      height rest on the floor around the shoes instead of sinking
@@ -2463,60 +2505,137 @@ function setLimb(m,a,b){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b
  m.position.copy(mid);m.scale.set(1,Math.max(.05,len),1);
  m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());}
 
-/* 爆衩動作關節覆寫：k=0..1 動作峰值因子，eff=幅度×專項設定。
-   Base pose supplies torso/chair/garment drape; legs/arms are
-   re-posed per action so the slit top visibly takes the strain. */
+/* 爆衩動作身體變換：盤腿坐地／深蹲下沉／一字碼下壓／上樓梯上升
+   等動作，骨盆本身要移動，不能只擺腿（舊版軀幹固定站立高度，
+   盤腿浮在半空、深蹲只是屈膝）。burstBody 給出骨盆世界偏移
+   (drop/lean/shift/yaw/roll)，applyBurstBody 把它套到 figure
+   （軀幹／長衫／手臂隨之移動），burstJoints 則把膝／踝的
+   世界目標換算回 figure-local，令腳掌留在地面／台階上。 */
+function burstEff(){return clamp((S.burstAmp/100)*(.35+.65*S.burstSpec/100),0,1);}
+function burstSeg(ph,a,b){const t=clamp((ph-a)/(b-a),0,1);return t*t*(3-2*t);}
+function burstStepH(){return (.10+.26*(S.burstSpec/100))*(H()/1.63);}
+function burstBody(){
+ const zero={drop:0,lean:0,shiftX:0,shiftZ:0,yaw:0,roll:0};
+ if(!burst.active)return zero;
+ const bs=H()/1.63,yy=Y(),e=burst.k*burstEff(),ph=burst.phase%1;
+ const g=clamp(e*1.85,0,1); /* default settings reach the real pose */
+ switch(S.burstAction){
+ case 'lateral':return{...zero,drop:-.045*e*bs,roll:.02*Math.sin(ph*Math.PI*2)};
+ case 'split':return{...zero,drop:-.47*g*bs,lean:.10*g};
+ case 'highLift':return{...zero,drop:-.012*g*bs,lean:.07*g,shiftX:-.022*g*bs,roll:-.03*g};
+ case 'squat':return{...zero,drop:-.505*g*bs,lean:.40*g,shiftZ:-.165*g*bs};
+ case 'stepUp':{const lift=burstSeg(ph,0,.30),rise=burstSeg(ph,.30,.58),
+   reset=burstSeg(ph,.84,1),up=rise*(1-reset);
+   return{...zero,drop:burstStepH()*up-.018*lift*(1-rise)*bs,
+    lean:.16*lift*(1-rise)+.05*up,shiftZ:.30*up*bs,shiftX:.02*up*bs};}
+ case 'crossLeg':return{...zero,drop:-(yy.hip-.175*bs)*g,lean:.045*g};
+ case 'sideLunge':return{...zero,drop:-.285*g*bs,lean:.10*g,shiftX:.205*g*bs,roll:-.055*g};
+ case 'kick':{const ch=burstSeg(ph,0,.30)*(1-burstSeg(ph,.62,.94)),
+   ex=burstSeg(ph,.30,.48)*(1-burstSeg(ph,.58,.82));
+   return{...zero,drop:(-.022*ch+.012*ex)*bs,lean:.10*ch-.13*ex,
+    shiftX:-.030*ex*bs,yaw:-.38*ex,roll:.07*ex};}
+ default:return zero;}}
+function burstFigureT(){const b=burstBody(),yy=Y();
+ const baseY=isSitting()?sitOffset():shoeLift()*bodyScale();
+ return{b,baseY,T:[b.shiftX+yy.hip*Math.sin(b.roll),
+  baseY+b.drop+yy.hip*(1-Math.cos(b.lean)),
+  b.shiftZ-yy.hip*Math.sin(b.lean)]};}
+function applyBurstBody(){const{b,T}=burstFigureT();
+ figure.position.set(T[0],T[1],T[2]);
+ figure.rotation.set(b.lean,b.yaw,b.roll);}
+/* World target (standing-figure coords, ground y=0) -> figure-local,
+   inverting applyBurstBody so feet stay planted while pelvis moves. */
+function burstWorldToLocal(p){const{b,baseY,T}=burstFigureT();
+ let x=p[0]-T[0],y=p[1]+baseY-T[1],z=p[2]-T[2];
+ let c=Math.cos(-b.yaw),s=Math.sin(-b.yaw);
+ [x,z]=[x*c+z*s,-x*s+z*c];
+ c=Math.cos(-b.lean);s=Math.sin(-b.lean);
+ [y,z]=[y*c-z*s,y*s+z*c];
+ c=Math.cos(-b.roll);s=Math.sin(-b.roll);
+ [x,y]=[x*c-y*s,x*s+y*c];
+ return[x,y,z];}
+
+/* 爆衩動作關節覆寫：膝／踝以世界座標定義（腳掌著地／上台階／
+   盤腿貼地），再換算回 local；手臂隨軀幹（local 定義）。 */
 function burstJoints(j){
  if(!burst.active)return j;
- const yy=Y(),bs=H()/1.63,hx=hipJointX(),k=burst.k;
- const eff=clamp((S.burstAmp/100)*(.35+.65*S.burstSpec/100),0,1);
- const e=k*eff,hipY=yy.hip,kneeY=yy.knee,ankY=yy.ankle;
- const setArm=(side,lift,out)=>{const wr=side<0?'wrL':'wrR',el=side<0?'elL':'elR';
-  j[wr]=[side*(effShoulder()/200+.10*out)*bs,yy.shoulder-(.52-.34*lift)*bs,.06*bs];
-  j[el]=[side*(effShoulder()/200+.07*out)*bs,yy.shoulder-.30*bs,.02*bs];};
+ const yy=Y(),bs=H()/1.63,hx=hipJointX(),k=burst.k,ph=burst.phase%1;
+ const eff=burstEff(),e=k*eff,g=clamp(e*1.85,0,1);
+ const hipY=yy.hip,kneeY=yy.knee,ankY=yy.ankle;
+ const W=(key,p)=>{j[key]=burstWorldToLocal(p);};
+ const lerp3=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+ const setArm=(side,lift,out,fwd=0)=>{const wr=side<0?'wrL':'wrR',el=side<0?'elL':'elR';
+  j[wr]=[side*(effShoulder()/200+.10*out)*bs,yy.shoulder-(.52-.34*lift)*bs,(.06+fwd)*bs];
+  j[el]=[side*(effShoulder()/200+.07*out)*bs,yy.shoulder-.30*bs,(.02+fwd*.5)*bs];};
  switch(S.burstAction){
  case 'lateral':{const sp=e*.62;
   for(const sd of[-1,1]){const K=sd<0?'kneeL':'kneeR',A=sd<0?'ankL':'ankR';
-   j[K]=[sd*(hx*.94+sp*.34)*bs,kneeY+e*.10*bs,0];
-   j[A]=[sd*(hx*.89+sp*.72)*bs,ankY+e*.015*bs,0];}
+   W(K,[sd*(hx*.94+sp*.34)*bs,kneeY+e*.06*bs,0]);
+   W(A,[sd*(hx*.89+sp*.72)*bs,ankY,0]);}
   setArm(-1,e*.7,1);setArm(1,e*.7,1);break;}
- case 'split':{for(const sd of[-1,1]){const K=sd<0?'kneeL':'kneeR',A=sd<0?'ankL':'ankR';
-   j[K]=[sd*(hx+e*.34)*bs,kneeY-e*.20*bs,.01*bs];
-   j[A]=[sd*(hx+.04+e*.68)*bs,ankY,.01*bs];}
-  setArm(-1,.1,1.2);setArm(1,.1,1.2);break;}
+ case 'split':{ /* 一字碼：骨盆下壓近地，雙腿橫開貼地 */
+  for(const sd of[-1,1]){const K=sd<0?'kneeL':'kneeR',A=sd<0?'ankL':'ankR';
+   W(K,lerp3([sd*hx*.94,kneeY,0],[sd*.47*bs,.155*bs,.02*bs],g));
+   W(A,lerp3([sd*hx*.89,ankY,0],[sd*.79*bs,.075*bs,.02*bs],g));}
+  setArm(-1,.05,1.25,.10);setArm(1,.05,1.25,.10);break;}
  case 'sitSpread':{const ky=hipY-.045*bs;
   for(const sd of[-1,1]){const K=sd<0?'kneeL':'kneeR',A=sd<0?'ankL':'ankR';
    j[K]=[sd*(hx*.94+e*.30)*bs,ky,(.37-e*.05)*bs];
    j[A]=[sd*(hx*.89+e*.38)*bs,j[A][1],(.35-e*.03)*bs];}
   break;}
- case 'highLift':{
-  j.kneeR=[hx*bs,kneeY+e*.34*bs,e*.36*bs];
-  j.ankR=[hx*bs,ankY+e*.52*bs,(.06+e*.34)*bs];
-  setArm(-1,e*.8,1);setArm(1,.2,.6);break;}
- case 'squat':{for(const sd of[-1,1]){const K=sd<0?'kneeL':'kneeR',A=sd<0?'ankL':'ankR';
-   j[K]=[sd*(hx+e*.17)*bs,kneeY-e*.13*bs,e*.30*bs];
-   j[A]=[sd*(hx*.89+e*.10)*bs,ankY,-e*.05*bs];}
-  setArm(-1,e*.9,.7);setArm(1,e*.9,.7);break;}
- case 'stepUp':{
-  j.kneeR=[hx*bs,kneeY+e*.22*bs,e*.30*bs];
-  j.ankR=[hx*bs,ankY+e*.30*bs,e*.34*bs];
-  setArm(-1,e*.5,.9);setArm(1,.15,.6);break;}
- case 'crossLeg':{
-  j.kneeL=[-(hx+e*.22)*bs,kneeY-e*.17*bs,.14*bs];
-  j.kneeR=[(hx+e*.22)*bs,kneeY-e*.17*bs,.14*bs];
-  j.ankL=[e*.15*bs,ankY+.03*bs,.27*bs];
-  j.ankR=[-e*.15*bs,ankY+.06*bs,.31*bs];
-  setArm(-1,.25,.8);setArm(1,.25,.8);break;}
- case 'sideLunge':{
-  j.kneeR=[(hx+e*.48)*bs,kneeY-e*.16*bs,0];
-  j.ankR=[(hx+.05+e*.72)*bs,ankY,0];
-  j.kneeL=[-(hx+e*.10)*bs,kneeY-e*.20*bs,e*.22*bs];
-  j.ankL=[-hx*.89*bs,ankY,-e*.04*bs];
-  setArm(-1,e*.9,1.1);setArm(1,e*.4,.8);break;}
- case 'kick':{const snap=Math.pow(k,1.6)*eff;
-  j.kneeR=[hx*bs,kneeY+snap*.26*bs,snap*.40*bs];
-  j.ankR=[hx*bs,ankY+snap*.62*bs,(.04+snap*.72)*bs];
-  setArm(-1,snap*.8,1);setArm(1,.2,.6);break;}
+ case 'highLift':{ /* 高抬腿：大腿抬至水平，小腿自然下垂，腳尖下壓 */
+  W('kneeR',lerp3([hx*.94,kneeY,0],[hx*bs,hipY-.015*bs,.375*bs],g));
+  W('ankR',lerp3([hx*.89,ankY,0],[hx*bs,hipY-.375*bs,.40*bs],g));
+  W('kneeL',[-hx*.94,kneeY,0]);W('ankL',[-hx*.89,ankY,0]);
+  setArm(-1,g*.85,1);setArm(1,.15,.55,-.08);break;}
+ case 'squat':{ /* 真深蹲：臀部沉至腳跟附近，膝深屈前送，腳掌平貼地 */
+  for(const sd of[-1,1]){const K=sd<0?'kneeL':'kneeR',A=sd<0?'ankL':'ankR';
+   W(K,lerp3([sd*hx*.94,kneeY,0],[sd*(hx+.115)*bs,.295*bs,.255*bs],g));
+   W(A,[sd*(hx*.89+e*.055)*bs,ankY,-.015*bs]);}
+  setArm(-1,g*.95,.65,.30);setArm(1,g*.95,.65,.30);break;}
+ case 'stepUp':{ /* 真跨步上樓梯：抬腳上階→重心前移身體上升→後腿跟上→還原 */
+  const lift=burstSeg(ph,0,.30),rise=burstSeg(ph,.30,.58),
+   trail=burstSeg(ph,.55,.84),reset=burstSeg(ph,.84,1);
+  const stepH=burstStepH(),lead=clamp(lift*(1-reset)+rise*(1-reset),0,1);
+  const leadAnk=lerp3([hx*.89,ankY,0],[hx*bs,ankY+stepH,.375*bs],
+   Math.max(lift,lead)*(1-reset));
+  leadAnk[1]+=Math.sin(Math.min(1,lift)*Math.PI)*.075*bs*(1-rise)*(1-reset);
+  W('ankR',leadAnk);
+  W('kneeR',lerp3([hx*.94,kneeY,0],
+   [hx*bs,kneeY+.20*bs+stepH*.55,.335*bs],Math.max(lift,rise)*(1-reset)));
+  const tr=trail*(1-reset);
+  W('ankL',lerp3([-hx*.89,ankY,-.02*bs],
+   [-hx*.89,ankY+stepH,.30*bs],tr));
+  W('kneeL',lerp3([-hx*.94,kneeY,0],
+   [-hx*.94,kneeY+.24*bs,.30*bs],Math.sin(Math.min(1,trail)*Math.PI)*(1-reset)));
+  setArm(-1,.25+.55*lift,.9,.12);setArm(1,.45-.3*rise,.65,-.10);break;}
+ case 'crossLeg':{ /* 盤腿坐地：骨盆落地面，膝外張貼地，腳掌交叉收於身前 */
+  for(const sd of[-1,1]){const K=sd<0?'kneeL':'kneeR',A=sd<0?'ankL':'ankR';
+   W(K,lerp3([sd*hx*.94,kneeY,0],[sd*.355*bs,.105*bs,.235*bs],g));
+   W(A,lerp3([sd*hx*.89,ankY,0],[-sd*.015*bs,(sd<0?.085:.115)*bs,.315*bs],g));}
+  /* hands rest on knees */
+  for(const sd of[-1,1]){const wr=sd<0?'wrL':'wrR',el=sd<0?'elL':'elR';
+   j[wr]=[sd*.30*bs,hipY+.02*bs,.24*bs];
+   j[el]=[sd*(effShoulder()/200+.075)*bs,yy.shoulder-.34*bs,.05*bs];}
+  break;}
+ case 'sideLunge':{ /* 側弓步：重心移向屈膝腿，另一腿伸直貼地 */
+  W('kneeR',lerp3([hx*.94,kneeY,0],[.525*bs,.335*bs,.10*bs],g));
+  W('ankR',lerp3([hx*.89,ankY,0],[.565*bs,ankY,-.01*bs],g));
+  W('kneeL',lerp3([-hx*.94,kneeY,0],[-.205*bs,.305*bs,.015*bs],g));
+  W('ankL',lerp3([-hx*.89,ankY,0],[-.525*bs,ankY,-.01*bs],g));
+  setArm(-1,g*.9,1.15);setArm(1,g*.35,.75);break;}
+ case 'kick':{ /* 真踢腿：提膝收腿（chamber）→彈踢伸直→回收落下 */
+  const ch=burstSeg(ph,0,.30)*(1-burstSeg(ph,.62,.94)),
+   ex=burstSeg(ph,.30,.48)*(1-burstSeg(ph,.58,.82));
+  const chamberK=[hx*bs,kneeY+.315*bs,.345*bs],
+   chamberA=[hx*bs,ankY+.275*bs,.085*bs],
+   extendK=[hx*bs,kneeY+.345*bs,.43*bs],
+   extendA=[hx*bs,ankY+.60*bs,.80*bs];
+  const amt=clamp(eff*1.7,0,1);
+  W('kneeR',lerp3(lerp3([hx*.94,kneeY,0],chamberK,ch*amt),extendK,ex*amt));
+  W('ankR',lerp3(lerp3([hx*.89,ankY,0],chamberA,ch*amt),extendA,ex*amt));
+  W('kneeL',[-hx*.94,kneeY-.012*bs,.01*bs]);W('ankL',[-hx*.89,ankY,0]);
+  setArm(-1,.35+.6*ex,1.05,.18);setArm(1,.55,.6,.22);break;}
  }
  return j;}
 
@@ -4048,8 +4167,9 @@ function sleeveProfileFn(type,len){
   return ks[n-1][1];};}
 function buildSleeves(){disposeGroup(sleeveGroup);sleeveRefs=[];const yy=Y();
  cuffMat.color.set(S.pipingColor);
- const pipeR=.00042*S.pipingW*(S.thickLine?1:.5); /* thick line optional, default thin */
- if(S.sleeve==='sleeveless'){if(S.pipingRows===0){poseSleeves(jointPositions(walkT));return;}
+ const pipeOn=S.pipingEdge!=='none';
+ const pipeR=.00042*S.pipingW*(S.pipingEdge==='thick'?1:.5); /* 緄邊線 none/thin/thick, default thin */
+ if(S.sleeve==='sleeveless'){if(S.pipingRows===0||!pipeOn){poseSleeves(jointPositions(walkT));return;}
   for(const side of[-1,1]){
    /* Armhole piping: ellipse around the arm root, centre tucked inside
       the garment shoulder cap so only the outer arc shows. */
@@ -4083,7 +4203,7 @@ function buildSleeves(){disposeGroup(sleeveGroup);sleeveRefs=[];const yy=Y();
   const m=new THREE.Mesh(gS,sleeveMat);m.castShadow=true;m.frustumCulled=false;m.renderOrder=2;
   sleeveGroup.add(m);
   let ring=null;
-  if(S.cuffPiping){const rad=Math.min(.105,prof(len)*w);
+  if(S.cuffPiping&&pipeOn){const rad=Math.min(.105,prof(len)*w);
    const rLat=rad*(S.sleeve==='puff'?1:1.05),rFB=rad*(S.sleeve==='puff'?1:S.sleeve==='cap'?1.09:.98);
    ring=new THREE.Mesh(new THREE.TorusGeometry(1,pipeR/Math.max(.03,(rLat+rFB)/2),16,96),cuffMat);
    ring.castShadow=true;sleeveGroup.add(ring);}
@@ -4156,7 +4276,8 @@ function poseSleeves(j){const yy=Y();
 
 function buildAccessories(){disposeGroup(accessories);const yy=Y();
  const pipeMat=new THREE.MeshPhysicalMaterial({color:S.pipingColor,roughness:.42,sheen:.5,sheenRoughness:.5,specularIntensity:.25});
- const pipeR=.00042*S.pipingW*(S.thickLine?1:.5); /* thick line optional, default thin */ /* pipingW mm = approx diameter: default 6 -> 2.5mm radius / 5mm dia, not 13mm rod */
+ const pipeOn=S.pipingEdge!=='none';
+ const pipeR=.00042*S.pipingW*(S.pipingEdge==='thick'?1:.5); /* 緄邊線 none/thin/thick */ /* pipingW mm = approx diameter: default 6 -> 2.5mm radius / 5mm dia, not 13mm rod */
  const clothMat=new THREE.MeshPhysicalMaterial({map:garmentTex,side:THREE.DoubleSide,roughness:garmentMat.roughness,sheen:garmentMat.sheen,sheenRoughness:garmentMat.sheenRoughness,sheenColor:garmentMat.sheenColor,specularIntensity:garmentMat.specularIntensity,clearcoat:garmentMat.clearcoat,bumpMap:garmentMat.bumpMap,bumpScale:garmentMat.bumpScale,transparent:garmentMat.transparent,opacity:garmentMat.opacity,alphaMap:garmentMat.alphaMap,alphaTest:garmentMat.alphaTest,depthWrite:garmentMat.depthWrite,color:garmentMat.color,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
  /* collar + neckline yoke: cloth surface bridging the collar base ring
     to the garment top edge all around. Without it the collar floated
@@ -4208,7 +4329,7 @@ function buildAccessories(){disposeGroup(accessories);const yy=Y();
    const inner=new THREE.Mesh(gU,innerMat);inner.renderOrder=1;
    accessories.add(inner);}
   /* Finished piping on intentional openings (none/V/drop/low). */
-  if(S.collarPiping&&['none','v','drop','low'].includes(S.collar)){
+  if(S.collarPiping&&pipeOn&&['none','v','drop','low'].includes(S.collar)){
    const pts=[];for(let c=0;c<cols;c++)pts.push(innerPt(c/cols*Math.PI*2));
    const t=tube(pts,pipeR*.9,pipeMat,true);if(t)accessories.add(t);}}
  if(S.collar!=='none'){const cols=64,pos=[],idx=[],neckR=S.neck/100/(2*Math.PI);
@@ -4243,14 +4364,14 @@ function buildAccessories(){disposeGroup(accessories);const yy=Y();
   for(let c=0;c<=cols;c++)uv.push(c/cols*cu,0,c/cols*cu,cv*.55,c/cols*cu,cv);
   g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
   const collar=new THREE.Mesh(g,clothMat);collar.castShadow=true;collar.renderOrder=2;accessories.add(collar);
-  if(S.collarPiping){const pts=[];for(let c=0;c<cols;c++){const i=c*3+2;pts.push([pos[i*3],pos[i*3+1],pos[i*3+2]]);}
+  if(S.collarPiping&&pipeOn){const pts=[];for(let c=0;c<cols;c++){const i=c*3+2;pts.push([pos[i*3],pos[i*3+1],pos[i*3+2]]);}
    const t=tube(pts,pipeR*.9,pipeMat,true);if(t)accessories.add(t);}}
  /* sleeves are persistent meshes (buildSleeves/poseSleeves), re-posed
     every frame with the arms; not rebuilt with accessories. */
  /* placket piping */
  const path=placketPath();
  const rows=+S.pipingRows;
- if(path.length&&rows>0){const variants=S.placket==='double'?[path,path.map(([t,y])=>[-t,y])]:[path];
+ if(path.length&&rows>0&&(pipeOn||S.laceTrim)){const variants=S.placket==='double'?[path,path.map(([t,y])=>[-t,y])]:[path];
   for(const v of variants)for(let r=0;r<rows;r++){const off=(r-(rows-1)/2)*.045;
    /* Densify through a (theta,y) spline first: piping through the
       sparse control points kinked angularly at the bust. */
@@ -4258,7 +4379,7 @@ function buildAccessories(){disposeGroup(accessories);const yy=Y();
    const pts=spline.getPoints(44).map(p=>{
     const sn=surfNormal(p.x+off*(p.x>=0?1:-1),p.y,.002);
     return sn.p.map((vv,i)=>vv+sn.n[i]*(.0045+r*.0018));});
-   const t=tube(pts,pipeR,pipeMat);if(t)accessories.add(t);
+   if(pipeOn){const t=tube(pts,pipeR,pipeMat);if(t)accessories.add(t);}
    if(S.laceTrim){const laceMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.9,transparent:true,opacity:.75});
     const lt=tube(v.map(([tt,y])=>surf(tt+.07*(tt>=0?1:-1),y,.008)),pipeR*2.2,laceMat);if(lt)accessories.add(lt);}}}
  /* hem + slit piping */
@@ -4286,7 +4407,7 @@ function buildAccessories(){disposeGroup(accessories);const yy=Y();
    keepMask.push(keep&&!underSeat(hp)&&!(isSitting()&&hp[1]<yy.hip-.055&&hp[2]<.20));}
   /* keepAll: only the slit gap breaks hem piping; dropping seat-pooled
      points fragmented it into jagged gold pieces on the seat. */
-  if(rows>0)for(const t of pipingRuns(pts,pipeR*(S.thickLine?1.18:1),pipeMat,true,keepMask,true))accessories.add(t);}
+  if(rows>0&&pipeOn)for(const t of pipingRuns(pts,pipeR*(S.pipingEdge==='thick'?1.18:1),pipeMat,true,keepMask,true))accessories.add(t);}
  if(false&&S.slit>0&&S.slitSides!=='none'&&!isSitting()){
   /* Slit underlap (disabled: it filled the opening as a flat cream trapezoid; leg + lining interior read better): recessed lining-colour panel behind the opening so the
      gap between piping and leg reads as lining, not black void/frame. */
@@ -4306,7 +4427,7 @@ function buildAccessories(){disposeGroup(accessories);const yy=Y();
    const mU=new THREE.Mesh(gU,uMat);accessories.add(mU);}}
  if((S.slitPiping||S.slitReinforce)&&slitEff()>0&&S.slitSides!=='none'){
   const sides=slitSidesList();
-  if(S.slitPiping)for(const side of sides){
+  if(S.slitPiping&&pipeOn)for(const side of sides){
    /* Sitting: no slit-edge piping tube. The front edge is buried
       under the lap panel wall overhang, so only a middle section of
       tube poked through the lap top as a white needle fragment with
@@ -4594,7 +4715,7 @@ function specText(){const fab=FABRICS[S.fabric],L=(k,v)=>LABELS[k]?.[v]||v;
 內襯：${S.lining?'有，顏色 '+S.liningColor:'無'}
 領：${L('collar',S.collar)}｜領高 ${S.collarH} cm｜領挺度 ${S.collarStiff}%｜領邊緄邊 ${S.collarPiping?'有':'無'}
 袖：${L('sleeve',S.sleeve)}｜袖長 ${S.sleeveLen} cm｜袖寬 ${S.sleeveW}%｜袖口緄邊 ${S.cuffPiping?'有':'無'}
-襟：${L('placket',S.placket)}｜緄邊 ${S.pipingRows} 行，寬 ${S.pipingW} mm，顏色 ${S.pipingColor}${S.thickLine?'｜粗緄邊線':'｜幼緄邊線'}${S.laceTrim?'｜蕾絲飾邊':''}${S.embroidery?'｜刺繡（'+L('embroideryPos',S.embroideryPos)+'）':''}
+襟：${L('placket',S.placket)}｜緄邊 ${S.pipingRows} 行，寬 ${S.pipingW} mm，顏色 ${S.pipingColor}${S.pipingEdge==='thick'?'｜粗緄邊線':S.pipingEdge==='none'?'｜無緄邊線':'｜幼緄邊線'}${S.laceTrim?'｜蕾絲飾邊':''}${S.embroidery?'｜刺繡（'+L('embroideryPos',S.embroideryPos)+'）':''}
 扣合：${L('closure',S.closure)}${S.closure==='metal'?'（子母扣縫於領口及斜襟內側，正面無外露鈕；腰側隱形拉鏈，拉牌藏於腰側縫）':S.closure==='hiddenFrog'?'（花鈕縫於襟體內側暗折／雙層布料之間）':''}
 花鈕：${L('frogStyle',S.frogStyle)}｜數量 ${S.frogCount}｜大小 ${S.frogSize}%｜顏色 ${S.frogColor}｜材質 ${L('frogMaterial',S.frogMaterial)}｜位置 ${L('frogPos',S.frogPos)}｜花鈕側 ${L('frogSide',S.frogSide||'right')}
 開衩：${S.slit} cm${S.slit>slitEff()+1?'（預覽上限 '+Math.round(slitEff())+' cm，衩頭至胯）':''}｜${L('slitSides',S.slitSides)}｜${L('slitShape',S.slitShape)}｜衩邊緄邊 ${S.slitPiping?'有':'無'}｜衩頭三角套結加固 ${S.slitReinforce?'有（必須）':'無（不建議）'}
@@ -4713,6 +4834,7 @@ function rebuild(){S.safetyShorts=S.underwear==='safety';const fab=FABRICS[S.fab
     138cm wedding hem clears the floor in 7cm heels instead of
     pooling through the shoes. Sitting keeps seat contact. */
  figure.position.y=isSitting()?sitOffset():shoeLift()*bodyScale();
+ if(burst.active)applyBurstBody();
  const mannKey=[S.pose,S.height,S.bust,S.waist,S.hip,S.shoulder,S.neck,S.type,S.fit,
   S.ease,S.length,S.sleeve==='sleeveless',S.shoe,S.shoeColor,S.underwear,S.underwearColor,S.underwearLace,S.face].join('/');
  if(mannKey!==lastMannKey){lastMannKey=mannKey;buildMannequin();}
@@ -4778,7 +4900,7 @@ const PRESETS={
   pipingColor:'#7fb3a3',pipingRows:1,collar:'round',collarH:3.5,sleeve:'cross',sleeveLen:26,placket:'round',
   closure:'hiddenFrog',frogStyle:'leaf',frogSide:'right',face:'face',frogCount:4,frogSize:100,frogColor:'#7fb3a3',lining:false,embroidery:false,belt:false,pockets:false,laceTrim:false,safetyShorts:false,underwear:'slip',underwearColor:'#f5efe0',underwearLace:true,shoe:'low',shoeColor:'#c8a186',patScale:4.2,pattern:'bamboo'}};
 $$('#presets button').forEach(b=>b.onclick=()=>{const p={...PRESETS[b.dataset.preset]};
-  const pat=p.pattern;delete p.pattern;Object.assign(S,p);S.underPreview=false;if(p.thickLine===undefined)S.thickLine=false;
+  const pat=p.pattern;delete p.pattern;Object.assign(S,p);S.underPreview=false;if(p.pipingEdge===undefined)S.pipingEdge='thin';delete S.thickLine;
   const f=FABRICS[S.fabric];S.sheen=f.sheen;S.stiffness=f.stiff;S.elasticity=f.elas;
   syncInputs();presetPattern(pat);rebuild();});
 
@@ -4812,6 +4934,9 @@ function cleanState(raw){const out={};
  if(!['none','plain','bartack','triangle','invisible'].includes(out.burstStitch))out.burstStitch='bartack';
  if(out.burstSeedMode!=='random')out.burstSeedMode='seeded';
  if(out.backHem!=='sweep'&&out.backHem!=='nosweep')out.backHem='sweep';
+ /* 緄邊線 3-way select; migrate old thickLine boolean designs */
+ if(!['none','thin','thick'].includes(out.pipingEdge))
+  out.pipingEdge=raw.thickLine===true?'thick':'thin';
  if(!FABRICS[out.fabric])out.fabric='silk';
  return out;}
 function cleanDesign(raw){if(!raw||typeof raw!=='object')return null;
@@ -5199,9 +5324,9 @@ function updateBurstOverlay(){
  const bs=H()/1.63;
  burstStep.visible=S.burstAction==='stepUp';
  if(burstStep.visible){
-  const hgt=.10+.26*(S.burstSpec/100);
-  burstStep.scale.set(1,hgt/.30,1);
-  burstStep.position.set(hipJointX()*bs,hgt/2-.02,.36*bs);}}
+  const hgt=burstStepH();
+  burstStep.scale.set(1.1,hgt/.30,1.15);
+  burstStep.position.set(hipJointX(),hgt/2,.40*bs);}}
 function burstSetPose(){
  const base=(BURST_ACTIONS[S.burstAction]||{}).base||'stand';
  if(S.pose!==base){S.pose=base;
@@ -5231,7 +5356,14 @@ function burstTick(dt){
   const ph=burst.phase%1;
   burst.k=act.hold?clamp(Math.sin(ph*Math.PI*2-Math.PI/2)*1.25+.18,0,1)
    :(Math.sin(ph*Math.PI*2-Math.PI/2)+1)/2;
-  if(S.burstAction==='kick')burst.k=Math.pow(burst.k,1.35);
+  /* kick/stepUp have real sub-phases (chamber->extend->recoil,
+     lift->rise->trail->reset): k tracks the strain peak of each */
+  if(S.burstAction==='kick')
+   burst.k=Math.max(burstSeg(ph,0,.30)*(1-burstSeg(ph,.62,.94))*.72,
+    burstSeg(ph,.30,.48)*(1-burstSeg(ph,.58,.82)));
+  if(S.burstAction==='stepUp')
+   burst.k=Math.max(burstSeg(ph,.30,.58)*(1-burstSeg(ph,.84,1)),
+    burstSeg(ph,0,.30)*(1-burstSeg(ph,.84,1))*.8);
   /* cycle peak: fatigue damage + probability roll */
   if(burst.prevK<.92&&burst.k>=.92){
    burst.cycles++;burst.attempts++;
@@ -5261,7 +5393,13 @@ function burstTick(dt){
    burst.lastTearGeom=burst.tear;lastGeomKey='';rebuild();}}
  if(burst.particleT<9)burst.particleT+=dt;
  if(burst.fastSim){if(burst.frame++%20===0)updateBurstUI();return;}
- /* re-pose limbs + garment like walking */
+ /* re-pose limbs + garment like walking; pelvis transform first */
+ applyBurstBody();
+ /* Lining subset is the full inner surface standing: when a panel
+    lifts/flares in burst actions it filled the slit as a cream sail.
+    During burst the cloth underside (DoubleSide) shows instead. */
+ if(garmentMat.side!==THREE.DoubleSide){garmentMat.side=THREE.DoubleSide;garmentMat.needsUpdate=true;}
+ liningMesh.visible=false;
  const j=jointPositions(0);
  if(limbRefs.legL){poseLeg(limbRefs.legL,j.hipL,j.kneeL,j.ankL);
   poseLeg(limbRefs.legR,j.hipR,j.kneeR,j.ankR);
@@ -5324,6 +5462,8 @@ $('#btnBurstPlay').onclick=burstPlay;
 $('#btnBurstPause').onclick=()=>{burst.playing=false;updateBurstUI();};
 $('#btnBurstRepair').onclick=()=>burstRepair(true);
 $('#btnBurstExit').onclick=()=>{burst.active=false;burst.playing=false;
+ figure.rotation.set(0,0,0);figure.position.x=0;figure.position.z=0;
+ lastMannKey=''; /* limbs were re-posed per action; rebuild mannequin standing */
  burstRepair(false);burstLog('已退出爆衩模擬並修復。');updateBurstOverlay();updateBurstUI();};
 window.__cheongsam={S,burst,burstModel,burstPlay,burstRepair,updateBurstUI,
  burstTick,rebuild,setBurst:(patch)=>{Object.assign(S,patch);burst.active=true;burstSetPose();

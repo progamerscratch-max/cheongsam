@@ -261,6 +261,7 @@ footer a{color:var(--gold)}
 <label>緄邊行數 Piping rows<select data-k="pipingRows"><option value="0">無緄</option><option value="1" selected>單緄</option><option value="2">雙緄</option><option value="3">三緄</option></select></label>
 <label>緄邊寬度 Piping width <span class="val" data-val="pipingW"></span><input type="range" data-k="pipingW" min="2" max="14" value="6"></label>
 <label>緄邊顏色 Piping colour<input type="color" data-k="pipingColor" value="#c9a45c"></label>
+<label class="check"><input type="checkbox" data-k="thickLine">粗緄邊線 Thick piping line（預設幼線）</label>
 <label class="check"><input type="checkbox" data-k="laceTrim">蕾絲花邊飾邊 Lace trim</label>
 <label class="check"><input type="checkbox" data-k="embroidery">刺繡 Embroidery</label>
 <label>刺繡位置 Embroidery at<select data-k="embroideryPos"><option value="chest">胸前</option><option value="hem">下襬</option><option value="collar">領口</option><option value="all">全身散點</option></select></label>
@@ -506,7 +507,7 @@ slit:38,slitSides:'both',slitShape:'curved',slitReinforce:true,slitPiping:true,
 fabric:'silk',baseColor:'#7a1f2b',sheen:55,stiffness:35,elasticity:10,lining:true,liningColor:'#f5ead6',
 collar:'standard',collarH:4.5,collarStiff:70,collarPiping:true,
 sleeve:'cross',sleeveLen:22,sleeveW:100,cuffPiping:true,
-placket:'slant',pipingRows:1,pipingW:6,pipingColor:'#c9a45c',laceTrim:false,embroidery:false,embroideryPos:'chest',
+placket:'slant',pipingRows:1,pipingW:6,pipingColor:'#c9a45c',thickLine:false,laceTrim:false,embroidery:false,embroideryPos:'chest',
 closure:'frog',frogStyle:'bar',frogCount:5,frogSize:100,frogColor:'#c9a45c',frogMaterial:'cord',frogPos:'placket',frogSide:'right',
 belt:false,beltColor:'#2b231c',pockets:false,safetyShorts:false,underwear:'braBriefs',underwearColor:'#f3e9d7',underwearLace:true,underPreview:false,shoe:'high',shoeColor:'#1c1a1a',face:'face',
 patScale:4,patRot:0,patOX:0,patOY:0,patOpacity:85,patBlend:'source-over',patMode:'tile',
@@ -4047,7 +4048,7 @@ function sleeveProfileFn(type,len){
   return ks[n-1][1];};}
 function buildSleeves(){disposeGroup(sleeveGroup);sleeveRefs=[];const yy=Y();
  cuffMat.color.set(S.pipingColor);
- const pipeR=.00042*S.pipingW;
+ const pipeR=.00042*S.pipingW*(S.thickLine?1:.5); /* thick line optional, default thin */
  if(S.sleeve==='sleeveless'){if(S.pipingRows===0){poseSleeves(jointPositions(walkT));return;}
   for(const side of[-1,1]){
    /* Armhole piping: ellipse around the arm root, centre tucked inside
@@ -4155,7 +4156,7 @@ function poseSleeves(j){const yy=Y();
 
 function buildAccessories(){disposeGroup(accessories);const yy=Y();
  const pipeMat=new THREE.MeshPhysicalMaterial({color:S.pipingColor,roughness:.42,sheen:.5,sheenRoughness:.5,specularIntensity:.25});
- const pipeR=.00042*S.pipingW; /* pipingW mm = approx diameter: default 6 -> 2.5mm radius / 5mm dia, not 13mm rod */
+ const pipeR=.00042*S.pipingW*(S.thickLine?1:.5); /* thick line optional, default thin */ /* pipingW mm = approx diameter: default 6 -> 2.5mm radius / 5mm dia, not 13mm rod */
  const clothMat=new THREE.MeshPhysicalMaterial({map:garmentTex,side:THREE.DoubleSide,roughness:garmentMat.roughness,sheen:garmentMat.sheen,sheenRoughness:garmentMat.sheenRoughness,sheenColor:garmentMat.sheenColor,specularIntensity:garmentMat.specularIntensity,clearcoat:garmentMat.clearcoat,bumpMap:garmentMat.bumpMap,bumpScale:garmentMat.bumpScale,transparent:garmentMat.transparent,opacity:garmentMat.opacity,alphaMap:garmentMat.alphaMap,alphaTest:garmentMat.alphaTest,depthWrite:garmentMat.depthWrite,color:garmentMat.color,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
  /* collar + neckline yoke: cloth surface bridging the collar base ring
     to the garment top edge all around. Without it the collar floated
@@ -4285,7 +4286,7 @@ function buildAccessories(){disposeGroup(accessories);const yy=Y();
    keepMask.push(keep&&!underSeat(hp)&&!(isSitting()&&hp[1]<yy.hip-.055&&hp[2]<.20));}
   /* keepAll: only the slit gap breaks hem piping; dropping seat-pooled
      points fragmented it into jagged gold pieces on the seat. */
-  if(rows>0)for(const t of pipingRuns(pts,pipeR*1.18,pipeMat,true,keepMask,true))accessories.add(t);}
+  if(rows>0)for(const t of pipingRuns(pts,pipeR*(S.thickLine?1.18:1),pipeMat,true,keepMask,true))accessories.add(t);}
  if(false&&S.slit>0&&S.slitSides!=='none'&&!isSitting()){
   /* Slit underlap (disabled: it filled the opening as a flat cream trapezoid; leg + lining interior read better): recessed lining-colour panel behind the opening so the
      gap between piping and leg reads as lining, not black void/frame. */
@@ -4593,7 +4594,7 @@ function specText(){const fab=FABRICS[S.fabric],L=(k,v)=>LABELS[k]?.[v]||v;
 內襯：${S.lining?'有，顏色 '+S.liningColor:'無'}
 領：${L('collar',S.collar)}｜領高 ${S.collarH} cm｜領挺度 ${S.collarStiff}%｜領邊緄邊 ${S.collarPiping?'有':'無'}
 袖：${L('sleeve',S.sleeve)}｜袖長 ${S.sleeveLen} cm｜袖寬 ${S.sleeveW}%｜袖口緄邊 ${S.cuffPiping?'有':'無'}
-襟：${L('placket',S.placket)}｜緄邊 ${S.pipingRows} 行，寬 ${S.pipingW} mm，顏色 ${S.pipingColor}${S.laceTrim?'｜蕾絲飾邊':''}${S.embroidery?'｜刺繡（'+L('embroideryPos',S.embroideryPos)+'）':''}
+襟：${L('placket',S.placket)}｜緄邊 ${S.pipingRows} 行，寬 ${S.pipingW} mm，顏色 ${S.pipingColor}${S.thickLine?'｜粗緄邊線':'｜幼緄邊線'}${S.laceTrim?'｜蕾絲飾邊':''}${S.embroidery?'｜刺繡（'+L('embroideryPos',S.embroideryPos)+'）':''}
 扣合：${L('closure',S.closure)}${S.closure==='metal'?'（子母扣縫於領口及斜襟內側，正面無外露鈕；腰側隱形拉鏈，拉牌藏於腰側縫）':S.closure==='hiddenFrog'?'（花鈕縫於襟體內側暗折／雙層布料之間）':''}
 花鈕：${L('frogStyle',S.frogStyle)}｜數量 ${S.frogCount}｜大小 ${S.frogSize}%｜顏色 ${S.frogColor}｜材質 ${L('frogMaterial',S.frogMaterial)}｜位置 ${L('frogPos',S.frogPos)}｜花鈕側 ${L('frogSide',S.frogSide||'right')}
 開衩：${S.slit} cm${S.slit>slitEff()+1?'（預覽上限 '+Math.round(slitEff())+' cm，衩頭至胯）':''}｜${L('slitSides',S.slitSides)}｜${L('slitShape',S.slitShape)}｜衩邊緄邊 ${S.slitPiping?'有':'無'}｜衩頭三角套結加固 ${S.slitReinforce?'有（必須）':'無（不建議）'}
@@ -4777,7 +4778,7 @@ const PRESETS={
   pipingColor:'#7fb3a3',pipingRows:1,collar:'round',collarH:3.5,sleeve:'cross',sleeveLen:26,placket:'round',
   closure:'hiddenFrog',frogStyle:'leaf',frogSide:'right',face:'face',frogCount:4,frogSize:100,frogColor:'#7fb3a3',lining:false,embroidery:false,belt:false,pockets:false,laceTrim:false,safetyShorts:false,underwear:'slip',underwearColor:'#f5efe0',underwearLace:true,shoe:'low',shoeColor:'#c8a186',patScale:4.2,pattern:'bamboo'}};
 $$('#presets button').forEach(b=>b.onclick=()=>{const p={...PRESETS[b.dataset.preset]};
-  const pat=p.pattern;delete p.pattern;Object.assign(S,p);S.underPreview=false;
+  const pat=p.pattern;delete p.pattern;Object.assign(S,p);S.underPreview=false;if(p.thickLine===undefined)S.thickLine=false;
   const f=FABRICS[S.fabric];S.sheen=f.sheen;S.stiffness=f.stiff;S.elasticity=f.elas;
   syncInputs();presetPattern(pat);rebuild();});
 
@@ -5111,11 +5112,11 @@ $('#btnNedo').onclick=()=>{if(nedo.on){nedo.on=false;
   $('#nedoStatus').className='note';$('#nedoStatus').textContent='NeDO 已停止，回到參數化預覽。';nedoRestore();}
  else startNedo();};
 
-/* 爆衩覆蓋層：衩頭熱力圖、張力皺褶線、撕裂瓣＋斷線、台階。
+/* 爆衩覆蓋層：衩頭熱力圖、撕裂瓣＋斷線、台階（無閃爍張力線／粒子）。
    Overlay only — garment geometry itself extends via slitEff()
    including burst.tear, so the slit really opens upward. */
-let burstGroup=null,burstHeat=[],burstWrinkles=null,burstTearMesh=null,
- burstThreads=null,burstStep=null,burstParticles=null;
+let burstGroup=null,burstHeat=[],burstTearMesh=null,
+ burstThreads=null,burstStep=null;
 function buildBurstOverlay(){
  if(burstGroup){disposeGroup(burstGroup);figure.remove(burstGroup);}
  burstGroup=new THREE.Group();burstHeat=[];
@@ -5124,9 +5125,6 @@ function buildBurstOverlay(){
    opacity:0,depthWrite:false,side:THREE.DoubleSide});
   const disc=new THREE.Mesh(new THREE.CircleGeometry(.055,28),mat);
   disc.renderOrder=6;disc.userData.side=sd;burstGroup.add(disc);burstHeat.push(disc);}
- burstWrinkles=new THREE.LineSegments(new THREE.BufferGeometry(),
-  new THREE.LineBasicMaterial({color:0xffe9a8,transparent:true,opacity:0}));
- burstWrinkles.renderOrder=7;burstWrinkles.frustumCulled=false;burstGroup.add(burstWrinkles);
  burstTearMesh=new THREE.Mesh(new THREE.BufferGeometry(),
   new THREE.MeshStandardMaterial({color:new THREE.Color(S.baseColor),
    side:THREE.DoubleSide,roughness:.7}));
@@ -5134,9 +5132,6 @@ function buildBurstOverlay(){
  burstThreads=new THREE.LineSegments(new THREE.BufferGeometry(),
   new THREE.LineBasicMaterial({color:0xf5ead6,transparent:true,opacity:.95}));
  burstThreads.renderOrder=8;burstThreads.frustumCulled=false;burstGroup.add(burstThreads);
- burstParticles=new THREE.LineSegments(new THREE.BufferGeometry(),
-  new THREE.LineBasicMaterial({color:0xfff2cc,transparent:true,opacity:0}));
- burstParticles.renderOrder=8;burstParticles.frustumCulled=false;burstGroup.add(burstParticles);
  burstStep=new THREE.Mesh(new THREE.BoxGeometry(.34,.30,.34),
   new THREE.MeshStandardMaterial({color:0x6e4b32,roughness:.7}));
  burstStep.castShadow=true;burstStep.receiveShadow=true;burstGroup.add(burstStep);
@@ -5162,23 +5157,14 @@ function updateBurstOverlay(){
   const sc=.85+heat*1.15;disc.scale.set(sc,sc*1.35,1);
   disc.material.color.setHSL(clamp(.13-heat*.075,0,.13),.95,.55);
   disc.material.opacity=clamp(.22+heat*.38,0,.80);});
- /* tension wrinkle lines radiating from each slit top */
- const wp=[];
- if(heat>.25)for(const sd of sides){const[px,py,pz]=burstSlitTopPos(sd);
-  for(let i=0;i<9;i++){const a=-1.1+i*.27,len=(.035+heat*.045)*(1-Math.abs(i-4)*.07);
-   wp.push(px,py,pz,px+sd*.004,py+Math.cos(a)*len,pz+Math.sin(a)*len);}}
- burstWrinkles.geometry.dispose();
- burstWrinkles.geometry=new THREE.BufferGeometry();
- burstWrinkles.geometry.setAttribute('position',
-  new THREE.Float32BufferAttribute(wp,3));
- burstWrinkles.material.opacity=clamp((heat-.25)*.8,0,.85);
+ /* strain shown by heatmap + cloth wrinkles only; no flashing lines */
  /* jagged tear flaps + threads, shape by fabric tear type */
  const tp=[],thp=[],fb=m.fb,tearM=burst.tear/100;
  if(tearM>.004)for(const sd of sides){
   const[px,py,pz]=burstSlitTopPos(sd);
   const jag=fb.tear==='clean'?.12:fb.tear==='crack'?.30:fb.tear==='net'?.42:
    fb.tear==='snap'?.18:.36; /* fray */
-  const segs=9,flap=burst.burstDone?.030+.012*Math.sin(performance.now()/90+sd):.012;
+  const segs=9,flap=burst.burstDone?.034:.012;
   let prevF=null,prevB=null;
   for(let i=0;i<=segs;i++){const f=i/segs;
    const y=py+f*tearM;
@@ -5209,19 +5195,6 @@ function updateBurstOverlay(){
  burstThreads.geometry=new THREE.BufferGeometry();
  burstThreads.geometry.setAttribute('position',
   new THREE.Float32BufferAttribute(thp,3));
- /* snapped-thread particles flying off at burst moment */
- const pp=[],pt=burst.particleT;
- if(pt<.9&&burst.burstDone)for(const sd of sides){
-  const[px,py,pz]=burstSlitTopPos(sd);
-  for(let i=0;i<14;i++){const a=i*2.399,sp=.05+((i*29)%10)*.012;
-   const x=px+sd*(.01+sp*pt),y=py+.02+Math.sin(a)*sp*pt-.22*pt*pt,
-    z=pz+Math.cos(a)*sp*pt;
-   pp.push(x,y,z,x+sd*.012,y+.004,z+.006);}}
- burstParticles.geometry.dispose();
- burstParticles.geometry=new THREE.BufferGeometry();
- burstParticles.geometry.setAttribute('position',
-  new THREE.Float32BufferAttribute(pp,3));
- burstParticles.material.opacity=pt<.9?clamp(1-pt,0,1):0;
  /* step block for 跨步上樓梯 */
  const bs=H()/1.63;
  burstStep.visible=S.burstAction==='stepUp';

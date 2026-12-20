@@ -1758,7 +1758,7 @@ function posePoint(p,theta,plain=false){let[x,y,z]=p;const yy=Y();
   const dn=smooth(yy.hip+.04,yy.hip-.34,y),u=Math.sin(theta),f=Math.cos(theta);
   if(!plain){
    const spread={lateral:.34,split:.62,sitSpread:.40,highLift:.16,squat:.34,
-    stepUp:.16,crossLeg:.55,sideLunge:.42,kick:.20}[S.burstAction]||.25;
+    stepUp:.16,crossLeg:0,sideLunge:.42,kick:.20}[S.burstAction]||.25;
    x*=1+e*spread*dn*Math.pow(Math.abs(u),.7);
    if(S.burstAction==='highLift'){
     /* front/right panel rides UP over the raised thigh, hem lifted
@@ -1783,8 +1783,32 @@ function posePoint(p,theta,plain=false){let[x,y,z]=p;const yy=Y();
    if(S.burstAction==='squat'||S.burstAction==='split'){
     z+=g*.10*dn*Math.max(0,f);x*=1+g*.10*dn;}
    if(S.burstAction==='crossLeg'){
-    /* garment pools around the crossed legs on the ground */
-    x*=1+g*.42*dn;z=z*(1+g*.30*dn)+g*.06*dn*Math.max(0,f);}
+    /* 盤腿 drape (reference photos): below-hip cloth does NOT hang
+       through the floor into a pooled disc (old spread+pooling: hem
+       puddle, safety shorts fully exposed, no front panel). It folds
+       forward like sitting: front panel drapes BETWEEN the thighs
+       down to the crossed shins, side panels lie OVER the thighs,
+       back panel pools on the ground behind the pelvis, slit opens
+       beside the thigh. Local y stays near hip level mid-panel
+       (pelvis dropped to ground, so lap cloth is hip-height local),
+       descending only near the hem; excess length goes forward. */
+    const dHip=Math.max(0,yy.hip-y),dn2=smooth(yy.hip+.02,hemY(),y);
+    const bs2=H()/1.63;
+    /* front panel stays HIGH over the crossed shins mid-panel (else
+       shins occlude it and lap reads bare), dropping only at hem */
+    const kY=f>0?.26*Math.pow(dn2,2.2):.26*Math.pow(dn2,1.4);
+    y=y+g*dn2*((yy.hip-dHip*kY)-y);
+    z+=g*dHip*(.46*Math.max(0,f)-.18*Math.max(0,-f)+.22*Math.abs(u))*bs2;
+    x*=1+g*dn2*((f<0?.34:.58)*u*u+.30*Math.max(0,f)*(1-Math.abs(u))); /* front panel wide between thighs (refs) */
+    /* hem tuck: excess cloth folds UNDER thighs/shins/pelvis, hem
+       edge not a visible ellipse disc on the floor around the feet */
+    const tuck=smooth(.72,1,dn2)*g;
+    x*=1-.38*tuck*Math.abs(u);
+    z-=tuck*(.13*Math.max(0,f)-.09*Math.max(0,-f))*bs2;
+    y+=tuck*.012*bs2;
+    /* soft fold ripples where excess cloth gathers between thighs */
+    const foldC=Math.sin(theta*6+1.1)*.006*g*dn2*(1-dn2)*Math.max(0,f);
+    y+=foldC;z+=foldC*.7;}
    /* tension wrinkles radiating from slit top, depth by strain
       (static shading only — no flashing lines) */
    const slitTopY=hemY()+slitEff()/100;
@@ -1793,6 +1817,11 @@ function posePoint(p,theta,plain=false){let[x,y,z]=p;const yy=Y();
    const wr=Math.sin(theta*22)*.0045*wZone
     *clamp(burst.strainCache||0,0,1.6)*burst.k;
    x+=Math.sign(u||1)*wr;z+=wr*.6;}
+  if(plain&&S.burstAction==='crossLeg'&&y<yy.hip+.04){
+   const dHip=Math.max(0,yy.hip-y),dn2=smooth(yy.hip+.02,hemY(),y),bs2=H()/1.63;
+   y=y+g*dn2*((yy.hip-dHip*(.30*Math.pow(dn2,1.4)))-y)-.006*g*dn2;
+   z+=g*dHip*(.36*Math.max(0,f)-.24*Math.max(0,-f)+.14*Math.abs(u))*bs2;
+   x*=1+g*dn2*(.78*u*u-.24*(1-Math.abs(u))); }
   /* Floor pooling in local coords when the pelvis drops （盤腿／深蹲／
      一字碼／側弓步）: cloth that would sink through the floor spreads
      out on it instead. Local floor = -figure T.y (lean approx). */
@@ -1803,8 +1832,8 @@ function posePoint(p,theta,plain=false){let[x,y,z]=p;const yy=Y();
     const pool=clamp((floorL+.06-y)/.12,0,1),pf=pool*pool*(3-2*pool);
     y=floorL+.018*(Math.log1p(Math.exp(-Math.abs((y-floorL)/.018)))
      +Math.max((y-floorL)/.018,0));
-    if(!plain){x*=1+.34*pf;z*=1+.20*pf;
-     y+=pf*.010*Math.sin(theta*5+1.2); /* pooled folds, not a disc */}}}}
+    if(!plain){const psp=S.burstAction==='crossLeg'?.02:.34;x*=1+psp*pf;z*=1+(S.burstAction==='crossLeg'?.06:.20)*pf;
+     y+=pf*(S.burstAction==='crossLeg'?.0035:.010)*Math.sin(theta*5+1.2); /* pooled folds, not a disc */}}}}
  if(S.pose==='stand'){
   /* Standing floor pooling: hems longer than the (heeled) shoulder
      height rest on the floor around the shoes instead of sinking
@@ -2528,7 +2557,7 @@ function burstBody(){
    reset=burstSeg(ph,.84,1),up=rise*(1-reset);
    return{...zero,drop:burstStepH()*up-.018*lift*(1-rise)*bs,
     lean:.16*lift*(1-rise)+.05*up,shiftZ:.30*up*bs,shiftX:.02*up*bs};}
- case 'crossLeg':return{...zero,drop:-(yy.hip-.175*bs)*g,lean:.045*g};
+ case 'crossLeg':return{...zero,drop:-(yy.hip-.118*bs)*g,lean:.030*g}; /* pelvis ON ground: hip centre one buttock radius up (refs), thigh near-horizontal */
  case 'sideLunge':return{...zero,drop:-.285*g*bs,lean:.10*g,shiftX:.205*g*bs,roll:-.055*g};
  case 'kick':{const ch=burstSeg(ph,0,.30)*(1-burstSeg(ph,.62,.94)),
    ex=burstSeg(ph,.30,.48)*(1-burstSeg(ph,.58,.82));
@@ -2609,14 +2638,17 @@ function burstJoints(j){
   W('kneeL',lerp3([-hx*.94,kneeY,0],
    [-hx*.94,kneeY+.24*bs,.30*bs],Math.sin(Math.min(1,trail)*Math.PI)*(1-reset)));
   setArm(-1,.25+.55*lift,.9,.12);setArm(1,.45-.3*rise,.65,-.10);break;}
- case 'crossLeg':{ /* 盤腿坐地：骨盆落地面，膝外張貼地，腳掌交叉收於身前 */
+ case 'crossLeg':{ /* 盤腿坐地 (reference photos): pelvis on ground, knees
+   wide and LOW near floor, thighs near-horizontal angled out, shins
+   crossed in front, feet tucked at opposite sides, hands together
+   centre lap over the crossed shins, torso upright */
   for(const sd of[-1,1]){const K=sd<0?'kneeL':'kneeR',A=sd<0?'ankL':'ankR';
-   W(K,lerp3([sd*hx*.94,kneeY,0],[sd*.355*bs,.105*bs,.235*bs],g));
-   W(A,lerp3([sd*hx*.89,ankY,0],[-sd*.015*bs,(sd<0?.085:.115)*bs,.315*bs],g));}
-  /* hands rest on knees */
+   W(K,lerp3([sd*hx*.94,kneeY,0],[sd*.365*bs,.098*bs,.205*bs],g));
+   W(A,lerp3([sd*hx*.89,ankY,0],[-sd*.062*bs,(sd<0?.108:.066)*bs,.300*bs],g));}
+  /* hands together centre, fingers down over crossed shins (refs) */
   for(const sd of[-1,1]){const wr=sd<0?'wrL':'wrR',el=sd<0?'elL':'elR';
-   j[wr]=[sd*.30*bs,hipY+.02*bs,.24*bs];
-   j[el]=[sd*(effShoulder()/200+.075)*bs,yy.shoulder-.34*bs,.05*bs];}
+   j[wr]=lerp3(j[wr],[sd*.056*bs,hipY+.012*bs,.318*bs],g);
+   j[el]=lerp3(j[el],[sd*(effShoulder()/200+.055)*bs,yy.shoulder-.355*bs,.055*bs],g);}
   break;}
  case 'sideLunge':{ /* 側弓步：重心移向屈膝腿，另一腿伸直貼地 */
   W('kneeR',lerp3([hx*.94,kneeY,0],[.525*bs,.335*bs,.10*bs],g));
@@ -2918,7 +2950,7 @@ function makeSafetyMesh(sideSign){
  m.userData.topCap=-.01;return m;}
 function poseSafety(mesh,hip,knee){const k=bodyScale()*Math.pow(clamp(S.hip/92,.84,1.42),.5);
  const yy=Y(),Hv=new THREE.Vector3(...hip),Kv=new THREE.Vector3(...knee);
- let centers=SHORTS_U.map(u=>Hv.clone().lerp(Kv,Math.max(0,u)*(isSitting()?.62:1))); /* sitting hem ends proximal under lap/buttock, not mid-thigh wedge below thigh */
+ let centers=SHORTS_U.map(u=>Hv.clone().lerp(Kv,Math.max(0,u)*((isSitting()||(burst.active&&S.burstAction==='crossLeg'))?.47:1))); /* sitting hem ends proximal under lap/buttock, not mid-thigh wedge below thigh */
  centers[0]=Hv.clone().add(new THREE.Vector3(0,isSitting()?.005:.045,isSitting()?-.03:0));
  for(let pass=0;pass<3;pass++)centers=smoothCenters(centers,.15);
  if(isSitting())centers.forEach((c,i)=>{c.y-=.028;if(i<=2)c.z-=.02;});
@@ -3256,6 +3288,10 @@ function poseFoot(g,side,ank,knee){const k=bodyScale();g.scale.setScalar(k);
   pitch=alpha+gait*.82;}
  if(S.pose==='sitSlant')yaw=.48;
  if(S.pose==='cross'&&side==='L'){pitch=.55+alpha*.7;yaw=.35;}
+ if(burst.active&&S.burstAction==='crossLeg'){ /* feet tucked opposite sides, toes outward, soles to the sides (refs) */
+  const g=clamp(burst.k*burstEff()*1.85,0,1);
+  yaw=(side==='L'?1:-1)*1.18*g+(side==='R'?1:-1)*.03*(1-g);
+  pitch=alpha*(1-g)+.38*g;}
  /* Origin at the ankle joint. Standing/sitting the figure lift /
     sitting ankle lift already place the lowest contact on the floor;
     walking, the ankle rises/falls by the contact correction in
@@ -3344,7 +3380,13 @@ function makeHand(sideSign){const g=new THREE.Group(),s=sideSign;
  return g;}
 function poseHand(g,side,el,wr){const k=bodyScale();g.scale.setScalar(k);
  let yAxis,zAxis;
- if(isSitting()){
+ if(burst.active&&S.burstAction==='crossLeg'){
+  /* palms down side by side centre lap, fingers forward/down over
+     crossed shins (reference), not interlocked */
+  const s=side==='R'?1:-1;
+  yAxis=new THREE.Vector3(-s*.06,.72,-.68).normalize();
+  zAxis=new THREE.Vector3(0,-1,-.25);
+ }else if(isSitting()){
   /* Palm down on the lap, fingers forward along the thigh with a
      slight downward slope following the lap toward the knee and a
      slight inward angle; thumb medial. Extending the forearm line

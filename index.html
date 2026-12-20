@@ -1460,17 +1460,14 @@ function posePoint(p,theta,plain=false){let[x,y,z]=p;const yy=Y();
     const sideW=Math.exp(-Math.pow((Math.abs(u)-.88)/.32,2));
     const rw=hemProx*sideW*t;
     y+=.040*rw*bs;x*=1-.18*rw;z-=.050*rw*bs;}
-   /* Back-hem corner rounding: back/side hem columns ended in a
-      pointed tail/fin behind/beside the chair. Lift + tuck the
-      corner columns as the hem approaches (both 掃裙/不掃裙）. */
-   if(f<-.15){
-    const dnHem3=Math.max(.12,(yy.hip-hemY())/bs);
-    const bw=smooth(dnHem3-.32,dnHem3,dn)*Math.exp(-Math.pow((Math.abs(u)-.72)/.42,2))*t;
-    y+=.055*bw*bs;x*=1-.13*bw;
-    /* Centre back hem was the lowest point = pointed tail behind
-       the chair (back view); lift centre so hem ends in a broad
-       rounded fall. */
-    y+=.045*smooth(dnHem3-.30,dnHem3,dn)*Math.exp(-Math.pow(u/.48,2))*t*bs;}
+   /* NO back-hem lift: lifting corner (|u|~.72) and centre columns
+      as the hem approaches scalloped the back hem into a wavy edge
+      and raised it off the seat, exposing buttock/underwear over
+      the chair in back view (user screenshot "you broke this").
+      The back panel keeps its smooth drape to the seat （掃裙 hem
+      trapped under the buttocks) or behind the chair （不掃裙）;
+      the pointed tip beside the thigh is handled by the side-hem
+      rounding above, not by lifting the back hem. */
    if(f>.3)x*=1-.075*t*smooth(.28,.55,sf)*Math.pow(Math.abs(u),2); /* lap panel tapers toward hem, not a rectangle */
    /* 掃裙 hem UNDER the buttocks （下襬應該在屁股下）: as the trapped
       layer runs forward it also tucks INBOARD, ending under the

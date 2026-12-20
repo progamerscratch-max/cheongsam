@@ -1081,15 +1081,7 @@ function resolveLegs(p,theta,plain=false){const yy=Y();
     points up to hip+.13 (lap + hip crease) now resolve too; torso
     cloth above that, and back/side cloth above hip+.01, is exempt
     as before so the waistline does not bulge. */
- if(isSitting()?p[1]>yy.hip+.01&&!(p[1]<yy.hip+.13&&p[2]>.02)
-   :p[1]>yy.hip+.12)return p;
- /* Standing/walking resolver onset taper: full 18mm leg clearance
-    switching on at hip+.01 (exempt above) stepped the cloth ~20mm
-    outward in one grid row — a horizontal shelf at the hip with
-    underwear showing on the ledge at zoom (tight/ease-0 worst).
-    The push now ramps in from hip+.12 to hip-.10 so the silhouette
-    widens gradually over the thigh root instead of stepping. */
- const onset=isSitting()?1:smooth(yy.hip+.12,yy.hip-.10,p[1]);
+ if(p[1]>yy.hip+.01&&!(isSitting()&&p[1]<yy.hip+.13&&p[2]>.02))return p;
  /* trapped layer under thighs / cloth below seat: leave it */
  if(isSitting()&&p[1]<yy.hip-.070*(H()/1.63)&&p[2]<.24&&(theta===undefined||Math.cos(theta)<.35))return p;
  if(isSitting()){
@@ -1201,7 +1193,6 @@ function resolveLegs(p,theta,plain=false){const yy=Y();
      x+=sg.tan[0]*a;y=yOrig;z+=sg.tan[2]*a;}
     moved=true;}}
   if(!moved)break;}
- if(onset<1)return[p[0]+(x-p[0])*onset,y,p[2]+(z-p[2])*onset];
  return[x,y,z];}
 /* Sitting drape: instead of rotating the whole lower garment as a rigid hoop
    (which left the back panel hanging under the chair and the hem piping as a
@@ -1474,21 +1465,10 @@ function posePoint(p,theta,plain=false){let[x,y,z]=p;const yy=Y();
     /* Deepened after zoom audit: at y-8/front-7/side-7% the slip
        skirt and side seams still crossed the anchored slit panel
        wall sitting (white patch/sliver on the side panel). */
-    /* Extended above the hip and deepened (zoom audit): starting at
-       dn=.02 left the hip-crease fold valley un-inset, so slip/
-       briefs bridged the fold and showed as a white crescent at the
-       side hip sitting; the back trapped slip hem also lined the
-       seat edge in back view. */
-    const inset=smooth(-.06,.16,dn);
-    y-=.016*bs*inset;
-    z+=.022*bs*inset*smooth(-.10,-.85,f)-.016*bs*inset*smooth(.20,.90,f);
-    /* Deeper side inset below dn.10 (slip/camisole skirt only —
-       briefs end at dn~.08): at 15% the slip side wall still
-       filled the sitting/crossed slit beside the thigh as a white
-       wedge on the seat (red-slip attribution, nitfix audit). At
-       ~32% total it tucks under the buttock/thigh silhouette and
-       the leg resolver keeps it off the leg surface. */
-    if(f<.65)x*=1-(.15+.17*smooth(.10,.26,dn))*inset*Math.abs(u);}
+    const inset=smooth(.02,.20,dn);
+    y-=.013*bs*inset;
+    z+=.016*bs*inset*smooth(-.10,-.85,f)-.012*bs*inset*smooth(.20,.90,f);
+    if(f<.45)x*=1-.11*inset*Math.abs(u);}
   }
   /* Slant/cross shifts ramp in from above the hip: starting them AT
      the hip shifted the lap panel away from the unshifted torso
@@ -1503,20 +1483,13 @@ function posePoint(p,theta,plain=false){let[x,y,z]=p;const yy=Y();
      slant/cross shifts (which pushed it past the seat side/front
      edges, where it showed as fragmented lining shards beside the
      leg). Side/back cloth at seat level is clamped under the thigh. */
-  if(S.backHem==='sweep'&&(plain?f<.65:f<.35)&&y<yy.hip-.045*bs){
+  if(S.backHem==='sweep'&&f<.35&&y<yy.hip-.045*bs){
    /* Soft clamps: hard clamping collapsed every slant-shifted column
       past the seat edge onto one plane — the grey sawtooth lining
       fringe with black triangle holes behind the lap panel. */
    const softCap=(v,lim)=>v<lim?v:lim+.016*bs*(1-Math.exp(-(v-lim)/(.016*bs)));
-   /* Plain (slip/camisole/briefs) trapped layer tucks UNDER the
-      buttock/thigh silhouette (|x|<=.165 < thigh outer .174, z
-      forward run capped under the proximal thigh): at the garment
-      limits (.224/.190) the white slip hem stood beside the seat
-      as a wedge in sitting/crossed front view （下襬應該在屁股下，
-      nitfix audit). */
-   z=softCap(z,(plain?.100:.190)*bs);
-   const limX=(plain?.165:.224)*bs;
-   x=x<0?-softCap(-x,limX):softCap(x,limX);}
+   z=softCap(z,.190*bs);
+   x=x<0?-softCap(-x,.224*bs):softCap(x,.224*bs);}
   return resolveChair(resolveLegs([x,y,z],theta,plain),theta,plain); /* plain MUST reach the resolvers: without it underwear points got garment leg clearance (18mm) and were pushed THROUGH the cloth at the front hip — white waistband/seam shards at zoom (user screenshot) */
  }
  if(S.pose==='walk'&&theta!==undefined&&y<yy.hip+.06){
@@ -1528,15 +1501,8 @@ function posePoint(p,theta,plain=false){let[x,y,z]=p;const yy=Y();
   const ph=walkT*3.2,d=Math.max(0,yy.hip-y);
   const w=smooth(yy.hip+.06,yy.hip-.30,y);
   const lag=Math.sin(ph-d*2.4);
-  /* Underwear (plain) follows the BODY, not the garment drape: most
-     underwear is built once, so full garment sway/leg-panel
-     displacement froze one stride phase into briefs/waistbands and
-     a later phase exposed them as a white sector through the front
-     panel (zoom audit, phase-dependent). Plain points keep a hint
-     of sway (slip hem in the slit) and rely on the leg resolver. */
-  const pf=plain?.3:1;
-  x+=Math.sin(ph)*.020*w*w*walkAmp*pf;
-  z+=lag*.034*w*w*(.35+.65*Math.abs(Math.cos(theta)))*walkAmp*pf;
+  x+=Math.sin(ph)*.020*w*w*walkAmp;
+  z+=lag*.034*w*w*(.35+.65*Math.abs(Math.cos(theta)))*walkAmp;
   /* Panels displaced BY the legs: front panel rides forward on the
      advancing thigh/shin, back panel pushed back by the trailing
      leg, so cloth drapes in front of / behind the leg instead of
@@ -1548,14 +1514,14 @@ function posePoint(p,theta,plain=false){let[x,y,z]=p;const yy=Y();
     const legZ=y>=knee[1]?hip[2]+(knee[2]-hip[2])*ez((hip[1]-y)/(hip[1]-knee[1]))
                          :knee[2]+(ank[2]-knee[2])*ez((knee[1]-y)/(knee[1]-ank[1]));
     const sideW=Math.exp(-Math.pow((Math.sin(theta)-Math.sign(hip[0])*.72)/.55,2));
-    if(legZ>0&&!plain)z+=legZ*.98*sideW*smooth(-.25,.55,Math.cos(theta))*w;
-    if(legZ<0&&!plain)z+=legZ*.98*sideW*smooth(-.25,.55,-Math.cos(theta))*w;}}
-  const tw=Math.sin(ph)*.07*w*walkAmp*pf,ct=Math.cos(tw),st=Math.sin(tw);
+    if(legZ>0)z+=legZ*.98*sideW*smooth(-.25,.55,Math.cos(theta))*w;
+    if(legZ<0)z+=legZ*.98*sideW*smooth(-.25,.55,-Math.cos(theta))*w;}}
+  const tw=Math.sin(ph)*.07*w*walkAmp,ct=Math.cos(tw),st=Math.sin(tw);
   const nx=x*ct+z*st,nz=-x*st+z*ct;x=nx;z=nz;
   /* slit panels flutter open/close with stride */
   if(slitEff()>0){const slitTop=hemY()+slitEff()/100;
    if(y<slitTop){const dep=clamp((slitTop-y)/Math.max(.01,slitEff()/100),0,1);
-    z+=Math.cos(theta)*Math.sin(ph+ (Math.sin(theta)>0?0:Math.PI))*.016*dep*w*walkAmp*pf;}}
+    z+=Math.cos(theta)*Math.sin(ph+ (Math.sin(theta)>0?0:Math.PI))*.016*dep*w*walkAmp;}}
   /* Floor pooling in figure-local coords: the body rises on heels
      (figure.position.y = shoeLift), so the floor sits at
      -shoeLift locally. Pooling engages only for cloth that would
@@ -1623,29 +1589,6 @@ function slitHalfAt(depth){
   :.060+.130*Math.pow(Math.min(1,d/.20),.5);}
 function slitSidesList(){return S.slitSides==='both'?[Math.PI/2,-Math.PI/2]
  :S.slitSides==='right'?[Math.PI/2]:S.slitSides==='left'?[-Math.PI/2]:[];}
-/* Neckline dip of the garment top edge by collar type. The yoke/
-   collar band already dipped for V/drop, but the body top edge stayed
-   a straight boat line at shoulder level, filling the V/drop opening
-   with cloth (zoom audit: V領 read as a high straight neckline with
-   collar-band tabs at the neck). Body edge and yoke outer edge now
-   follow the same dip, so the opening is real and bra/camisole show
-   at it naturally. */
-function neckDip(theta){const front=Math.cos(theta);
- /* Clean V: dip linear in |sin(theta)| (i.e. in |x| across the
-    chest) so the two edges are straight diagonals meeting at a
-    defined, slightly rounded point. The old cos^4.5 profile was
-    flat at the centre and steep at the sides — a scoop/trapezoid
-    with pointed shoulder wings (nitfix audit). */
- if(S.collar==='v'){const a=Math.abs(Math.sin(theta))/.60;
-  /* corner ease: dip fades into the shoulder line instead of
-     meeting it at a sharp pointed wing */
-  return .168*Math.max(0,Math.sqrt((1-a)*(1-a)+.0035)-.059)
-   *smooth(1.18,.82,a);}
- if(S.collar==='drop'){const ad=Math.atan2(Math.sin(theta),front);
-  return .095*Math.exp(-ad*ad/.045);}
- if(S.collar==='none')return .052+.026*Math.pow(Math.max(0,front),2);
- if(S.collar==='low')return .042+.020*Math.pow(Math.max(0,front),2);
- return 0;}
 function surf(theta,y,off=0,plain=false){const[rx,rz]=radiiAt(y);
  const si=Math.sin(theta),co=Math.cos(theta);
  const yy=Y();
@@ -1667,8 +1610,7 @@ function surf(theta,y,off=0,plain=false){const[rx,rz]=radiiAt(y);
   x*=1+.20*cap;y-=.050*cap;
   /* Lower the front/back top edge so it doesn't form pointed wing peaks
      beside the collar (top-down view); shoulder seam slopes neck->point. */
-  y-=.040*((S.collar==='v'||S.collar==='drop')?.35:1)
-   *smooth(yy.shoulder-.11,yy.shoulder+.015,y)*Math.pow(Math.abs(Math.cos(theta)),2.5);}
+  y-=.040*smooth(yy.shoulder-.11,yy.shoulder+.015,y)*Math.pow(Math.abs(Math.cos(theta)),2.5);}
  /* 撇衩: below the slit top, front/back panel edges flare gently away from
     the side seam so the slit reads as a real opening with the leg/lining
     visible in the gap, instead of a closed cylinder with piping rods. */
@@ -1778,7 +1720,6 @@ function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY();
  const pos=[],uv=[],idx=[],thOf=[],yOf=[];pinnedIndices=[];
  for(let r=0;r<=rows;r++){const f=r/rows;let y=top+(bot-top)*f;
   for(let c=0;c<=cols;c++){const th=c/cols*Math.PI*2;let yy2=y;
-   if(f<.16)yy2-=neckDip(th)*smooth(.16,0,f); /* V/drop/none/low top edge */
    if(f>.82){const hf=(f-.82)/.18;
     if(S.hem==='arc')yy2+=.035*hf*Math.abs(Math.cos(th));
     if(S.hem==='wave')yy2+=.022*hf*Math.sin(th*6);
@@ -2242,7 +2183,7 @@ function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY();
       slit shows thigh skin with a strip of lining/piping at the
       edges. Outside the band the underside is simply not drawn, so
       the eye reaches the thigh / seat through the opening. */
-   if(isSitting()||S.pose==='walk'){ /* walk too: full lining underside filled the fluttering slit as a sail (zoom audit) */
+   if(isSitting()){
     const thC=(garmentDyn.theta[a]+garmentDyn.theta[b]+garmentDyn.theta[c])/3;
     const yC=(garmentDyn.y[a]+garmentDyn.y[b]+garmentDyn.y[c])/3;
     let inBand=yC<hemY()+(S.pose==='cross'?.007:.016);
@@ -2599,13 +2540,13 @@ function poseSafety(mesh,hip,knee){const k=bodyScale()*Math.pow(clamp(S.hip/92,.
      shorts are intentionally visible, hugging the thigh. */
   const yStand=yy.hip-Math.max(0,u)*(yy.hip-yy.knee)+(u<0?.045:0);
   if(yStand>hemY()+.015){const[grx,grz]=radiiAt(Math.min(yStand,yy.shoulder));
-   rx=Math.min(rx,Math.max(.030,grx-Math.abs(hip[0])-.015));
-   rzF=Math.min(rzF,Math.max(.030,grz-.015));
-   rzB=Math.min(rzB,Math.max(.030,grz-.015));} /* deeper cap: walking, the shorts top corners still stood outside the swaying garment silhouette as white flaps at both hips (zoom audit) */
+   rx=Math.min(rx,Math.max(.030,grx-Math.abs(hip[0])-.007));
+   rzF=Math.min(rzF,Math.max(.030,grz-.008));
+   rzB=Math.min(rzB,Math.max(.030,grz-.008));}
   if(isSitting()){ /* flattened well under the draped front panel: top of
      shorts ~hip+.005 vs panel lap surface hip+.03..+.08, so no white wedge
      can show in front of the chair or above the thigh root */
-   rzF*=.44;rzB=Math.min(rzB*.68,.036);rx*=.66;} /* tucked inboard + underside toward seat: at rx*.88/rzB.016 the flattened loft showed as a white pointed wedge under the thigh; rx*.74 still bridged the hip-crease fold as a white crescent at zoom */
+   rzF*=.50;rzB=Math.min(rzB*.75,.040);rx*=.74;} /* tucked inboard + underside toward seat: at rx*.88/rzB.016 the flattened loft showed as a white pointed wedge under the thigh */
   return[rx,rzF,rzB];});
  poseLoft(mesh,centers,radii);}
 /* Foot + ankle: ONE continuous loft from the lower shin (sharing the
@@ -3177,21 +3118,6 @@ function laceBand(edgeFn,dirFn,n,closed,width,scallops,dyn=false){
  return m;}
 function stitch(pts,closed=false){const t=tube(pts,.0011,stitchMat(),closed);
  if(t)t.castShadow=false;return t;}
-/* Dynamic stitch tube: centreline recomputed per walk frame, like
-   the briefs/slip bodies. Static stitch/seam tubes froze the build
-   stride phase and showed as white seam lines through the walking
-   front/side panels at zoom (audit). */
-function stitchDyn(ptsFn,closed=false){const pts0=ptsFn();
- const t=stitch(pts0,closed);if(!t)return null;
- const seg=Math.min(720,Math.max(32,pts0.length*6));
- regDyn(t,()=>{const pts=ptsFn();
-  const cp=closed?pts:[pts[0],...pts,pts[pts.length-1]];
-  const g=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(
-   cp.map(q=>new THREE.Vector3(...q)),closed,'catmullrom',.08),seg,.0011,14,closed);
-  const a=g.attributes.position,out=[];
-  for(let i=0;i<a.count;i++)out.push([a.getX(i),a.getY(i),a.getZ(i)]);
-  g.dispose();return out;});
- return t;}
 function bow(add,pos,scale=1){const mat=underMat();
  for(const sd of[-1,1])ellipsoid(mannequin,mat,
   [pos[0]+sd*.009*scale,pos[1],pos[2]],[.010*scale,.005*scale,.0035*scale],
@@ -3212,7 +3138,7 @@ function buildUnderwear(add,j){const yy=Y(),bs=H()/1.63,style=S.underwear||'none
     (user screenshot). surf() follows waist taper, depth split, folds
     and sitting drape; plain posed-space inset keeps it under the
     garment panel, back hem under the buttocks. */
- const pelvisPt=(th,y,off=0)=>surf(th,y,-.012+off,true); /* offset band: skin torso is 88% of garment radii, so ~12mm inset stays outside skin yet inside cloth; deeper insets sank briefs/slip front inside the skin torso (skin rectangle in underwear preview, zoom audit) */
+ const pelvisPt=(th,y,off=0)=>surf(th,y,-.014+off,true);
  const legRing=(hip,knee,u,extra=.0020)=>{const Hv=new THREE.Vector3(...hip),
    Kv=new THREE.Vector3(...knee),dir=Kv.clone().sub(Hv).normalize();
   const cen=Hv.clone().lerp(Kv,u);
@@ -3226,50 +3152,30 @@ function buildUnderwear(add,j){const yy=Y(),bs=H()/1.63,style=S.underwear||'none
     .addScaledVector(front,(si>=0?przF:przB)*si);return[q.x,q.y,q.z];};
   return{pt,dir:dir.toArray(),cen:cen.toArray(),side:side.toArray(),prx};};
  const ringPts=(fn,n=72)=>Array.from({length:n},(_,i)=>fn(i/n));
- /* Leg rings must follow the WALKING leg: built once at neutral joints
-    they stayed around the standing thigh while the garment panel
-    followed the advancing leg, exposing the briefs leg elastic as a
-    huge white sector through the front panel (zoom audit). Dynamic
-    rings recompute from the current walk joints each frame, like the
-    safety loft and slip skirt already do. */
- const dynRing=(side,u,extra)=>{const jj=jointPositions(walkT);
-  return legRing(side==='R'?jj.hipR:jj.hipL,side==='R'?jj.kneeR:jj.kneeL,u,extra);};
  /* ---- Briefs: solid body, waistband, leg elastic + lace,
     front/side seams, waist bow. ---- */
  const briefs=()=>{const topY=yy.hip+.078*bs;
-  /* Side edge deepened hip-.056 -> hip-.080 (front depth
-     unchanged): at -.056 the body edge ended above the leg-elastic
-     band, leaving a horizontal skin slit at each side in the
-     underwear preview (nitfix audit; safety-shorts sibling too,
-     since it shares this body). */
-  const botY=th=>yy.hip-(.080+.055*Math.pow(Math.abs(Math.cos(th)),1.5))*bs;
-  /* Briefs body/waistband/lace are DYNAMIC like the slip skirt:
-     built once, the leg-resolver displacement of the build stride
-     phase froze into the body and a later phase exposed a white
-     sector through the front panel (zoom audit, phase-dependent;
-     fresh-build shots looked clean). Recomputing per frame keeps
-     briefs registered with the walking garment panel. */
+  const botY=th=>yy.hip-(.056+.079*Math.pow(Math.abs(Math.cos(th)),1.5))*bs;
   add(solidGrid((r,c)=>{const th=c/96*Math.PI*2;
-   return pelvisPt(th,topY+(botY(th)-topY)*r/28,.0015);},28,96,true,mat,.0016,0,true));
+   return pelvisPt(th,topY+(botY(th)-topY)*r/28,.0015);},28,96,true,mat,.0016));
   add(solidStrip(t=>pelvisPt(t*Math.PI*2,topY-.027*bs,.0012),
-   t=>pelvisPt(t*Math.PI*2,topY+.002*bs,.0012),96,true,mat,.0014,true));
-  const st1=stitchDyn(()=>ringPts(t=>pelvisPt(t*Math.PI*2,topY-.023*bs,.0028)),true);
+   t=>pelvisPt(t*Math.PI*2,topY+.002*bs,.0012),96,true,mat));
+  const st1=stitch(ringPts(t=>pelvisPt(t*Math.PI*2,topY-.023*bs,.0028)),true);
   if(st1)add(st1);
   const lb=laceBand(t=>pelvisPt(t*Math.PI*2,topY+.002*bs,.0012),
    t=>{const th=t*Math.PI*2,a=pelvisPt(th,topY+.012*bs,.0012),
     b=pelvisPt(th,topY,.0012);return a.map((v,k)=>v-b[k]);},
-   128,true,.011*bs,44,true);
+   128,true,.011*bs,44);
   if(lb)add(lb);
   for(const th of[-.55,.55,-Math.PI/2,Math.PI/2,Math.PI]){
-   const sm=stitchDyn(()=>{const pts=[];for(let i=0;i<=16;i++){const y=topY-.027*bs
-     +(botY(th)-topY+.027*bs)*i/16;pts.push(pelvisPt(th,y,.0012));}return pts;});
-   if(sm)add(sm);}
+   const pts=[];for(let i=0;i<=16;i++){const y=topY-.027*bs
+     +(botY(th)-topY+.027*bs)*i/16;pts.push(pelvisPt(th,y,.0012));}
+   const sm=stitch(pts);if(sm)add(sm);}
   bow(add,pelvisPt(0,topY-.013*bs,.004),.9);
-  for(const side of['L','R']){
-   add(solidStrip(t=>dynRing(side,.008,.004).pt(t),t=>dynRing(side,.130,.004).pt(t),
-    72,true,mat,.0014,true));
-   const lb2=laceBand(t=>dynRing(side,.130,.004).pt(t),()=>dynRing(side,.130,.004).dir,
-    96,true,.013*bs,30,true);
+  for(const[hip,knee]of[[j.hipL,j.kneeL],[j.hipR,j.kneeR]]){
+   const r1=legRing(hip,knee,.055),r2=legRing(hip,knee,.130);
+   add(solidStrip(r1.pt,r2.pt,72,true,mat));
+   const lb2=laceBand(r2.pt,()=>r2.dir,96,true,.013*bs,30);
    if(lb2)add(lb2);
    }};
  briefs();
@@ -3277,33 +3183,31 @@ function buildUnderwear(add,j){const yy=Y(),bs=H()/1.63,style=S.underwear||'none
   for(const[side,hip,knee]of[['L',j.hipL,j.kneeL],['R',j.hipR,j.kneeR]]){
    const m=makeSafetyMesh(side==='R'?1:-1);add(m);poseSafety(m,hip,knee);
    limbRefs['safety'+side]=m;
-   const u1=sit?.313:.505,u2=sit?.350:.565;
-   add(solidStrip(t=>dynRing(side,u1,.0018).pt(t),t=>dynRing(side,u2,.0018).pt(t),
-    72,true,mat,.0014,true));
-   const lb=laceBand(t=>dynRing(side,u2,.0018).pt(t),()=>dynRing(side,u2,.0018).dir,
-    96,true,.010*bs,30,true);
+   const r1=legRing(hip,knee,sit?.313:.505,.0018),r2=legRing(hip,knee,sit?.350:.565,.0018);
+   add(solidStrip(r1.pt,r2.pt,72,true,mat));
+   const lb=laceBand(r2.pt,()=>r2.dir,96,true,.010*bs,30);
    if(lb)add(lb);
+   const st=stitch(ringPts(r1.pt,72),true);if(st)add(st);
    /* outer side seam down the shorts leg */
-   const sgn=side==='R'?1:-1;
-   const sm=stitchDyn(()=>{const pts=[];
-    for(let i=0;i<=14;i++){const u=.04+(sit?.32:.55)*i/14,r=dynRing(side,u,.0020);
-     pts.push([r.cen[0]+sgn*r.prx,r.cen[1],r.cen[2]]);}return pts;});
-   if(sm)add(sm);}
+   const sgn=side==='R'?1:-1,pts=[];
+   for(let i=0;i<=14;i++){const u=.04+(sit?.32:.55)*i/14,r=legRing(hip,knee,u,.0020);
+    pts.push([r.cen[0]+sgn*r.prx,r.cen[1],r.cen[2]]);}
+   const sm=stitch(pts);if(sm)add(sm);}
   const topY=yy.hip+.078*bs;
-  const st=stitchDyn(()=>ringPts(t=>pelvisPt(t*Math.PI*2,topY-.004*bs,.005)),true);
+  const st=stitch(ringPts(t=>pelvisPt(t*Math.PI*2,topY-.004*bs,.005)),true);
   if(st)add(st);}
  if(style==='braBriefs'){
   const[brx,brz]=radiiAt(yy.bust);
   /* Underband + side wings: solid ring riding surf() inset. */
   add(solidGrid((r,c)=>{const th=c/96*Math.PI*2;
-   return surf(th,yy.bust-(.030+.048*r/8)*bs,-.011,true);},8,96,true,mat));
-  const lb=laceBand(t=>surf(t*Math.PI*2,yy.bust-.078*bs,-.011,true),
-   t=>{const th=t*Math.PI*2,a=surf(th,yy.bust-.088*bs,-.011,true),
-    b=surf(th,yy.bust-.078*bs,-.011,true);return a.map((v,k)=>v-b[k]);},
+   return surf(th,yy.bust-(.030+.048*r/8)*bs,-.017,true);},8,96,true,mat));
+  const lb=laceBand(t=>surf(t*Math.PI*2,yy.bust-.078*bs,-.017,true),
+   t=>{const th=t*Math.PI*2,a=surf(th,yy.bust-.088*bs,-.017,true),
+    b=surf(th,yy.bust-.078*bs,-.017,true);return a.map((v,k)=>v-b[k]);},
    128,true,.012*bs,44);
   if(lb)add(lb);
   /* Back hook-and-eye closure panel + hooks. */
-  {const p=surf(Math.PI,yy.bust-.063*bs,-.010,true);
+  {const p=surf(Math.PI,yy.bust-.063*bs,-.016,true);
    const panel=new THREE.Mesh(new THREE.BoxGeometry(.034*bs,.036*bs,.004),mat);
    panel.position.set(...p);panel.castShadow=false;add(panel);
    const metal=new THREE.MeshStandardMaterial({color:0xc8ccd4,metalness:.9,roughness:.3});
@@ -3320,27 +3224,27 @@ function buildUnderwear(add,j){const yy=Y(),bs=H()/1.63,style=S.underwear||'none
    add(solidGrid((r,c)=>{const th=thC-thHalf+2*thHalf*c/30;
      const y=topFn(th)+(botFn(th)-topFn(th))*r/18;
      const bulge=Math.sin(Math.PI*r/18)*shape(th);
-     return surf(th,y,-.0135+.005*bulge,true);},18,30,false,mat,.0018));
+     return surf(th,y,-.0215+.007*bulge,true);},18,30,false,mat,.0018));
    /* underwire + cup seam */
    const wire=[];for(let c=0;c<=30;c++){const th=thC-thHalf+2*thHalf*c/30;
-    wire.push(surf(th,botFn(th)+.002*bs,-.0105,true));}
+    wire.push(surf(th,botFn(th)+.002*bs,-.0165,true));}
    const wt=tube(wire,.0018,stitchMat());if(wt)add(wt);
    const seam=[];for(let i=0;i<=14;i++){const th=thC-.30+.60*i/14;
-    seam.push(surf(th,yy.bust-.006*bs,-.012,true));}
+    seam.push(surf(th,yy.bust-.006*bs,-.018,true));}
    const sm=stitch(seam);if(sm)add(sm);
    const lb2=laceBand(t=>{const th=thC-thHalf+2*thHalf*t;
-     return surf(th,topFn(th),-.011,true);},
+     return surf(th,topFn(th),-.017,true);},
     t=>{const th=thC-thHalf+2*thHalf*t,
-     a=surf(th,topFn(th)+.010*bs,-.011,true),b=surf(th,topFn(th),-.011,true);
+     a=surf(th,topFn(th)+.010*bs,-.017,true),b=surf(th,topFn(th),-.017,true);
      return a.map((v,k)=>v-b[k]);},64,false,.013*bs,12);
    if(lb2)add(lb2);
    /* Flat strap: front cup -> shoulder -> back band, adjuster. */
    const thS=Math.asin(.44);
-   const path=[surf(sd*thS,yy.bust+.048*bs,-.011,true),
-    surf(sd*thS,yy.shoulder-.085*bs,-.012,true),
+   const path=[surf(sd*thS,yy.bust+.048*bs,-.017,true),
+    surf(sd*thS,yy.shoulder-.085*bs,-.018,true),
     [sd*brx*.44,yy.shoulder-.032*bs,0],
-    surf(Math.PI-sd*thS,yy.shoulder-.090*bs,-.012,true),
-    surf(Math.PI-sd*thS,yy.bust-.042*bs,-.012,true)];
+    surf(Math.PI-sd*thS,yy.shoulder-.090*bs,-.018,true),
+    surf(Math.PI-sd*thS,yy.bust-.042*bs,-.018,true)];
    const curve=new THREE.CatmullRomCurve3(path.map(p=>new THREE.Vector3(...p)));
    const spt=t=>curve.getPoint(t).toArray();
    add(solidStrip(t=>{const p=spt(t);return[p[0]-.0075*bs,p[1],p[2]];},
@@ -3348,7 +3252,7 @@ function buildUnderwear(add,j){const yy=Y(),bs=H()/1.63,style=S.underwear||'none
    const ap=spt(.22);
    const adj=new THREE.Mesh(new THREE.BoxGeometry(.019*bs,.014*bs,.0035),mat);
    adj.position.set(ap[0],ap[1],ap[2]+.002);adj.castShadow=false;add(adj);}
-  bow(add,surf(0,yy.bust-.008*bs,-.009,true),.8);}
+  bow(add,surf(0,yy.bust-.008*bs,-.015,true),.8);}
  if(style==='slip'||style==='camisole'){
   const slipHemBase=clamp(hemY()+.035,yy.knee-.04*bs,yy.hip-.16*bs);
   /* Sitting: back/side slip hem must reach UNDER the buttocks
@@ -3358,15 +3262,7 @@ function buildUnderwear(add,j){const yy=Y(),bs=H()/1.63,style=S.underwear||'none
      dn~.36 (trapped under buttock/thigh like 掃裙） while the front
      hem keeps its standing length on the lap. */
   const slipExtra=isSitting()?Math.max(0,slipHemBase-(yy.hip-.36*bs)):0;
-  /* Cap side/back hem depth at dn~.34 sitting: at mid lengths the
-     base hem already sits at dn~.41, so the trapped slip layer ran
-     far forward beside the seat and showed as a white wedge under
-     the panel (nitfix audit). Front hem (lap coverage) unchanged;
-     side/back hem still ends well under the buttock. */
-  const slipHemTh=th=>{let hh=slipHemBase-slipExtra*smooth(.45,-.35,Math.cos(th));
-   if(isSitting()){const capY=yy.hip-.34*bs;
-    hh+=(Math.max(hh,capY)-hh)*smooth(.75,.05,Math.cos(th));}
-   return hh;};
+  const slipHemTh=th=>slipHemBase-slipExtra*smooth(.45,-.35,Math.cos(th));
   const slipHem=slipHemBase;
   const topFn=style==='camisole'
    ?th=>yy.bust+.088*bs-.050*bs*Math.pow(Math.max(0,Math.cos(th)),1.5)
@@ -3378,30 +3274,30 @@ function buildUnderwear(add,j){const yy=Y(),bs=H()/1.63,style=S.underwear||'none
     const y=topFn(th)+(slipHemTh(th)-topFn(th))*r/48;
     const bustBulge=style==='camisole'
      ?.006*Math.exp(-Math.pow((y-yy.bust)/.07,2))*Math.pow(Math.max(0,Math.cos(th)),2):0;
-    const off=-.015+.001*Math.exp(-Math.pow((y-yy.hip)/.09,2)) /* deeper base: camisole skirt still crossed side panel at length140/不掃裙 sitting */
+    const off=-.018+.002*Math.exp(-Math.pow((y-yy.hip)/.09,2)) /* deeper base: camisole skirt still crossed side panel at length140/不掃裙 sitting */
      +.002*smooth(yy.bust-.10,yy.bust+.04,y)
-     -.008*smooth(yy.hip-.12,slipHem+.05,y); /* deeper: slip crossed anchored slit panel wall sitting at -.009 */
+     -.014*smooth(yy.hip-.12,slipHem+.05,y); /* deeper: slip crossed anchored slit panel wall sitting at -.009 */
     return surf(th,y,off+bustBulge,true);},48,96,true,mat,.0016,2,true));
   const hemDir=t=>{const th=t*Math.PI*2,hh=slipHemTh(th),
-    a=surf(th,hh-.012*bs,-.021,true),b=surf(th,hh,-.021,true);
+    a=surf(th,hh-.012*bs,-.027,true),b=surf(th,hh,-.027,true);
     return a.map((v,k)=>v-b[k]);};
-  const lb=laceBand(t=>{const th=t*Math.PI*2;return surf(th,slipHemTh(th),-.021,true);},hemDir,
+  const lb=laceBand(t=>{const th=t*Math.PI*2;return surf(th,slipHemTh(th),-.027,true);},hemDir,
    160,true,.016*bs,52,true);
   if(lb)add(lb);
-  const st=stitchDyn(()=>ringPts(t=>{const th=t*Math.PI*2;return surf(th,slipHemTh(th)+.010*bs,-.021,true);},96),true);
+  const st=stitch(ringPts(t=>{const th=t*Math.PI*2;return surf(th,slipHemTh(th)+.010*bs,-.026,true);},96),true);
   if(st)add(st);
   /* side seams as dynamic strips (follow walk sway with skirt) */
   for(const sd of[-1,1]){
    const th0=sd*Math.PI/2;
    add(solidStrip(t=>{const y=topFn(th0)+(slipHemTh(th0)-topFn(th0))*t;
-     return surf(th0-.014,y,-.021,true);},
+     return surf(th0-.014,y,-.026,true);},
     t=>{const y=topFn(th0)+(slipHemTh(th0)-topFn(th0))*t;
-     return surf(th0+.014,y,-.021,true);},32,false,stitchMat(),.0009,true));}
+     return surf(th0+.014,y,-.026,true);},32,false,stitchMat(),.0009,true));}
   if(style==='camisole'){
    const[brx,brz]=radiiAt(yy.bust);
    /* underbust seam band */
-   add(solidStrip(t=>surf(t*Math.PI*2,yy.bust-.062*bs,-.013,true),
-    t=>surf(t*Math.PI*2,yy.bust-.048*bs,-.013,true),96,true,mat));
+   add(solidStrip(t=>surf(t*Math.PI*2,yy.bust-.062*bs,-.019,true),
+    t=>surf(t*Math.PI*2,yy.bust-.048*bs,-.019,true),96,true,mat));
    const lb2=laceBand(t=>surf(t*Math.PI*2,topFn(t*Math.PI*2),-.016,true),
     t=>{const th=t*Math.PI*2,a=surf(th,topFn(th)+.010*bs,-.016,true),
      b=surf(th,topFn(th),-.016,true);return a.map((v,k)=>v-b[k]);},
@@ -3424,10 +3320,10 @@ function buildUnderwear(add,j){const yy=Y(),bs=H()/1.63,style=S.underwear||'none
    bow(add,surf(0,topFn(0)+.002*bs,-.014,true),.8);
   }else{
    /* half-slip waistband: solid elastic band + stitch rows */
-   add(solidStrip(t=>surf(t*Math.PI*2,yy.waist-.012*bs,-.016,true),
-    t=>surf(t*Math.PI*2,yy.waist+.017*bs,-.016,true),96,true,mat));
+   add(solidStrip(t=>surf(t*Math.PI*2,yy.waist-.012*bs,-.019,true),
+    t=>surf(t*Math.PI*2,yy.waist+.017*bs,-.019,true),96,true,mat));
    for(const dy of[-.006,.010]){
-    const st2=stitchDyn(()=>ringPts(t=>surf(t*Math.PI*2,yy.waist+dy*bs,-.0175,true),96),true);
+    const st2=stitch(ringPts(t=>surf(t*Math.PI*2,yy.waist+dy*bs,-.0175,true),96),true);
     if(st2)add(st2);}
    bow(add,surf(0,yy.waist+.002*bs,-.015,true),.85);}}}
 
@@ -3620,22 +3516,10 @@ function buildMannequin(){disposeGroup(mannequin);limbRefs={};const yy=Y(),j=joi
   const zshrink=.88*(1-.30*smooth(yy.bust,yy.shoulder,y));
   for(let c=0;c<=torsoCols;c++){const th=c/torsoCols*Math.PI*2,co=Math.cos(th);
    const taper=isSitting()?.80+.20*smooth(yy.hip-.06,yy.hip+.12,y):1;
-   /* Upper chest slopes up to the neck at centre front/back and
-      down toward the shoulder points, narrowing as it rises: the
-      old flat top ring at shoulder-.055 showed through a V/drop
-      opening as a horizontal trapezoid shelf with a hard top edge
-      (nitfix audit). Blend only above the bust so the torso
-      profile below is untouched. */
-   const yTop=yy.shoulder-.012-.078*Math.pow(Math.abs(Math.sin(th)),1.6);
-   const up=smooth(yy.bust,yy.shoulder-.055,y);
-   const yy2=y+up*(yTop-(yy.shoulder-.055));
-   const narrow=1-.30*smooth(yy.shoulder-.14,yy.shoulder-.02,yy2)
-    *Math.pow(Math.abs(Math.sin(th)),1.2);
    /* Same front/back depth split as the garment (depthShare), so
       the torso stays inside the new S-curve at bust and buttock. */
-   tPos.push(trx*.88*taper*narrow*Math.sin(th),yy2,
-    trz*zshrink*taper*co*depthFactor(co,y)
-     *(1-.18*smooth(yy.shoulder-.14,yy.shoulder-.02,yy2)*Math.abs(co)));}}
+   tPos.push(trx*.88*taper*Math.sin(th),y,
+    trz*zshrink*taper*co*depthFactor(co,y));}}
  for(let r=0;r<torsoRows;r++)for(let c=0;c<torsoCols;c++){
   const a=r*(torsoCols+1)+c,b=a+1,d=a+torsoCols+1,e=d+1;tIdx.push(a,b,d,b,e,d);}
  const torsoGeom=new THREE.BufferGeometry();
@@ -3645,9 +3529,7 @@ function buildMannequin(){disposeGroup(mannequin);limbRefs={};const yy=Y(),j=joi
  /* Upper-chest cap closing the torso top under the neckline, so looking
     into a V/none/low neckline shows chest, not a hollow pale bib. */
  {const[crx,crz]=radiiAt(yy.shoulder);
-  /* Lower, flatter filler: at shoulder-.095/ry.040 its top formed
-     the flat trapezoid shelf visible inside the V opening. */
-  ellipsoid(mannequin,skinMat,[0,yy.shoulder-.115,0],[crx*.60,.028,crz*.48]);}
+  ellipsoid(mannequin,skinMat,[0,yy.shoulder-.095,0],[crx*.72,.040,crz*.60]);}
  const hips=add(new THREE.Mesh(new THREE.SphereGeometry(1,32,24),skinMat));
  const[hrx,hrz]=radiiAt(yy.hip);
  /* Pelvis centre sits back of the axis (buttock depth share), or
@@ -3803,10 +3685,7 @@ function placketPath(){const yy=Y(),n=yy.neck-.048,b=yy.bust,w=yy.waist,h=yy.hip
  case 'pipa':return[[0,n],[.36,n-.045],[.66,b+.04],[.78,b-.06],[.70,b-.16],[1.02,w+.01],[1.34,w-.09]];
  case 'ruyi':return[[0,n],[.26,n-.015],[.50,b+.065],[.38,b+.005],[.52,b-.075],[.88,w+.03],[1.32,w-.08]];
  default:return[];}})();
- /* Placket/frogs/snaps follow the neckline dip: at a V/drop the old
-    fixed neck-height path crossed the opening, floating snaps and
-    piping on bare chest (zoom audit). */
- return base.map(([t,y])=>[sg*t,y-neckDip(sg*t)*.95]);}
+ return base.map(([t,y])=>[sg*t,y]);}
 function frogMesh(){const g=new THREE.Group(),s=S.frogSize/100*.60; /* real 盤扣 ~4-5cm across; the old scale read as pretzels/rings on the chest */
  const mats={cord:new THREE.MeshStandardMaterial({color:S.frogColor,roughness:.75}),
   satin:new THREE.MeshStandardMaterial({color:S.frogColor,roughness:.3}),
@@ -4016,35 +3895,18 @@ function buildAccessories(){disposeGroup(accessories);const yy=Y();
   const innerPt=th=>{const front=Math.cos(th);
    let r=neckR*1.06+.006,y=yy.neck-.045;
    if(S.collar==='none'){r=neckR*1.16+.008;y=yy.neck-.052-.016*Math.pow(Math.max(0,front),2);}
-   else if(S.collar==='v'){const w=Math.pow(Math.max(0,front),4.2);
-    y-=.150*w;r*=1+.18*w;}
+   else if(S.collar==='v'){const w=Math.pow(Math.max(0,front),2.6);
+    y-=.125*w;r*=1+.34*w;}
    else if(S.collar==='drop'){const ad=Math.atan2(Math.sin(th),Math.cos(th));
-    const w=Math.exp(-ad*ad/.040);y-=.085*w;r*=1+.25*w;}
+    const w=Math.exp(-ad*ad/.022);y-=.048*w;r*=1+.20*w;}
    else if(S.collar==='low')y=yy.neck-.058;
    else if(S.collar==='square')r*=1+.22*Math.pow(Math.abs(Math.cos(2*th)),3);
    if(front<0)r*=.90; /* back ring hugs neck, no hollow opening */
    return[r*1.14*Math.sin(th),y,r*.9*Math.cos(th)];};
-  const rowsY=7,posY=[],uvY=[],idxY=[],edgePts=[];
+  const rowsY=7,posY=[],uvY=[],idxY=[];
   for(let rI=0;rI<=rowsY;rI++){const t=rI/rowsY;
    for(let c=0;c<=cols;c++){const th=c/cols*Math.PI*2;
-    let inn=innerPt(th);const dip=neckDip(th);
-    const out=surf(th,yy.shoulder-.015-dip*.92,.0035);
-    /* V/drop front: the yoke is a narrow FACING band along the
-       opening edge (inner edge just inside/above the cloth edge),
-       blending back to the neck ring at the sides/back where the
-       dip vanishes. The old shrink-toward-neck-ring still bridged
-       the opening with a horizontal shelf whose outer corners
-       pointed into shoulder wings (nitfix audit). Piping follows
-       this same edge curve, not the neck ring. */
-    if(S.collar==='v'||S.collar==='drop'){
-     const w=smooth(.012,.055,dip);
-     const facing=[out[0]*.90,out[1]+.012,out[2]*.90];
-     inn=[inn[0]+(facing[0]-inn[0])*w,inn[1]+(facing[1]-inn[1])*w,
-          inn[2]+(facing[2]-inn[2])*w];
-     if(rI===0&&c<cols)edgePts.push(
-      [innerPt(th)[0]+(out[0]-innerPt(th)[0])*w,
-       innerPt(th)[1]+(out[1]-innerPt(th)[1])*w,
-       innerPt(th)[2]+(out[2]-innerPt(th)[2])*w]);}
+    const inn=innerPt(th),out=surf(th,yy.shoulder-.015,.0035);
     const bulge=Math.sin(t*Math.PI)*.007;
     posY.push(inn[0]+(out[0]-inn[0])*t,
       inn[1]+(out[1]-inn[1])*t+bulge,
@@ -4075,8 +3937,7 @@ function buildAccessories(){disposeGroup(accessories);const yy=Y();
    accessories.add(inner);}
   /* Finished piping on intentional openings (none/V/drop/low). */
   if(S.collarPiping&&['none','v','drop','low'].includes(S.collar)){
-   const pts=(S.collar==='v'||S.collar==='drop')&&edgePts.length===cols
-    ?edgePts:Array.from({length:cols},(_,c)=>innerPt(c/cols*Math.PI*2));
+   const pts=[];for(let c=0;c<cols;c++)pts.push(innerPt(c/cols*Math.PI*2));
    const t=tube(pts,pipeR*.9,pipeMat,true);if(t)accessories.add(t);}}
  if(S.collar!=='none'){const cols=64,pos=[],idx=[],neckR=S.neck/100/(2*Math.PI);
   /* collarH is the real band height in cm (the old formula turned a
@@ -4089,16 +3950,16 @@ function buildAccessories(){disposeGroup(accessories);const yy=Y();
    if(S.collar==='yuanbao')h*=.48+.82*Math.pow(Math.max(0,front),1.5);
    /* V/drop: band tapers smoothly INTO the neckline edge at the
       front instead of ending in tall vertical wings beside the neck. */
-   if(S.collar==='v')h*=.38*smooth(.55,.12,front);
+   if(S.collar==='v')h*=.55*clamp(1-Math.pow(Math.max(0,front),1.4)*1.45,.02,1);
    if(S.collar==='drop'){const ad=Math.atan2(Math.sin(th),Math.cos(th));
-    h*=clamp(1-Math.exp(-ad*ad/.050)*.97,.02,1);}
+    h*=clamp(1-Math.exp(-ad*ad/.014)*.97,.02,1);}
    if(S.collar==='low')r*=1.05;
    if(front<0)r*=.96;
    const x=r*1.14*Math.sin(th),z=r*.9*Math.cos(th);
    let baseY=yy.neck-.058;
-   if(S.collar==='v')baseY-=.145*Math.pow(Math.max(0,front),4.2);
+   if(S.collar==='v')baseY-=.118*Math.pow(Math.max(0,front),2.6);
    if(S.collar==='drop'){const ad=Math.atan2(Math.sin(th),Math.cos(th));
-    baseY-=.055*Math.exp(-ad*ad/.045);}
+    baseY-=.042*Math.exp(-ad*ad/.022);}
    /* Three rows: base hugs neck, top edge flares a touch — a real
       collar band curves, it is not a straight cylinder. */
    const hh=Math.max(h,.0015);
@@ -4560,20 +4421,14 @@ function rebuild(){S.safetyShorts=S.underwear==='safety';const fab=FABRICS[S.fab
     priority (polygonOffset -4 vs garment -2) so the cream slit/hem
     strip still shows over the cloth backface, and the slit opening
     itself stays open (no lining sail: the band is unchanged). */
- /* DoubleSide in every pose (zoom audit): walking, the front panel
-    folding over the advancing thigh flips triangle winding in a
-    wedge at the front hip, and FrontSide culling tore that wedge
-    open, showing briefs as a huge white sector through the cloth.
-    The lining band is physically inset 1.4mm, so it still shows
-    inside the slit/hem where no cloth covers it. */
- garmentMat.side=THREE.DoubleSide;
+ garmentMat.side=(S.lining&&!isSitting())?THREE.FrontSide:THREE.DoubleSide;
  /* Geometry cache: fabric/colour/sheen/collar/placket/frog edits do
     not change the cloth mesh — rebuilding it (1.2s sitting in the
     harness) on every slider tick made the panel feel frozen. Only
     shape/pose/slit/shoe inputs rebuild geometry; accessories and
     sleeves still rebuild so piping/frogs follow every edit. */
  const geomKey=[S.type,S.fit,S.length,S.hem,S.ease,S.height,S.bust,S.waist,S.hip,
-  S.slit,S.slitSides,S.slitShape,S.pose,S.backHem,S.shoe,S.collar].join('/'); /* collar: neckline dip is in the cloth top edge */
+  S.slit,S.slitSides,S.slitShape,S.pose,S.backHem,S.shoe].join('/');
  if(geomKey!==lastGeomKey||!garmentMesh.geometry.attributes.position){
   lastGeomKey=geomKey;
   const g=buildGarmentGeometry();

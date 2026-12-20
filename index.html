@@ -47,6 +47,14 @@ input[type=checkbox]{width:auto}
 .warn{color:#f0b429}.err{color:#ff9a9a}.ok{color:#9fd8b4}
 #riskBar{height:14px;border-radius:999px;background:#171310;border:1px solid var(--line);overflow:hidden}
 #riskFill{height:100%;width:30%;background:linear-gradient(90deg,#7fb3a3,#e5c15c,#c0392b);transition:width .3s}
+.burstActions{display:flex;flex-wrap:wrap;gap:.4rem;margin:.5rem 0}
+.burstActions button{font-size:.86rem;padding:.4rem .65rem}
+#burstStrainBar{height:16px;border-radius:999px;background:#171310;border:1px solid var(--line);overflow:hidden;margin:.35rem 0}
+#burstStrainFill{height:100%;width:10%;background:linear-gradient(90deg,#7fb3a3,#e5c15c 55%,#e67e22 78%,#c0392b);transition:width .15s}
+.burstStage{display:inline-block;border:1px solid var(--gold);border-radius:999px;padding:.15rem .7rem;color:var(--gold);font-weight:700}
+.burstStage.bad{border-color:#e74c3c;color:#ff9a9a;background:rgba(192,57,43,.18)}
+#burstLog{margin:.4rem 0;padding-left:1.2rem;font-size:.86rem;color:var(--muted);max-height:150px;overflow:auto}
+.burstProb{font-size:1.05rem;color:var(--ink)} .burstProb b{color:var(--gold);font-size:1.35rem}
 canvas#draw{width:100%;max-width:420px;aspect-ratio:1;background:#fff;border-radius:10px;border:1px solid var(--line);touch-action:none;cursor:crosshair}
 .drop{border:1.5px dashed var(--gold);border-radius:12px;padding:1rem;text-align:center;color:var(--muted);margin-top:.8rem}
 .drop.over{background:rgba(201,164,92,.15);color:var(--ink)}
@@ -118,7 +126,7 @@ footer a{color:var(--gold)}
 <p>製作長衫（下襬較寬、直身）與旗袍（臀部以下明顯收窄）：輸入三圍自動調整曲線，自由配搭立領、袖、襟、盤扣、開衩與布料；上傳或繪製花紋，或以 Gemini AI 生成；並可啟動 NeDO 布料物理模擬。下文附長衫旗袍的特點、製作方法與穿著時優雅坐姿的詳細介紹。</p>
 </header>
 <nav aria-label="頁面導覽">
-<a href="#studio">設計模擬器 Studio</a><a href="#pattern">花紋工作室 Pattern</a><a href="#about">特點與歷史 Characteristics</a><a href="#making">製作方法 Making</a><a href="#sitting">優雅坐姿 Sitting</a><a href="#risk">爆衩與走光風險 Risk</a>
+<a href="#studio">設計模擬器 Studio</a><a href="#pattern">花紋工作室 Pattern</a><a href="#about">特點與歷史 Characteristics</a><a href="#making">製作方法 Making</a><a href="#sitting">優雅坐姿 Sitting</a><a href="#risk">爆衩與走光風險 Risk</a><a href="#burstSim">爆衩模擬 Burst Sim</a>
 </nav>
 <main>
 <div class="studio" id="studio">
@@ -295,6 +303,51 @@ footer a{color:var(--gold)}
 <label class="check"><input type="checkbox" data-k="underwearLace" checked>蕾絲花邊 Lace trim</label>
 <label class="check"><input type="checkbox" data-k="underPreview">只看內衣 Preview underwear only（隱藏長衫旗袍）</label>
 </div><p class="note">內衣穿於長衫旗袍之內，於開衩、領口與無袖袖窿處自然露出；高衩或坐姿建議配安全褲或襯裙防走光。Underwear sits under the garment and shows naturally at the slit, neckline and sleeveless armhole; safety shorts or a slip are recommended for high slits and sitting.</p></div></details>
+
+<details open id="burstSim"><summary>爆衩模擬 Slit-Burst Simulation</summary><div class="sec">
+<p class="note">不同動作 × 布料 × 衩形 × 設定，模擬衩頭（收衩點）受力、疲勞累積與撕裂。概率為<strong>模擬估算（啟發式模型），非統計概率</strong>，用作比較相對風險。衩口正落在<strong>大腿最粗處</strong>時張力最集中、最易爆；高於或低於最粗處都會下降。</p>
+<div class="burstActions" id="burstActions" role="group" aria-label="爆衩動作">
+<button data-burst-action="lateral" class="on">站立雙腿橫向開合</button>
+<button data-burst-action="split">一字碼</button>
+<button data-burst-action="sitSpread">粗腿張開腿坐開</button>
+<button data-burst-action="highLift">高抬腿</button>
+<button data-burst-action="squat">深蹲</button>
+<button data-burst-action="stepUp">跨步上樓梯</button>
+<button data-burst-action="crossLeg">盤腿</button>
+<button data-burst-action="sideLunge">側弓步</button>
+<button data-burst-action="kick">踢腿</button>
+</div>
+<div class="grid">
+<label><span id="burstAmpLabel">開合幅度</span> <span class="val" data-burst-val="burstAmp"></span><input type="range" data-k="burstAmp" min="0" max="100" step="1" value="60"></label>
+<label><span id="burstSpecLabel">橫向開合角度</span> <span class="val" data-burst-val="burstSpec"></span><input type="range" data-k="burstSpec" min="0" max="100" step="1" value="55"></label>
+<label>頻率 Frequency <span class="val" data-burst-val="burstFreq"></span><input type="range" data-k="burstFreq" min="0.1" max="3" step="0.1" value="0.8"></label>
+<label>力度 Force <span class="val" data-burst-val="burstForce"></span><input type="range" data-k="burstForce" min="0" max="100" step="1" value="55"></label>
+<label>次數 Repetitions <span class="val" data-burst-val="burstReps"></span><input type="range" data-k="burstReps" min="1" max="200" step="1" value="20"></label>
+<label>衩口位置（相對大腿最粗處）<span class="val" data-burst-val="burstSlitPos"></span><input type="range" data-k="burstSlitPos" min="-12" max="12" step="0.5" value="0"></label>
+<label>大腿粗度 Thigh thickness <span class="val" data-burst-val="burstThigh"></span><input type="range" data-k="burstThigh" min="70" max="150" step="1" value="100"></label>
+<label>布料強度倍率 Fabric strength <span class="val" data-burst-val="burstStrength"></span><input type="range" data-k="burstStrength" min="40" max="200" step="5" value="100"></label>
+<label>衩頭縫法 Stitch<select data-k="burstStitch">
+<option value="none">無加固（平縫）</option><option value="plain">普通倒針</option>
+<option value="bartack" selected>三角套結 Bar tack</option><option value="triangle">牽條襯＋三角套結</option>
+<option value="invisible">暗線收邊</option></select></label>
+<label>動畫速度 Speed <span class="val" data-burst-val="burstSpeed"></span><input type="range" data-k="burstSpeed" min="0.25" max="2.5" step="0.25" value="1"></label>
+<label>隨機模式 Random<select data-k="burstSeedMode"><option value="seeded">固定種子（可重現）</option><option value="random">每次隨機</option></select></label>
+<label>種子 Seed<input type="number" data-k="burstSeed" value="7" min="1" max="99999" step="1"></label>
+</div>
+<p class="note">布料、彈性、鬆量、開衩長度／形狀／側、衩頭加固、內襯沿用上方設計設定；換布料即換撕裂形狀（真絲整齊撕口、棉麻毛邊、彈力緞先拉伸後彈斷、織錦緞挺括脆裂、蕾絲／雪紡大面積撕開）。</p>
+<div class="toolbar">
+<button id="btnBurstPlay" type="button">▶ 開始動作 Play</button>
+<button id="btnBurstPause" type="button">暫停 Pause</button>
+<button id="btnBurstRepair" type="button">修復／重置 Repair</button>
+<button id="btnBurstExit" type="button">退出模擬 Exit</button>
+</div>
+<p class="burstProb" id="burstProb"></p>
+<div id="burstStrainBar"><div id="burstStrainFill"></div></div>
+<p class="note" id="burstStrainText"></p>
+<p><span class="burstStage" id="burstStage">安全 Safe</span> <span class="note" id="burstCycle"></span></p>
+<p class="note" id="burstFactors"></p>
+<ul id="burstLog" aria-label="爆衩模擬紀錄"></ul>
+</div></details>
 </div>
 
 <div class="card" id="pattern" style="margin-top:1rem">
@@ -457,7 +510,10 @@ placket:'slant',pipingRows:1,pipingW:6,pipingColor:'#c9a45c',laceTrim:false,embr
 closure:'frog',frogStyle:'bar',frogCount:5,frogSize:100,frogColor:'#c9a45c',frogMaterial:'cord',frogPos:'placket',frogSide:'right',
 belt:false,beltColor:'#2b231c',pockets:false,safetyShorts:false,underwear:'braBriefs',underwearColor:'#f3e9d7',underwearLace:true,underPreview:false,shoe:'high',shoeColor:'#1c1a1a',face:'face',
 patScale:4,patRot:0,patOX:0,patOY:0,patOpacity:85,patBlend:'source-over',patMode:'tile',
-pose:'stand',backHem:'sweep',patternName:'牡丹 Peony'};
+pose:'stand',backHem:'sweep',patternName:'牡丹 Peony',
+burstAction:'lateral',burstAmp:60,burstSpec:55,burstFreq:0.8,burstForce:55,burstReps:20,
+burstSlitPos:0,burstThigh:100,burstStrength:100,burstStitch:'bartack',burstSpeed:1,
+burstSeedMode:'seeded',burstSeed:7};
 const FABRICS={
 silk:{zh:'真絲',sheen:70,stiff:25,elas:5,rough:.42,preset:'silk',density:.12,triKe:8,triKa:16,edgeKe:1e-4,friction:.35,damping:.2,note:'真絲光澤柔和、垂墜佳，但無彈性、抗撕裂較低，衩頭必須加固並加內襯。'},
 brocade:{zh:'織錦緞',sheen:60,stiff:55,elas:3,rough:.52,preset:'silk',density:.22,triKe:14,triKa:28,edgeKe:6e-4,friction:.45,damping:.3,note:'織錦緞挺括華貴，婚嫁常用；無彈性，坐姿須特別順襬。'},
@@ -501,6 +557,117 @@ embroideryPos:{chest:'胸前',hem:'下襬',collar:'領口',all:'全身散點'},
 backHem:{sweep:'掃裙（後襬壓在大腿與椅面之間）',nosweep:'不掃裙（後襬垂椅後）'},
 shoe:{none:'無鞋',low:'低跟鞋',high:'高跟鞋'},face:{face:'有臉',none:'無臉（人台）'},
 underwear:{none:'無',braBriefs:'內衣褲',safety:'安全褲',slip:'襯裙（底裙）',camisole:'連身襯裙'}};
+
+
+/* ---------- 爆衩模擬 Slit-burst simulation ----------
+   Heuristic strain model (模擬估算，非統計概率): peak strain at the
+   slit top （衩頭） vs fabric tear strength. Strain peaks when the
+   slit top sits exactly at the thickest part of the thigh
+   (burstSlitPos=0, Gaussian falloff above/below), grows with
+   amplitude, action-specific depth/angle, force, frequency
+   (dynamic load), thigh thickness, tight fit / cheongsam taper,
+   low ease and straight slit shape; it is absorbed by elasticity,
+   fabric strength, bar-tack / interfacing reinforcement and
+   lining. Per-cycle burst probability is a logistic of
+   strain/strength; cumulative probability adds cycle fatigue. */
+const FABRIC_BURST={
+ silk:{strength:.55,tear:'clean',tearCm:14,tearZh:'真絲整齊撕口，裂口沿絲向向上延伸'},
+ brocade:{strength:.72,tear:'crack',tearCm:11,tearZh:'織錦緞挺括脆裂，裂口帶金線斷頭'},
+ cotton:{strength:.95,tear:'fray',tearCm:9,tearZh:'棉布毛邊撕裂，邊緣起毛鬚'},
+ linen:{strength:.90,tear:'fray',tearCm:10,tearZh:'麻布粗纖維毛邊撕裂'},
+ wool:{strength:1.15,tear:'fray',tearCm:7,tearZh:'羊毛呢厚實，裂口短而毛茸'},
+ velvet:{strength:.80,tear:'clean',tearCm:10,tearZh:'絲絨底布撕口，絨毛遮邊'},
+ lace:{strength:.40,tear:'net',tearCm:16,tearZh:'蕾絲網眼大面積撕開'},
+ chiffon:{strength:.45,tear:'clean',tearCm:15,tearZh:'雪紡輕薄，裂口快速向上跑'},
+ stretch:{strength:1.25,tear:'snap',tearCm:6,tearZh:'彈力緞先大幅拉伸，過臨界點才彈斷'},
+ school:{strength:1.00,tear:'fray',tearCm:9,tearZh:'校服棉混紡毛邊撕裂，較耐拉'}};
+const BURST_ACTIONS={
+ lateral:{zh:'站立雙腿橫向開合',base:'stand',coef:1.00,amp:'開合幅度',spec:'橫向開合角度',hold:false},
+ split:{zh:'一字碼',base:'stand',coef:1.55,amp:'下壓幅度',spec:'下壓程度',hold:true},
+ sitSpread:{zh:'粗腿張開腿坐開',base:'sit',coef:1.30,amp:'張開幅度',spec:'張開角度',hold:true},
+ highLift:{zh:'高抬腿',base:'stand',coef:1.15,amp:'抬腿幅度',spec:'抬腿高度',hold:false},
+ squat:{zh:'深蹲',base:'stand',coef:1.20,amp:'下蹲幅度',spec:'蹲深',hold:false},
+ stepUp:{zh:'跨步上樓梯',base:'stand',coef:.95,amp:'跨步幅度',spec:'台階高度',hold:false},
+ crossLeg:{zh:'盤腿',base:'stand',coef:1.05,amp:'盤腿幅度',spec:'收緊程度',hold:true},
+ sideLunge:{zh:'側弓步',base:'stand',coef:1.25,amp:'弓步幅度',spec:'弓步深度',hold:false},
+ kick:{zh:'踢腿',base:'stand',coef:1.35,amp:'踢腿幅度',spec:'踢腿高度',hold:false}};
+const burst={active:false,playing:false,phase:0,k:0,cycles:0,damage:0,stage:0,
+ tear:0,tearTarget:0,burstDone:false,attempts:0,bursts:0,rng:null,prevK:0,
+ particleT:9,lastTearGeom:0,frame:0,log:[]};
+function burstRng(seed){let a=seed>>>0||1;return()=>{a|=0;a=a+0x6D2B79F5|0;
+ let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;
+ return((t^t>>>14)>>>0)/4294967296;};}
+function burstModel(){
+ const act=BURST_ACTIONS[S.burstAction]||BURST_ACTIONS.lateral;
+ const fb=FABRIC_BURST[S.fabric]||FABRIC_BURST.silk;
+ const slit=S.slitSides==='none'?0:slitEff();
+ const motion=(S.burstAmp/100)*(.40+.60*S.burstSpec/100);
+ const forceF=.50+S.burstForce/100;                 /* 0.5 .. 1.5 */
+ const freqF=.78+.28*S.burstFreq;                   /* dynamic load */
+ const posF=.42+.88*Math.exp(-Math.pow(S.burstSlitPos/4.5,2)); /* peak at thickest thigh */
+ const thighF=Math.pow(S.burstThigh/100,1.6);
+ const slitF=slit<=0?0:.78+.42*Math.exp(-Math.pow((slit-32)/24,2))
+   +(slit<18&&S.length>105?.22:0);                  /* mid slit / low-slit-long tension */
+ const shapeF=S.slitShape==='straight'?1.10:.88;    /* 弧形撇衩分散張力 */
+ const easeF=clamp(1.28-S.ease*.05,.62,1.28);
+ const fitF=(S.fit==='tight'?1.18:S.fit==='loose'?.82:1)
+   *(S.type==='cheongsam'?1.10:.90);
+ const elasAbsorb=1/(1+S.elasticity/52);
+ const strength=fb.strength*(S.burstStrength/100);
+ const stitchF={none:1.18,plain:1.0,bartack:.78,triangle:.60,invisible:.90}[S.burstStitch]||1;
+ const reinfF=(S.slitReinforce?.82:1.08)*stitchF*(S.lining?.93:1);
+ const strain=slit<=0?0:.50*act.coef*motion*forceF*freqF*posF*thighF*slitF
+   *shapeF*easeF*fitF*elasAbsorb*reinfF/Math.max(.15,strength);
+ /* .50 calibration: default silk lateral ~0.5 strain (single-digit
+    %/cycle); extreme settings / split / thick thigh at the slit
+    top exceed 1.2 and burst within a few cycles. */
+ const pCycle=slit<=0?0:Math.min(.94,1/(1+Math.exp(-(strain-1.02)*4.4)));
+ const reps=Math.max(1,Math.round(S.burstReps));
+ const pCum=1-Math.pow(1-pCycle,reps*(1+.004*reps)); /* fatigue */
+ return{act,fb,slit,strain,pCycle,pCum,reps,posF,thighF,motion};}
+function burstStageOf(m){if(burst.burstDone)return 3;
+ if(burst.damage>=.45||m.strain>1.25)return 2;
+ if(burst.damage>=.14||m.strain>.58)return 1;return 0;}
+const BURST_STAGES=['安全 Safe','衩口拉扯／皺褶 Straining','線頭鬆脫／小裂口 Threads loosening','爆衩！ Slit burst'];
+function burstLog(msg){burst.log.unshift(msg);burst.log=burst.log.slice(0,14);
+ const el=document.querySelector('#burstLog');
+ if(el)el.innerHTML=burst.log.map(x=>'<li>'+x+'</li>').join('');}
+function updateBurstUI(){
+ const m=burstModel(),act=m.act;burst.strainCache=m.strain;
+ document.querySelectorAll('[data-burst-action]').forEach(b=>
+  b.classList.toggle('on',b.dataset.burstAction===S.burstAction));
+ const al=document.querySelector('#burstAmpLabel'),sl=document.querySelector('#burstSpecLabel');
+ if(al)al.textContent=act.amp;if(sl)sl.textContent=act.spec;
+ document.querySelectorAll('[data-burst-val]').forEach(el=>{const k=el.dataset.burstVal;
+  el.textContent=k==='burstFreq'?S[k].toFixed(1)+' Hz':k==='burstReps'?S[k]+' 次':
+   k==='burstSlitPos'?(S[k]===0?'正對最粗處':(S[k]>0?'高於最粗處 +':'低於最粗處 ')+S[k]+' cm'):
+   k==='burstSpeed'?S[k]+'×':S[k]+'%';});
+ const tier=m.pCum<.05?'低 Low':m.pCum<.25?'中 Medium':m.pCum<.60?'高 High':'極高 Very high';
+ const prob=document.querySelector('#burstProb');
+ if(prob)prob.innerHTML=m.slit<=0?'無開衩：不會爆衩（衩頭不存在）。':
+  act.zh+'：每下爆衩概率（模擬估算）<b>'+(m.pCycle*100).toFixed(1)+'%</b>，'+
+  m.reps+' 次累計（含疲勞）<b>'+(m.pCum*100).toFixed(1)+'%</b>（'+tier+'）';
+ const fill=document.querySelector('#burstStrainFill');
+ if(fill)fill.style.width=clamp(m.strain*burst.kEff()*62,2,100)+'%';
+ const st=document.querySelector('#burstStrainText');
+ if(st)st.textContent='衩頭應變／布料強度比 strain ratio：'+m.strain.toFixed(2)+
+  '（>1.0 進入高危區）｜布料：'+(FABRICS[S.fabric]?.zh||S.fabric)+'，'+m.fb.tearZh;
+ const stage=burstStageOf(m),se=document.querySelector('#burstStage');
+ if(se){se.textContent=BURST_STAGES[stage];se.classList.toggle('bad',stage>=2);}
+ const cy=document.querySelector('#burstCycle');
+ if(cy)cy.textContent=burst.active?
+  '第 '+burst.cycles+' 次｜損傷累積 '+(burst.damage*100).toFixed(0)+'%'+
+  (burst.tear>.2?'｜裂口向上延伸 '+burst.tear.toFixed(1)+' cm':'')+
+  '｜累計嘗試 '+burst.attempts+' 下，爆衩 '+burst.bursts+' 次':'';
+ const fac=document.querySelector('#burstFactors');
+ if(fac)fac.textContent='主要因素：衩口位置因子 ×'+m.posF.toFixed(2)+
+  '（正對大腿最粗處最高）｜大腿粗度 ×'+m.thighF.toFixed(2)+
+  '｜動作幅度 '+Math.round(m.motion*100)+'%｜彈性 '+S.elasticity+
+  '%｜鬆量 '+S.ease+' cm｜'+(S.slitShape==='curved'?'弧形撇衩（分散張力）':'直衩（張力集中）')+
+  '｜縫法 '+({none:'無加固',plain:'普通倒針',bartack:'三角套結',triangle:'牽條襯＋三角套結',invisible:'暗線收邊'}[S.burstStitch]||'');
+ const pb=document.querySelector('#btnBurstPlay');
+ if(pb)pb.textContent=burst.playing?'▶ 動作中… Playing':'▶ 開始動作 Play';}
+burst.kEff=function(){return burst.active?Math.max(.12,burst.k):1;};
 
 /* ---------- pattern canvas ---------- */
 const drawC=$('#draw'), dctx=drawC.getContext('2d');
@@ -928,7 +1095,7 @@ function depthFactor(co,y){const s=depthShare(y);
 /* Effective slit: the 衩頭 cannot rise above the hip crease.
    A 70cm slit on a 65cm garment split the cloth to the chest;
    clamp geometry to hip level and warn instead. */
-function slitEff(){return Math.max(0,Math.min(S.slit,S.length,
+function slitEff(){return Math.max(0,Math.min(S.slit+(burst?burst.tear:0),S.length,
  (Y().hip+.05-hemY())*100));}
 /* Shoulder joint follows bust/waist bulk when the shoulder input
    alone would bury the arms inside the garment silhouette. */
@@ -1011,7 +1178,7 @@ function resolveChair(p,theta,plain=false){if(!isSitting())return p;
    Cloth trapped under the thighs in sitting （掃裙 layer between thigh
    underside and seat) is exempt: it is meant to be under the leg. */
 let legSegCache=null,legSegKey='';
-function legSegments(){const key=S.pose+(S.pose==='walk'?Math.round(walkT*1000):0)+'/'+S.height+'/'+S.hip+'/'+S.shoe;
+function legSegments(){const key=S.pose+(S.pose==='walk'?Math.round(walkT*1000):0)+(burst.active?'/b'+S.burstAction+Math.round(burst.k*200)+'/'+S.burstAmp+'/'+S.burstSpec:'')+'/'+S.height+'/'+S.hip+'/'+S.shoe;
  if(legSegCache&&legSegKey===key)return legSegCache;
  const j=jointPositions(walkT),bs=H()/1.63,k=bs*Math.pow(clamp(S.hip/92,.84,1.42),.5);
  const segs=[];
@@ -1513,6 +1680,9 @@ function posePoint(p,theta,plain=false){let[x,y,z]=p;const yy=Y();
    const softCap=(v,lim)=>v<lim?v:lim+.016*bs*(1-Math.exp(-(v-lim)/(.016*bs)));
    z=softCap(z,.190*bs);
    x=x<0?-softCap(-x,.224*bs):softCap(x,.224*bs);}
+  if(burst.active&&S.burstAction==='sitSpread'&&!plain){
+   const e=burst.k*clamp((S.burstAmp/100)*(.35+.65*S.burstSpec/100),0,1);
+   x*=1+e*.30*smooth(.02,.30,dn)*Math.pow(Math.abs(u),.7);}
   return resolveChair(resolveLegs([x,y,z],theta,plain),theta,plain); /* plain MUST reach the resolvers: without it underwear points got garment leg clearance (18mm) and were pushed THROUGH the cloth at the front hip — white waistband/seam shards at zoom (user screenshot) */
  }
  if(S.pose==='walk'&&theta!==undefined&&y<yy.hip+.06){
@@ -1572,6 +1742,26 @@ function posePoint(p,theta,plain=false){let[x,y,z]=p;const yy=Y();
    const nx=x*Math.cos(ang)+z*Math.sin(ang)+.075*t,nz=-x*Math.sin(ang)+z*Math.cos(ang);x=nx;z=nz;}
   if(S.pose==='cross'&&p[1]<yy.hip){const t=smooth(yy.hip,yy.knee,p[1]);z+=.05*t*Math.max(0,Math.cos(Math.atan2(x,z||.001)));x+=.03*t;}
  }
+ if(burst.active&&theta!==undefined&&!plain&&y<yy.hip+.04){
+  /* 爆衩動作布料受力：下襬隨腿張開／抬起被扯開，衩頭附近皺褶
+     隨應變加深；坐開時裙身橫向撐寬。 */
+  const e=burst.k*clamp((S.burstAmp/100)*(.35+.65*S.burstSpec/100),0,1);
+  const dn=smooth(yy.hip+.04,yy.hip-.34,y),u=Math.sin(theta),f=Math.cos(theta);
+  const spread={lateral:.34,split:.62,sitSpread:.40,highLift:.16,squat:.30,
+   stepUp:.14,crossLeg:.44,sideLunge:.38,kick:.18}[S.burstAction]||.25;
+  x*=1+e*spread*dn*Math.pow(Math.abs(u),.7);
+  if(S.burstAction==='highLift'||S.burstAction==='kick'||S.burstAction==='stepUp'){
+   const liftW=Math.exp(-Math.pow((u-.72)/.55,2))*Math.max(0,f);
+   z+=e*.20*dn*liftW;y+=e*.10*dn*liftW;}
+  if(S.burstAction==='squat'||S.burstAction==='split'){
+   z+=e*.10*dn*Math.max(0,f);y-=e*.05*dn;}
+  /* tension wrinkles radiating from slit top, depth by strain */
+  const slitTopY=hemY()+slitEff()/100;
+  const wZone=Math.exp(-Math.pow((y-slitTopY)/.09,2))
+   *Math.exp(-Math.pow((Math.abs(u)-1)/.35,2));
+  const wr=Math.sin(theta*22+burst.phase*6)*.0045*wZone
+   *clamp(burst.strainCache||0,0,1.6)*burst.k;
+  x+=Math.sign(u||1)*wr;z+=wr*.6;}
  if(S.pose==='stand'){
   /* Standing floor pooling: hems longer than the (heeled) shoulder
      height rest on the floor around the shoes instead of sinking
@@ -2271,6 +2461,64 @@ function setLimb(m,a,b){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b
  const mid=A.clone().add(B).multiplyScalar(.5),dir=B.clone().sub(A),len=dir.length();
  m.position.copy(mid);m.scale.set(1,Math.max(.05,len),1);
  m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());}
+
+/* 爆衩動作關節覆寫：k=0..1 動作峰值因子，eff=幅度×專項設定。
+   Base pose supplies torso/chair/garment drape; legs/arms are
+   re-posed per action so the slit top visibly takes the strain. */
+function burstJoints(j){
+ if(!burst.active)return j;
+ const yy=Y(),bs=H()/1.63,hx=hipJointX(),k=burst.k;
+ const eff=clamp((S.burstAmp/100)*(.35+.65*S.burstSpec/100),0,1);
+ const e=k*eff,hipY=yy.hip,kneeY=yy.knee,ankY=yy.ankle;
+ const setArm=(side,lift,out)=>{const wr=side<0?'wrL':'wrR',el=side<0?'elL':'elR';
+  j[wr]=[side*(effShoulder()/200+.10*out)*bs,yy.shoulder-(.52-.34*lift)*bs,.06*bs];
+  j[el]=[side*(effShoulder()/200+.07*out)*bs,yy.shoulder-.30*bs,.02*bs];};
+ switch(S.burstAction){
+ case 'lateral':{const sp=e*.62;
+  for(const sd of[-1,1]){const K=sd<0?'kneeL':'kneeR',A=sd<0?'ankL':'ankR';
+   j[K]=[sd*(hx*.94+sp*.34)*bs,kneeY+e*.10*bs,0];
+   j[A]=[sd*(hx*.89+sp*.72)*bs,ankY+e*.015*bs,0];}
+  setArm(-1,e*.7,1);setArm(1,e*.7,1);break;}
+ case 'split':{for(const sd of[-1,1]){const K=sd<0?'kneeL':'kneeR',A=sd<0?'ankL':'ankR';
+   j[K]=[sd*(hx+e*.34)*bs,kneeY-e*.20*bs,.01*bs];
+   j[A]=[sd*(hx+.04+e*.68)*bs,ankY,.01*bs];}
+  setArm(-1,.1,1.2);setArm(1,.1,1.2);break;}
+ case 'sitSpread':{const ky=hipY-.045*bs;
+  for(const sd of[-1,1]){const K=sd<0?'kneeL':'kneeR',A=sd<0?'ankL':'ankR';
+   j[K]=[sd*(hx*.94+e*.30)*bs,ky,(.37-e*.05)*bs];
+   j[A]=[sd*(hx*.89+e*.38)*bs,j[A][1],(.35-e*.03)*bs];}
+  break;}
+ case 'highLift':{
+  j.kneeR=[hx*bs,kneeY+e*.34*bs,e*.36*bs];
+  j.ankR=[hx*bs,ankY+e*.52*bs,(.06+e*.34)*bs];
+  setArm(-1,e*.8,1);setArm(1,.2,.6);break;}
+ case 'squat':{for(const sd of[-1,1]){const K=sd<0?'kneeL':'kneeR',A=sd<0?'ankL':'ankR';
+   j[K]=[sd*(hx+e*.17)*bs,kneeY-e*.13*bs,e*.30*bs];
+   j[A]=[sd*(hx*.89+e*.10)*bs,ankY,-e*.05*bs];}
+  setArm(-1,e*.9,.7);setArm(1,e*.9,.7);break;}
+ case 'stepUp':{
+  j.kneeR=[hx*bs,kneeY+e*.22*bs,e*.30*bs];
+  j.ankR=[hx*bs,ankY+e*.30*bs,e*.34*bs];
+  setArm(-1,e*.5,.9);setArm(1,.15,.6);break;}
+ case 'crossLeg':{
+  j.kneeL=[-(hx+e*.22)*bs,kneeY-e*.17*bs,.14*bs];
+  j.kneeR=[(hx+e*.22)*bs,kneeY-e*.17*bs,.14*bs];
+  j.ankL=[e*.15*bs,ankY+.03*bs,.27*bs];
+  j.ankR=[-e*.15*bs,ankY+.06*bs,.31*bs];
+  setArm(-1,.25,.8);setArm(1,.25,.8);break;}
+ case 'sideLunge':{
+  j.kneeR=[(hx+e*.48)*bs,kneeY-e*.16*bs,0];
+  j.ankR=[(hx+.05+e*.72)*bs,ankY,0];
+  j.kneeL=[-(hx+e*.10)*bs,kneeY-e*.20*bs,e*.22*bs];
+  j.ankL=[-hx*.89*bs,ankY,-e*.04*bs];
+  setArm(-1,e*.9,1.1);setArm(1,e*.4,.8);break;}
+ case 'kick':{const snap=Math.pow(k,1.6)*eff;
+  j.kneeR=[hx*bs,kneeY+snap*.26*bs,snap*.40*bs];
+  j.ankR=[hx*bs,ankY+snap*.62*bs,(.04+snap*.72)*bs];
+  setArm(-1,snap*.8,1);setArm(1,.2,.6);break;}
+ }
+ return j;}
+
 function jointPositions(t=0){const yy=Y(),lower=isSitting()?sitOffset():0,ly=g=>g-lower;
  /* Hip joints widen with hip measurement: fixed +-9cm left thin
     stick legs inside a 150cm-hip garment (and vice versa). */
@@ -2356,8 +2604,8 @@ function jointPositions(t=0){const yy=Y(),lower=isSitting()?sitOffset():0,ly=g=>
   const wr=[el[0]+dxf,el[1]-yzf*Math.cos(af),el[2]+yzf*Math.sin(af)];
   return{sh,el,wr};};
  const aL=arm(-1,hipL,kneeL),aR=arm(1,hipR,kneeR);
- return{hipL,hipR,kneeL,kneeR,ankL,ankR,
-  shL:aL.sh,shR:aR.sh,elL:aL.el,elR:aR.el,wrL:aL.wr,wrR:aR.wr};}
+ return burstJoints({hipL,hipR,kneeL,kneeR,ankL,ankR,
+  shL:aL.sh,shR:aR.sh,elL:aL.el,elR:aR.el,wrL:aL.wr,wrR:aR.wr});}
 
 /* ---------- realistic hands / legs / feet (procedural) ---------- */
 const nailMat=new THREE.MeshPhysicalMaterial({color:0xe4bda4,roughness:.34,clearcoat:.45});
@@ -4349,7 +4597,7 @@ function specText(){const fab=FABRICS[S.fabric],L=(k,v)=>LABELS[k]?.[v]||v;
 扣合：${L('closure',S.closure)}${S.closure==='metal'?'（子母扣縫於領口及斜襟內側，正面無外露鈕；腰側隱形拉鏈，拉牌藏於腰側縫）':S.closure==='hiddenFrog'?'（花鈕縫於襟體內側暗折／雙層布料之間）':''}
 花鈕：${L('frogStyle',S.frogStyle)}｜數量 ${S.frogCount}｜大小 ${S.frogSize}%｜顏色 ${S.frogColor}｜材質 ${L('frogMaterial',S.frogMaterial)}｜位置 ${L('frogPos',S.frogPos)}｜花鈕側 ${L('frogSide',S.frogSide||'right')}
 開衩：${S.slit} cm${S.slit>slitEff()+1?'（預覽上限 '+Math.round(slitEff())+' cm，衩頭至胯）':''}｜${L('slitSides',S.slitSides)}｜${L('slitShape',S.slitShape)}｜衩邊緄邊 ${S.slitPiping?'有':'無'}｜衩頭三角套結加固 ${S.slitReinforce?'有（必須）':'無（不建議）'}
-預覽姿勢：${poseZh}｜坐姿後襬：${L('backHem',S.backHem)}\n其他：面部預覽 ${L('face',S.face||'face')}｜${S.belt?'腰帶 '+S.beltColor+'｜':''}${S.pockets?'隱形側袋｜':''}內衣：${L('underwear',S.underwear||'none')}${S.underwear&&S.underwear!=='none'?' '+S.underwearColor+(S.underwearLace?' 蕾絲花邊':''):''}｜鞋：${L('shoe',S.shoe)}${S.shoe!=='none'?' '+S.shoeColor+'，跟高約 '+(S.shoe==='high'?'7':'3.5')+' cm':''}｜爆衩相對風險估計 ${riskScore()}/100
+預覽姿勢：${poseZh}｜坐姿後襬：${L('backHem',S.backHem)}\n其他：面部預覽 ${L('face',S.face||'face')}｜${S.belt?'腰帶 '+S.beltColor+'｜':''}${S.pockets?'隱形側袋｜':''}內衣：${L('underwear',S.underwear||'none')}${S.underwear&&S.underwear!=='none'?' '+S.underwearColor+(S.underwearLace?' 蕾絲花邊':''):''}｜鞋：${L('shoe',S.shoe)}${S.shoe!=='none'?' '+S.shoeColor+'，跟高約 '+(S.shoe==='high'?'7':'3.5')+' cm':''}｜爆衩相對風險估計 ${riskScore()}/100｜爆衩模擬：${(BURST_ACTIONS[S.burstAction]||{}).zh||''}，每下概率（模擬估算）${(burstModel().pCycle*100).toFixed(1)}%，${S.burstReps} 次累計 ${(burstModel().pCum*100).toFixed(1)}%，衩口相對大腿最粗處 ${S.burstSlitPos} cm
 製作 notes：
 ・歸拔：臀部布料歸攏、衩邊拔長定型（拔衩），靜止貼腿、行走流暢散開；衩線微調 0.5–1 cm 帶弧度（撇衩）。
 ・衩頭內側燙牽條襯，側縫倒針，剪口留 1–2 mm，打三角套結分散應力。
@@ -4470,6 +4718,7 @@ function rebuild(){S.safetyShorts=S.underwear==='safety';const fab=FABRICS[S.fab
  buildAccessories();buildSleeves();refreshTexture();updateRisk();fitWarnings();
  garmentMesh.visible=!S.underPreview;liningMesh.visible=S.lining&&!S.underPreview;
  accessories.visible=!S.underPreview;sleeveGroup.visible=!S.underPreview;
+ if(burstGroup)updateBurstOverlay();updateBurstUI();
  $('#fabricNote').textContent=fab.note;
  $('#closureNote').textContent={frog:'傳統花鈕兼具扣合與裝飾，手工盤結。',
   hiddenFrog:'隱藏花鈕縫製在領口或襟體內側的暗折、滾邊或雙層布料之間，正面只見緄邊線條。',
@@ -4558,6 +4807,9 @@ function cleanState(raw){const out={};
  if(!/^#[0-9a-f]{6}$/i.test(out.underwearColor||''))out.underwearColor='#f3e9d7';
  out.safetyShorts=out.underwear==='safety';
  if(!['stand','walk','sit','sitSlant','cross'].includes(out.pose))out.pose='stand';
+ if(!BURST_ACTIONS[out.burstAction])out.burstAction='lateral';
+ if(!['none','plain','bartack','triangle','invisible'].includes(out.burstStitch))out.burstStitch='bartack';
+ if(out.burstSeedMode!=='random')out.burstSeedMode='seeded';
  if(out.backHem!=='sweep'&&out.backHem!=='nosweep')out.backHem='sweep';
  if(!FABRICS[out.fabric])out.fabric='silk';
  return out;}
@@ -4858,6 +5110,204 @@ $('#btnNedo').onclick=()=>{if(nedo.on){nedo.on=false;
   nedoSetButton(false);
   $('#nedoStatus').className='note';$('#nedoStatus').textContent='NeDO 已停止，回到參數化預覽。';nedoRestore();}
  else startNedo();};
+
+/* 爆衩覆蓋層：衩頭熱力圖、張力皺褶線、撕裂瓣＋斷線、台階。
+   Overlay only — garment geometry itself extends via slitEff()
+   including burst.tear, so the slit really opens upward. */
+let burstGroup=null,burstHeat=[],burstWrinkles=null,burstTearMesh=null,
+ burstThreads=null,burstStep=null,burstParticles=null;
+function buildBurstOverlay(){
+ if(burstGroup){disposeGroup(burstGroup);figure.remove(burstGroup);}
+ burstGroup=new THREE.Group();burstHeat=[];
+ for(const sd of[-1,1]){
+  const mat=new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true,
+   opacity:0,depthWrite:false,side:THREE.DoubleSide});
+  const disc=new THREE.Mesh(new THREE.CircleGeometry(.055,28),mat);
+  disc.renderOrder=6;disc.userData.side=sd;burstGroup.add(disc);burstHeat.push(disc);}
+ burstWrinkles=new THREE.LineSegments(new THREE.BufferGeometry(),
+  new THREE.LineBasicMaterial({color:0xffe9a8,transparent:true,opacity:0}));
+ burstWrinkles.renderOrder=7;burstWrinkles.frustumCulled=false;burstGroup.add(burstWrinkles);
+ burstTearMesh=new THREE.Mesh(new THREE.BufferGeometry(),
+  new THREE.MeshStandardMaterial({color:new THREE.Color(S.baseColor),
+   side:THREE.DoubleSide,roughness:.7}));
+ burstTearMesh.renderOrder=5;burstTearMesh.frustumCulled=false;burstGroup.add(burstTearMesh);
+ burstThreads=new THREE.LineSegments(new THREE.BufferGeometry(),
+  new THREE.LineBasicMaterial({color:0xf5ead6,transparent:true,opacity:.95}));
+ burstThreads.renderOrder=8;burstThreads.frustumCulled=false;burstGroup.add(burstThreads);
+ burstParticles=new THREE.LineSegments(new THREE.BufferGeometry(),
+  new THREE.LineBasicMaterial({color:0xfff2cc,transparent:true,opacity:0}));
+ burstParticles.renderOrder=8;burstParticles.frustumCulled=false;burstGroup.add(burstParticles);
+ burstStep=new THREE.Mesh(new THREE.BoxGeometry(.34,.30,.34),
+  new THREE.MeshStandardMaterial({color:0x6e4b32,roughness:.7}));
+ burstStep.castShadow=true;burstStep.receiveShadow=true;burstGroup.add(burstStep);
+ figure.add(burstGroup);updateBurstOverlay();}
+function burstSlitTopPos(sd){
+ const yy=Y(),bs=H()/1.63;
+ if(isSitting())return[sd*.185*bs,yy.hip+.052*bs,.005*bs];
+ const topY=hemY()+Math.min(S.slit,S.length)/100,[rx]=radiiAt(Math.min(topY,yy.hip+.05));
+ return[sd*(rx+.006),topY,0];}
+function updateBurstOverlay(){
+ if(!burstGroup)return;
+ const show=burst.active&&!S.underPreview;
+ burstGroup.visible=show;if(!show)return;
+ const m=burstModel();burst.strainCache=m.strain;
+ const sides=S.slitSides==='both'?[-1,1]:S.slitSides==='left'?[-1]:
+  S.slitSides==='right'?[1]:[];
+ const heat=clamp(m.strain*burst.k,0,1.8);
+ burstHeat.forEach(disc=>{const sd=disc.userData.side;
+  disc.visible=sides.includes(sd)&&heat>.12;
+  if(!disc.visible)return;
+  const pos=burstSlitTopPos(sd);disc.position.set(...pos);
+  disc.rotation.set(0,sd*Math.PI/2,0);
+  const sc=.85+heat*1.15;disc.scale.set(sc,sc*1.35,1);
+  disc.material.color.setHSL(clamp(.13-heat*.075,0,.13),.95,.55);
+  disc.material.opacity=clamp(.22+heat*.38,0,.80);});
+ /* tension wrinkle lines radiating from each slit top */
+ const wp=[];
+ if(heat>.25)for(const sd of sides){const[px,py,pz]=burstSlitTopPos(sd);
+  for(let i=0;i<9;i++){const a=-1.1+i*.27,len=(.035+heat*.045)*(1-Math.abs(i-4)*.07);
+   wp.push(px,py,pz,px+sd*.004,py+Math.cos(a)*len,pz+Math.sin(a)*len);}}
+ burstWrinkles.geometry.dispose();
+ burstWrinkles.geometry=new THREE.BufferGeometry();
+ burstWrinkles.geometry.setAttribute('position',
+  new THREE.Float32BufferAttribute(wp,3));
+ burstWrinkles.material.opacity=clamp((heat-.25)*.8,0,.85);
+ /* jagged tear flaps + threads, shape by fabric tear type */
+ const tp=[],thp=[],fb=m.fb,tearM=burst.tear/100;
+ if(tearM>.004)for(const sd of sides){
+  const[px,py,pz]=burstSlitTopPos(sd);
+  const jag=fb.tear==='clean'?.12:fb.tear==='crack'?.30:fb.tear==='net'?.42:
+   fb.tear==='snap'?.18:.36; /* fray */
+  const segs=9,flap=burst.burstDone?.030+.012*Math.sin(performance.now()/90+sd):.012;
+  let prevF=null,prevB=null;
+  for(let i=0;i<=segs;i++){const f=i/segs;
+   const y=py+f*tearM;
+   const zz=(Math.sin(i*12.9898+sd*7)*.5)*jag*.030*f;
+   const open=(.004+f*.013)*(fb.tear==='snap'?.7:1);
+   const F=[px+sd*(.004+flap*f),y,pz+open+zz];
+   const B=[px+sd*(.004+flap*.7*f),y,pz-open-zz];
+   if(prevF){tp.push(...prevF,...F,...B, ...prevF,...B,...prevB);}
+   /* threads across the tear: intact low, snapped/short high */
+   if(i>0&&i<segs){const snapped=f>.35||burst.burstDone;
+    const midZ=snapped?(f%0.5<.25?open*.25:-open*.25):0;
+    thp.push(F[0],F[1],F[2],px+sd*.006,y-.004,pz+midZ);
+    if(!snapped)thp.push(px+sd*.006,y-.004,pz,B[0],B[1],B[2]);}
+   prevF=F;prevB=B;}
+  /* fray/net fibres sticking out of the tear edge */
+  if(fb.tear==='fray'||fb.tear==='net'||fb.tear==='crack')
+   for(let i=0;i<16;i++){const f=(i+.5)/16,y=py+f*tearM;
+    const zz=Math.sin(i*78.233+sd)*.016;
+    thp.push(px+sd*.006,y,pz+zz,px+sd*(.014+((i*37)%10)*.0016),
+     y+.006-((i*53)%10)*.0012,pz+zz*1.7);}}
+ burstTearMesh.geometry.dispose();
+ burstTearMesh.geometry=new THREE.BufferGeometry();
+ burstTearMesh.geometry.setAttribute('position',
+  new THREE.Float32BufferAttribute(tp,3));
+ if(tp.length)burstTearMesh.geometry.computeVertexNormals();
+ burstTearMesh.material.color.set(S.baseColor).multiplyScalar(.72);
+ burstThreads.geometry.dispose();
+ burstThreads.geometry=new THREE.BufferGeometry();
+ burstThreads.geometry.setAttribute('position',
+  new THREE.Float32BufferAttribute(thp,3));
+ /* snapped-thread particles flying off at burst moment */
+ const pp=[],pt=burst.particleT;
+ if(pt<.9&&burst.burstDone)for(const sd of sides){
+  const[px,py,pz]=burstSlitTopPos(sd);
+  for(let i=0;i<14;i++){const a=i*2.399,sp=.05+((i*29)%10)*.012;
+   const x=px+sd*(.01+sp*pt),y=py+.02+Math.sin(a)*sp*pt-.22*pt*pt,
+    z=pz+Math.cos(a)*sp*pt;
+   pp.push(x,y,z,x+sd*.012,y+.004,z+.006);}}
+ burstParticles.geometry.dispose();
+ burstParticles.geometry=new THREE.BufferGeometry();
+ burstParticles.geometry.setAttribute('position',
+  new THREE.Float32BufferAttribute(pp,3));
+ burstParticles.material.opacity=pt<.9?clamp(1-pt,0,1):0;
+ /* step block for 跨步上樓梯 */
+ const bs=H()/1.63;
+ burstStep.visible=S.burstAction==='stepUp';
+ if(burstStep.visible){
+  const hgt=.10+.26*(S.burstSpec/100);
+  burstStep.scale.set(1,hgt/.30,1);
+  burstStep.position.set(hipJointX()*bs,hgt/2-.02,.36*bs);}}
+function burstSetPose(){
+ const base=(BURST_ACTIONS[S.burstAction]||{}).base||'stand';
+ if(S.pose!==base){S.pose=base;
+  document.querySelectorAll('[data-pose]').forEach(x=>
+   x.classList.toggle('on',x.dataset.pose===base));}
+ lastGeomKey='';lastMannKey='';rebuild();}
+function burstRepair(logIt=true){
+ burst.damage=0;burst.tear=0;burst.tearTarget=0;burst.burstDone=false;
+ burst.cycles=0;burst.phase=0;burst.k=0;burst.particleT=9;burst.lastTearGeom=0;
+ lastGeomKey='';rebuild();updateBurstOverlay();updateBurstUI();
+ if(logIt)burstLog('已修復衩頭，損傷與裂口歸零。');}
+function burstPlay(){
+ if(!burst.active||burst.burstDone){
+  burst.active=true;burst.attempts=0;
+  burst.rng=S.burstSeedMode==='seeded'?burstRng(S.burstSeed):Math.random;
+  burstSetPose();
+  burstLog('開始：'+(BURST_ACTIONS[S.burstAction]?.zh||'')+
+   '，頻率 '+S.burstFreq.toFixed(1)+' Hz，力度 '+S.burstForce+
+   '%，衩口位置 '+(S.burstSlitPos===0?'正對大腿最粗處':S.burstSlitPos+' cm')+'。');}
+ burst.playing=true;updateBurstUI();}
+function burstTick(dt){
+ if(!burst.active)return;
+ const m=burstModel();burst.strainCache=m.strain;
+ if(burst.playing&&!burst.burstDone){
+  const act=m.act;
+  burst.phase+=dt*S.burstFreq*S.burstSpeed;
+  const ph=burst.phase%1;
+  burst.k=act.hold?clamp(Math.sin(ph*Math.PI*2-Math.PI/2)*1.25+.18,0,1)
+   :(Math.sin(ph*Math.PI*2-Math.PI/2)+1)/2;
+  if(S.burstAction==='kick')burst.k=Math.pow(burst.k,1.35);
+  /* cycle peak: fatigue damage + probability roll */
+  if(burst.prevK<.92&&burst.k>=.92){
+   burst.cycles++;burst.attempts++;
+   burst.damage=clamp(burst.damage+m.pCycle*.35+
+    Math.max(0,m.strain-.85)*.16,0,1);
+   const roll=burst.rng?burst.rng():Math.random();
+   if(m.slit>0&&(roll<m.pCycle*(1+burst.damage*.8)||burst.damage>=1)){
+    burst.burstDone=true;burst.bursts++;burst.particleT=0;
+    burst.tearTarget=Math.min(m.fb.tearCm*1.3,m.fb.tearCm*(0.6+m.strain*.45),
+     Math.max(2,(Y().hip+.10-(hemY()+slitEff()/100))*100));
+    burstLog('第 '+burst.cycles+' 下爆衩！'+m.fb.tearZh+
+     '，裂口向上延伸約 '+burst.tearTarget.toFixed(1)+' cm。');
+   }else if(burst.cycles>=m.reps){
+    burst.playing=false;
+    burstLog('完成 '+m.reps+' 次未爆衩，損傷累積 '+
+     (burst.damage*100).toFixed(0)+'%。可提高幅度／力度再試，或修復重置。');
+   }else if(burst.damage>=.45&&burstStageOf(m)===2&&burst.cycles%5===0){
+    burstLog('第 '+burst.cycles+' 下：線頭鬆脫，衩口出現小裂口（損傷 '+
+     (burst.damage*100).toFixed(0)+'%）。');}}
+  burst.prevK=burst.k;
+ }else if(burst.burstDone){
+  burst.k=Math.max(.55,burst.k-dt*.25); /* hold strained pose */
+ }
+ if(burst.tear<burst.tearTarget){
+  burst.tear=Math.min(burst.tearTarget,burst.tear+dt*22*S.burstSpeed);
+  if(Math.abs(burst.tear-burst.lastTearGeom)>1.4){
+   burst.lastTearGeom=burst.tear;lastGeomKey='';rebuild();}}
+ if(burst.particleT<9)burst.particleT+=dt;
+ if(burst.fastSim){if(burst.frame++%20===0)updateBurstUI();return;}
+ /* re-pose limbs + garment like walking */
+ const j=jointPositions(0);
+ if(limbRefs.legL){poseLeg(limbRefs.legL,j.hipL,j.kneeL,j.ankL);
+  poseLeg(limbRefs.legR,j.hipR,j.kneeR,j.ankR);
+  poseFoot(limbRefs.footL,'L',j.ankL,j.kneeL);
+  poseFoot(limbRefs.footR,'R',j.ankR,j.kneeR);
+  poseArm(limbRefs.armL,j.shL,j.elL,j.wrL);
+  poseArm(limbRefs.armR,j.shR,j.elR,j.wrR);
+  if(limbRefs.safetyL){poseSafety(limbRefs.safetyL,j.hipL,j.kneeL);
+   poseSafety(limbRefs.safetyR,j.hipR,j.kneeR);}
+  updateUnderSlip();
+  poseHand(limbRefs.handL,'L',j.elL,j.wrL);
+  poseHand(limbRefs.handR,'R',j.elR,j.wrR);
+  poseSleeves(j);}
+ updateGarmentDynamic();
+ if(burst.frame%6===0)buildAccessories(); /* piping/frogs follow at 10Hz */
+ if(burst.frame%2===0)updateBurstOverlay();
+ burst.frame++;
+ if(burst.frame%10===0)updateBurstUI();}
+
 /* ---------- loop / resize / init ---------- */
 function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;
  renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
@@ -4886,13 +5336,26 @@ renderer.setAnimationLoop(now=>{const rawDt=(now-prev)/1000,dt=Math.min(.05,rawD
    poseHand(limbRefs.handL,'L',j.elL,j.wrL);poseHand(limbRefs.handR,'R',j.elR,j.wrR);
    poseSleeves(j);}}
  else{figure.rotation.z=0;figure.position.x=0;}
+ if(burst.active&&S.pose!=='walk')burstTick(dt);
  if(nedo.on&&nedo.world&&nedo.binding){try{nedo.world.advance(dt);nedo.binding.update();syncLining();}
   catch(err){nedo.on=false;$('#nedoStatus').className='note err';
    nedoSetButton(false);
    $('#nedoStatus').textContent='NeDO 運行中斷：'+err.message+'；已回到參數化預覽。';nedoRestore();}}
  controls.target.x=clamp(controls.target.x,-.8,.8);controls.target.y=clamp(controls.target.y,.08,1.85);controls.target.z=clamp(controls.target.z,-.8,.8);
  controls.update();renderer.render(scene,camera);});
-presetPattern('peony');syncInputs();rebuild();
+document.querySelectorAll('[data-burst-action]').forEach(b=>b.onclick=()=>{
+ S.burstAction=b.dataset.burstAction;
+ if(burst.active){burstRepair(false);burstSetPose();}
+ updateBurstUI();});
+$('#btnBurstPlay').onclick=burstPlay;
+$('#btnBurstPause').onclick=()=>{burst.playing=false;updateBurstUI();};
+$('#btnBurstRepair').onclick=()=>burstRepair(true);
+$('#btnBurstExit').onclick=()=>{burst.active=false;burst.playing=false;
+ burstRepair(false);burstLog('已退出爆衩模擬並修復。');updateBurstOverlay();updateBurstUI();};
+window.__cheongsam={S,burst,burstModel,burstPlay,burstRepair,updateBurstUI,
+ burstTick,rebuild,setBurst:(patch)=>{Object.assign(S,patch);burst.active=true;burstSetPose();
+  updateBurstOverlay();updateBurstUI();}};
+presetPattern('peony');syncInputs();buildBurstOverlay();rebuild();updateBurstUI();
 </script>
 </body>
 </html>

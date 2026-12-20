@@ -44,3 +44,4 @@ EdU Space 的長衫／旗袍 3D 設計模擬器：單一 `index.html`，無需 b
 ## 授權
 
 NeDO-Web-Sim 為 Apache-2.0；Three.js 為 MIT。本站內容為 EdU Space 教學與設計工具，尺寸與風險指標僅供參考。
+- 爆衩模擬 Slit-burst simulation: 9 actions （站立雙腿橫向開合、一字碼、粗腿張開腿坐開、高抬腿、深蹲、跨步上樓梯、盤腿、側弓步、踢腿）, per-action frequency/amplitude/force/repetitions and depth/angle/height settings, slit-top position relative to the thickest part of the thigh (risk peaks exactly there), thigh thickness, fabric strength and stitch type; heuristic strain model with per-cycle and cumulative (fatigue) burst probability （模擬估算，非統計概率）, strain heatmap and tension wrinkles at the slit top, progressive damage stages （安全 → 拉扯皺褶 → 線頭鬆脫／小裂口 → 爆衩）, fabric-specific tear shapes (silk clean rip, cotton/linen fray, stretch-satin stretch-then-snap, brocade stiff crack, lace/chiffon wide tear) extending the actual slit, seeded/random rolls, repair/reset and results log.

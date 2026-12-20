@@ -1390,9 +1390,13 @@ function posePoint(p,theta,plain=false){let[x,y,z]=p;const yy=Y();
       like cloth, not a ribbon point. */
    if(S.backHem==='nosweep'&&f<.15){
     const dnHem=Math.max(.12,(yy.hip-hemY())/bs);
-    const corner=Math.exp(-Math.pow((Math.abs(u)-.95)/.28,2))
+    const corner=Math.exp(-Math.pow((Math.abs(u)-.90)/.42,2))
       *smooth(dnHem*.35,dnHem,dn);
-    ty+=.120*corner*bs;tz-=.035*corner*bs;}
+    /* Lift was .120: that raised the side column into a pointed FIN
+       sticking out beside the seat in front view (user screenshot
+       "fix the weird tip"). A gentle lift + pull behind the seat
+       rounds the corner without peaking it. */
+    ty+=.020*corner*bs;tz-=.060*corner*bs;}
    /* Short garments: side cloth stays up wrapping the outer thigh
       instead of falling beside the seat and exposing the hip. */
    if(S.length<90&&f>=-.35&&f<.45&&!(under&&f<.10)){
@@ -1416,7 +1420,7 @@ function posePoint(p,theta,plain=false){let[x,y,z]=p;const yy=Y();
     /* trapped under thighs: keep within seat/thigh width, no spread */
     xw=1+t*.04*Math.abs(u);
    else if(S.backHem==='nosweep')
-    xw=1+t*(.10*Math.abs(u)+.22*Math.pow(Math.abs(u),.8)*smooth(.04,.30,dn));
+    xw=1+t*(.06*Math.abs(u)+.05*Math.pow(Math.abs(u),.8)*smooth(.04,.30,dn));
    else /* sweep: side-back sectors spread beside the seat edges */
     xw=1+t*(.12*Math.abs(u)+.34*Math.exp(-Math.pow((Math.abs(u)-.85)/.28,2))*smooth(.04,.30,dn));
    /* Side/slit sector must fall BESIDE the seat (outside its footprint),
@@ -1424,8 +1428,8 @@ function posePoint(p,theta,plain=false){let[x,y,z]=p;const yy=Y();
       and only their piping dangles in air beside the chair. The flap
       then tapers inward toward its hem — a soft pointed flap beside
       the chair (reference), not a wide rigid sail. */
-   if(f<.45&&!under)xw+=t*(.35*Math.exp(-Math.pow((Math.abs(u)-.88)/.26,2))*smooth(.08,.28,dn)
-     -.10*Math.exp(-Math.pow((Math.abs(u)-.88)/.30,2))*smooth(.35,.65,dn));
+   if(f<.45&&!under)xw+=t*(.05*Math.exp(-Math.pow((Math.abs(u)-.88)/.34,2))*smooth(.08,.28,dn)
+     -.22*Math.exp(-Math.pow((Math.abs(u)-.88)/.34,2))*smooth(.25,.55,dn)); /* .35 peaked widening formed the pointed side fin/tip beside the thigh; gentler + stronger hem taper */
    /* Narrow cheongsam side-back cloth must still clear the seat edge
       (|x|>.24) or the under-seat clip eats the hanging flap: widen
       just enough to reach beside the seat, whatever the garment rx. */
@@ -1435,7 +1439,7 @@ function posePoint(p,theta,plain=false){let[x,y,z]=p;const yy=Y();
        natural width severed a pointed ribbon peninsula beside the
        chair post, separated from the back flap by a notch. Only true
        side columns need the clearance widening. */
-    const want=.275*bs*smooth(.08,.30,dn)*smooth(.40,.78,Math.abs(u));
+    const want=.245*bs*smooth(.08,.30,dn)*smooth(.40,.78,Math.abs(u));
     if(Math.abs(x*xw)<want)xw=Math.min(2.3,want/Math.abs(x));}
    /* Buttock coverage: side/back cloth must stay OUTSIDE the buttock
       silhouette (|x|~.175 at seat level) from hip to seat, or bare
@@ -1445,6 +1449,28 @@ function posePoint(p,theta,plain=false){let[x,y,z]=p;const yy=Y();
     const wantB=.198*bs*Math.exp(-Math.pow((dn-.20)/.22,2))*smooth(.45,.95,Math.abs(u)); /* .222 forced cloth 80mm outside the pelvis = balloon width; thigh outer ~.18, so .198 covers with margin */
     if(Math.abs(x*xw)<wantB)xw=Math.min(2.3,wantB/Math.abs(x));}
    x*=xw;
+   /* Rounded side-hem corner: the side sector hem corner beside the
+      thigh/seat ended in a pointed tip/flap (user screenshot). As the
+      hem approaches, lift the corner, tuck it inboard and draw it
+      back so the edge falls in a smooth tangent over the thigh/seat
+      instead of peaking at the seat front corner. */
+   if(f>=-.35&&f<.45){
+    const dnHem2=Math.max(.12,(yy.hip-hemY())/bs);
+    const hemProx=smooth(dnHem2-.30,dnHem2,dn);
+    const sideW=Math.exp(-Math.pow((Math.abs(u)-.88)/.32,2));
+    const rw=hemProx*sideW*t;
+    y+=.040*rw*bs;x*=1-.18*rw;z-=.050*rw*bs;}
+   /* Back-hem corner rounding: back/side hem columns ended in a
+      pointed tail/fin behind/beside the chair. Lift + tuck the
+      corner columns as the hem approaches (both 掃裙/不掃裙）. */
+   if(f<-.15){
+    const dnHem3=Math.max(.12,(yy.hip-hemY())/bs);
+    const bw=smooth(dnHem3-.32,dnHem3,dn)*Math.exp(-Math.pow((Math.abs(u)-.72)/.42,2))*t;
+    y+=.055*bw*bs;x*=1-.13*bw;
+    /* Centre back hem was the lowest point = pointed tail behind
+       the chair (back view); lift centre so hem ends in a broad
+       rounded fall. */
+    y+=.045*smooth(dnHem3-.30,dnHem3,dn)*Math.exp(-Math.pow(u/.48,2))*t*bs;}
    if(f>.3)x*=1-.075*t*smooth(.28,.55,sf)*Math.pow(Math.abs(u),2); /* lap panel tapers toward hem, not a rectangle */
    /* 掃裙 hem UNDER the buttocks （下襬應該在屁股下）: as the trapped
       layer runs forward it also tucks INBOARD, ending under the
@@ -1680,8 +1706,8 @@ function surf(theta,y,off=0,plain=false){const[rx,rz]=radiiAt(y);
      const sfE=sfHem*Math.pow(dE,.92);
      const spE=v=>Math.log1p(Math.exp(-Math.abs(v)))+Math.max(v,0);
      const kArc=.11*spE((sfE-.45)/.11)-.001;
-     tgt=[sgn*(.174+.004*Math.sin(Math.PI*dE)-.002*dE)*bs,
-          yy.hip+(.058-.038*sfE-.80*kArc)*bs-.018*bs*dE,
+     tgt=[sgn*(.174+.004*Math.sin(Math.PI*dE)-.002*dE-.014*smooth(.70,1,dE))*bs,
+          yy.hip+(.058-.038*sfE-.80*kArc)*bs+(-.004*dE+.014*smooth(.70,1,dE))*bs, /* hem corner rises/inboard: -.018 droop made the pointed tip beside the thigh */
           Math.max(.005*bs,(.105+.78*(sfE-kArc))*bs-.010*bs*dE)];
     }else{
      /* Back edge: down beside the seat to the hanging flap hem;
@@ -1694,9 +1720,9 @@ function surf(theta,y,off=0,plain=false){const[rx,rz]=radiiAt(y);
      tgt=un?[sgn*(.186-.018*dP)*bs, /* hem corner tucks under thigh outer (.174) */
           yy.hip+(.052-.128*Math.pow(dP,1.8))*bs, /* ends hip-.076, clear of seat resolver */
           (.005+(.055+.040*lenF)*Math.pow(dP,2.8))*bs] /* hem corner under buttock/proximal thigh, not beside shin */
-        :[sgn*(.252+.018*dP-(ns?.038*smooth(.60,1,dP):0))*bs, /* back edge falls BESIDE the seat (|x|>.246): old x~.19-.24 target sat inside the seat slab, resolver cliff = ribbons; 不掃裙 end tapers in so the edge meets the rounded flap, not a point */
+        :[sgn*(.212+.008*dP-(ns?.055*smooth(.60,1,dP):0))*bs, /* back edge: x .252 spread the back panel into a pointed FIN beside the seat in front view; keep inboard and route z behind the seat instead */
           yy.hip+(.052-(ns?.115+.065*lenF:.19+.11*lenF)*Math.pow(dP,1.15))*bs,
-          (.005-((ns?.22:.16)+.04*lenF)*Math.pow(dP,.9))*bs];
+          (.005-((ns?.27:.16)+.04*lenF)*Math.pow(dP,.9))*bs];
     }
     /* Crossed legs lift the panel; the anchored slit edges must lift
        with it or the low edge tears a fold gap in the raised panel

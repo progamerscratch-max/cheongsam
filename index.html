@@ -5531,14 +5531,24 @@ function ensureBurstStairs(){
  const noseMat=new THREE.MeshStandardMaterial({color:0xc9a45c,roughness:.55});
  const W=.92*bs,N=4; /* short flight: a long flight ascends INTO the default/front camera and occludes the figure; 4 treads cover the 3-cycle climb + one ahead */
  for(let n=1;n<=N;n++){
-  const box=new THREE.Mesh(new THREE.BoxGeometry(W,n*stepH,D),riserMat);
-  box.position.set(0,n*stepH/2,n*D+D/2);
+  /* No coplanar faces: box top, tread slab top and nosing top all
+     sat at exactly y=n*stepH, so the tread z-fought (striped moire
+     flashing as the camera tracks the climb — user report). The
+     box now stops one slab thickness below the tread, the slab
+     overhangs the riser as a real nosing, and the gold strip sits
+     on the slab front face below tread level. Small back gaps keep
+     slab/box faces off the next riser plane too. Tread top stays
+     exactly y=n*stepH, so foot contact is unchanged. */
+  const slabT=.014*bs,boxH=n*stepH-slabT;
+  const box=new THREE.Mesh(new THREE.BoxGeometry(W,boxH,D-.003*bs),riserMat);
+  box.position.set(0,boxH/2,n*D+(D-.003*bs)/2);
   box.castShadow=true;box.receiveShadow=true;burstStairs.add(box);
-  const top=new THREE.Mesh(new THREE.BoxGeometry(W,.014*bs,D),treadMat);
-  top.position.set(0,n*stepH-.007*bs,n*D+D/2);
-  top.receiveShadow=true;burstStairs.add(top);
-  const nose=new THREE.Mesh(new THREE.BoxGeometry(W,.016*bs,.028*bs),noseMat);
-  nose.position.set(0,n*stepH-.008*bs,n*D+.014*bs);
+  const slabD=D+.012*bs,slabFront=n*D-.016*bs;
+  const top=new THREE.Mesh(new THREE.BoxGeometry(W,slabT,slabD),treadMat);
+  top.position.set(0,n*stepH-slabT/2,slabFront+slabD/2);
+  top.castShadow=true;top.receiveShadow=true;burstStairs.add(top);
+  const nose=new THREE.Mesh(new THREE.BoxGeometry(W,.010*bs,.004*bs),noseMat);
+  nose.position.set(0,n*stepH-.007*bs,slabFront);
   burstStairs.add(nose);}
  /* handrail on the figure's left, posts + sloped rail, all fixed */
  const railMat=new THREE.MeshStandardMaterial({color:0x4a3826,roughness:.5,metalness:.35});

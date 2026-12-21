@@ -1783,15 +1783,25 @@ function posePoint(p,theta,plain=false){let[x,y,z]=p;const yy=Y();
      +.05*Math.exp(-Math.pow((sf-.48)/.16,2))
       *Math.exp(-Math.pow((Math.abs(u)-.55)/.45,2)))*bs2; /* over kneecap front, not behind it */
     const frontY=yy.hip+(.115-.10*sf-.55*kneeArc+crown)*bs2; /* over thigh tops (local +y), not behind them */
-    const sideZ=(.020+.62*(sf-kneeArc*.85))*bs2;
-    const sideY=yy.hip+(.075-.14*sf-.55*kneeArc)*bs2;
-    const backZ=-(.115+.10*Math.tanh(sf/.25)+.05*smooth(.45,.85,sf))*bs2;
-    const backY=yy.hip+(.020-.80*sf+.18*kneeArc
+    /* Side sector is TWO drapes, not one: the front-side edge lies
+       over the outer thigh (high, forward), the back-side edge hangs
+       DOWN beside the buttock toward the heel (low, back). One side
+       target (high/forward) left the whole lower buttock/pelvis ball
+       exposed through the slit gap in side view (user zoom: cream
+       sphere). Blend across f so each panel edge drapes its own way. */
+    const sideW=smooth(-.45,.45,f);
+    const sideZ=((-.020-.24*sf)*(1-sideW)+(.005+.60*(sf-kneeArc*.85))*sideW)*bs2;
+    const sideY=yy.hip+((.000-.60*sf)*(1-sideW)+(.095-.13*sf-.55*kneeArc)*sideW)*bs2;
+    const backZ=-(.126+.048*Math.tanh(sf/.25)+.03*smooth(.45,.85,sf))*bs2; /* just outside buttock back (~-.12), hugging it down */
+    const backY=yy.hip+(.045-.64*sf+.18*kneeArc
      +.05*Math.exp(-Math.pow(sf/.15,2)))*bs2; /* bridge over buttock crown, no waistband gap */
     let ty,tz;
-    if(f>=-.25){const w=smooth(-.05,.65,f);ty=sideY+(frontY-sideY)*w;tz=sideZ+(frontZ-sideZ)*w;}
-    else{const w=Math.pow(-f,.8);ty=sideY+(backY-sideY)*w;tz=sideZ+(backZ-sideZ)*w;}
-    if(plain){ty-=(.014+.020*Math.max(0,-f))*bs2*dn2;tz-=.022*bs2*dn2*f;}
+    if(f>=-.05){const w=smooth(.05,.65,f);ty=sideY+(frontY-sideY)*w;tz=sideZ+(frontZ-sideZ)*w;}
+    else{const w=Math.pow(-f,.62);ty=sideY+(backY-sideY)*w;tz=sideZ+(backZ-sideZ)*w;} /* back panel wraps the buttock side; old -.25/.8 blend left a coverage gap at the side-back where briefs showed as a sphere */
+    /* Back hem corner rounding: un-tucked, the back panel ended in a
+       pointed tail flying behind the heels in side view. */
+    if(f<0){const tuck=smooth(.72,1,dn2)*(-f);ty+=.055*tuck*bs2;tz+=.065*tuck*bs2;}
+    if(plain){ty-=(.016+.026*Math.max(0,-f))*bs2*dn2;tz-=.034*bs2*dn2*f;} /* underwear well inside cloth at back/side */
     /* drape engages faster than pelvis drop: knees bend/advance
        early in the squat, linear blend left the panel behind the
        kneecaps mid-depth (knee-shaped holes in front view) */
@@ -1804,7 +1814,7 @@ function posePoint(p,theta,plain=false){let[x,y,z]=p;const yy=Y();
      -.12*smooth(.70,1,dn2)*Math.abs(u)*Math.max(0,f)); /* hem tapers, not a rectangle */
     if(plain)x*=1-.10*t*dn2; /* underwear stays inboard of the cloth */
     if(Math.abs(u)>.45&&Math.abs(x)>.02){
-     const want=(plain?.21:.245)*bs2*smooth(.05,.35,sf)*smooth(.45,.90,Math.abs(u));
+     const want=(plain?.205:.248)*bs2*smooth(.03,.30,sf)*smooth(.40,.90,Math.abs(u)); /* side cloth outside buttock/thigh silhouette */
      if(Math.abs(x)<want)x=Math.sign(x)*(Math.abs(x)+(want-Math.abs(x))*t);}
     /* slit opens under strain: front edge pulled forward/up over
        the thigh, back edge back/down toward the heel */
@@ -1812,10 +1822,10 @@ function posePoint(p,theta,plain=false){let[x,y,z]=p;const yy=Y();
      const slitTopY2=hemY()+slitEff()/100;
      const sd=clamp((slitTopY2-y0)/Math.max(.01,slitEff()/100),0,1);
      const angW=Math.exp(-Math.pow((Math.abs(u)-1)/.38,2));
-     z+=.045*t*sd*angW*smooth(0,.5,f)*bs2;
-     z-=.045*t*sd*angW*smooth(0,-.5,f)*bs2;
-     y+=.050*t*sd*angW*smooth(0,.5,f)*bs2; /* front edge rides over thigh top-side */
-     x+=Math.sign(u||1)*.030*t*sd*angW*bs2;}
+     z+=.020*t*sd*angW*smooth(0,.5,f)*bs2;
+     z-=.018*t*sd*angW*smooth(0,-.5,f)*bs2;
+     y+=.024*t*sd*angW*smooth(0,.5,f)*bs2; /* front edge rides over thigh top-side */
+     x+=Math.sign(u||1)*.014*t*sd*angW*bs2;} /* strain opens the slit modestly; old +-45mm separation gaped it open exposing briefs/buttock */
     /* hip-crease gathering folds where the front panel bends over
        the thigh roots; back stays stretched smooth */
     const fold=Math.sin(theta*9+1.7)*.005*t
@@ -1935,6 +1945,12 @@ function slitHalfAt(depth){
  const d=clamp(depth,0,1),e=Math.pow(d,.55);
  if(isSitting())return S.slitShape==='curved'?.035+.285*e
   :.055+.135*Math.pow(Math.min(1,d/.22),.5);
+ /* Squat: panels stretch over thighs/buttocks and the slit strains
+    open beside the thigh, but the standing .46rad hem half-width
+    gaped it into a window exposing briefs/pelvis in side view. */
+ if(burst.active&&S.burstAction==='squat')
+  return S.slitShape==='curved'?.030+.235*e
+   :.045+.105*Math.pow(Math.min(1,d/.20),.5);
  return S.slitShape==='curved'?.040+.420*e
   :.060+.130*Math.pow(Math.min(1,d/.20),.5);}
 function slitSidesList(){return S.slitSides==='both'?[Math.PI/2,-Math.PI/2]
@@ -2143,13 +2159,45 @@ function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY();
   const dL=Math.abs(Math.atan2(Math.sin(th+Math.PI/2),Math.cos(th+Math.PI/2)));
   return{dist:Math.min(S.slitSides==='both'||S.slitSides==='right'?dR:9,S.slitSides==='both'||S.slitSides==='left'?dL:9)};};
  const tris=[];
+ /* Parametric midpoint cache shared by slit-boundary, chair and leg
+    subdivision: midpoint vertices lie on the same smooth drape
+    surface (theta,y through surf), so refinement follows the cloth. */
+ const midCache=new Map();
+ const mid=(i,j)=>{const k=i<j?i*1000000+j:j*1000000+i;
+  if(midCache.has(k))return midCache.get(k);
+  let dth=thOf[j]-thOf[i];
+  if(dth>Math.PI)dth-=Math.PI*2;else if(dth<-Math.PI)dth+=Math.PI*2;
+  const th=thOf[i]+dth/2,y=(yOf[i]+yOf[j])/2;
+  const p=surf(th,y);
+  pos.push(...p);uv.push((uv[i*2]+uv[j*2])/2,(uv[i*2+1]+uv[j*2+1])/2);
+  thOf.push(th);yOf.push(y);
+  const id=thOf.length-1;midCache.set(k,id);return id;};
+ /* Slit boundary subdivision: dropping whole grid cells whose centre
+    fell inside the slit left a jagged staircase edge along both slit
+    panels (user squat side zoom: stepped hem/slit edge). Cells that
+    straddle the slit boundary are subdivided parametrically to
+    ~1mm leaves, so the edge is the smooth slitHalfAt curve. */
+ const insideSlit=(th,y)=>{
+  if(!(slitEff()>0&&S.slitSides!=='none'&&y<slitTop))return false;
+  const depth=clamp((slitTop-y)/Math.max(.01,slitEff()/100),0,1);
+  return sideEnabled(th).dist<slitHalfAt(depth);};
+ const slitTri=(t,depth)=>{
+  const ins=t.map(i=>insideSlit(thOf[i],yOf[i]));
+  if(ins.every(v=>!v)){tris.push(t);return;}
+  if(ins.every(v=>v))return;
+  if(depth>=4){
+   const th=(thOf[t[0]]+thOf[t[1]]+thOf[t[2]])/3,
+    y=(yOf[t[0]]+yOf[t[1]]+yOf[t[2]])/3;
+   if(!insideSlit(th,y))tris.push(t);return;}
+  const[a,b,c]=t,ab=mid(a,b),bc=mid(b,c),ca=mid(c,a);
+  slitTri([a,ab,ca],depth+1);slitTri([ab,b,bc],depth+1);
+  slitTri([ca,bc,c],depth+1);slitTri([ab,bc,ca],depth+1);};
  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
-  const th=(c+.5)/cols*Math.PI*2,y=top+(bot-top)*((r+.5)/rows);
-  if(slitEff()>0&&S.slitSides!=='none'&&y<slitTop){
-   const depth=clamp((slitTop-y)/Math.max(.01,slitEff()/100),0,1);
-   const half=slitHalfAt(depth);
-   if(sideEnabled(th).dist<half)continue;}
   const a=r*(cols+1)+c,b=a+1,d=a+cols+1,e=d+1;
+  if(slitEff()>0&&S.slitSides!=='none'){
+   const corners=[a,b,d,e].map(i=>insideSlit(thOf[i],yOf[i]));
+   if(corners.every(v=>v))continue;
+   if(corners.some(v=>v)){slitTri([a,d,b],0);slitTri([b,d,e],0);continue;}}
   /* No coarse under-seat centroid clip here — that dropped whole 2cm
      cells and left the torn staircase edge beside the chair. The
      subdivision below refines the under-seat contact contour to
@@ -2161,7 +2209,7 @@ function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY();
     new vertices resolved against the chair, recursively (depth 4), so
     cloth wraps around seat edges/legs/posts instead of through them. */
  if(isSitting()){
-  const boxes=chairBoxes(),midCache=new Map();
+  const boxes=chairBoxes();
   const P=i=>[pos[i*3],pos[i*3+1],pos[i*3+2]];
   const insideBox=(px,py,pz)=>{for(const b of boxes)
    if(px>b.x[0]-.0025&&px<b.x[1]+.0025&&py>b.y[0]-.0025&&py<b.y[1]+.0025&&pz>b.z[0]-.0025&&pz<b.z[1]+.0025)return true;
@@ -2184,20 +2232,6 @@ function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY();
   const underY=yy.hip-.092*(H()/1.63);
   const isUnder=i=>pos[i*3+1]<underY&&pos[i*3+2]<.21&&pos[i*3+2]>-.235&&Math.abs(pos[i*3])<.25;
   const crossesUnder=t=>{let n=0;for(const i of t)if(isUnder(i))n++;return n>0&&n<3;};
-  const mid=(i,j)=>{const k=i<j?i*1000000+j:j*1000000+i;
-   if(midCache.has(k))return midCache.get(k);
-   /* Parametric midpoint through surf(), not a geometric midpoint
-      re-resolved against leg/chair: geometric midpoints snapped onto
-      resolver surfaces off the drape, and recursive subdivision
-      turned them into torn-looking shards over the lap. A (theta,y)
-      midpoint lies on the same smooth drape surface as its parents. */
-   let dth=thOf[j]-thOf[i];
-   if(dth>Math.PI)dth-=Math.PI*2;else if(dth<-Math.PI)dth+=Math.PI*2;
-   const th=thOf[i]+dth/2,y=(yOf[i]+yOf[j])/2;
-   const p=surf(th,y);
-   pos.push(...p);uv.push((uv[i*2]+uv[j*2])/2,(uv[i*2+1]+uv[j*2+1])/2);
-   thOf.push(th);yOf.push(y);
-   const id=thOf.length-1;midCache.set(k,id);return id;};
   const legBoxes=legSegments().map(sg=>({mn:[0,1,2].map(i=>Math.min(sg.a[i],sg.b[i])-.10),mx:[0,1,2].map(i=>Math.max(sg.a[i],sg.b[i])+.10)}));
   const triLegHit=t=>{
    const ax=pos[t[0]*3],ay=pos[t[0]*3+1],az=pos[t[0]*3+2];
@@ -2396,15 +2430,7 @@ function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY();
      leg sweep volume; midpoint vertices are new parametric (theta,y)
      points through surf(), so the per-frame walk update keeps them
      resolved against the moving legs at every phase. */
-  const midCache=new Map();
   const P=i=>[pos[i*3],pos[i*3+1],pos[i*3+2]];
-  const mid=(i,j)=>{const k=i<j?i*1000000+j:j*1000000+i;
-   if(midCache.has(k))return midCache.get(k);
-   const th=(thOf[i]+thOf[j])/2,y=(yOf[i]+yOf[j])/2;
-   const p=surf(th,y);
-   pos.push(...p);uv.push((uv[i*2]+uv[j*2])/2,(uv[i*2+1]+uv[j*2+1])/2);
-   thOf.push(th);yOf.push(y);
-   const id=thOf.length-1;midCache.set(k,id);return id;};
   const nearLeg=t=>{
    const vs=t.map(P);
    if(Math.min(...vs.map(v=>v[1]))>yy.hip+.02)return false;
@@ -3677,7 +3703,11 @@ function buildUnderwear(add,j){const yy=Y(),bs=H()/1.63,style=S.underwear||'none
    const lb2=laceBand(r2.pt,()=>r2.dir,96,true,.013*bs,30);
    if(lb2)add(lb2);
    }};
- briefs();
+ /* Briefs are pelvis garments: build them at burst k=0 (standing
+    pelvis shape, carried by the figure transform). Building them
+    mid-squat ran pelvisPt through the squat drape and turned the
+    briefs into a cream disc/sphere behind the thigh (user zoom). */
+ {const saveK=burst.k;if(burst.active)burst.k=0;briefs();burst.k=saveK;}
  if(style==='safety'){
   for(const[side,hip,knee]of[['L',j.hipL,j.kneeL],['R',j.hipR,j.kneeR]]){
    const m=makeSafetyMesh(side==='R'?1:-1);add(m);poseSafety(m,hip,knee);
@@ -5211,6 +5241,13 @@ $('#btnWire').onclick=e=>{wire=!wire;garmentMat.wireframe=wire;e.currentTarget.c
    before the standing rebuild. Latest click always wins. */
 let poseTimer=null,poseToken=0,pendingPose=null;
 function applyPose(next){S.pose=next;
+ /* Switching pose mid-burst must exit the sim cleanly: burstTick is
+    skipped for walk, so the squat lean/drop stayed on the figure
+    and the slip poked through the front panel as a white blob
+    (squat regression check, walk-after-squat). */
+ if(burst.active){burst.active=false;burst.playing=false;
+  figure.rotation.set(0,0,0);figure.position.x=0;figure.position.z=0;
+  lastGeomKey='';lastMannKey='';updateBurstOverlay();updateBurstUI();}
  $$('[data-pose]').forEach(x=>x.classList.toggle('on',x.dataset.pose===next));
  if(next==='walk'){walkAmp=0;walkAmpTarget=1;}else{walkAmp=1;walkAmpTarget=1;}
  rebuild();
@@ -5353,10 +5390,23 @@ let burstGroup=null,burstHeat=[],burstTearMesh=null,
 function buildBurstOverlay(){
  if(burstGroup){disposeGroup(burstGroup);figure.remove(burstGroup);}
  burstGroup=new THREE.Group();burstHeat=[];
+ /* Soft radial falloff: a hard-edged flat circle read as a floating
+    cream disc/sphere beside the thigh in squat side view (user zoom),
+    especially as it grew to 22cm across at high strain. */
+ const heatC=document.createElement('canvas');heatC.width=heatC.height=128;
+ {const g=heatC.getContext('2d'),gr=g.createRadialGradient(64,64,4,64,64,64);
+  /* alphaMap samples the GREEN channel, not canvas alpha: a white
+     rgba gradient is green=255 everywhere, so the falloff never
+     applied and the disc kept a hard circular edge half off the
+     cloth (squat regression check). Grayscale stops instead. */
+  gr.addColorStop(0,'rgb(255,255,255)');gr.addColorStop(.38,'rgb(128,128,128)');
+  gr.addColorStop(.68,'rgb(38,38,38)');gr.addColorStop(1,'rgb(0,0,0)');
+  g.fillStyle=gr;g.fillRect(0,0,128,128);}
+ const heatTex=new THREE.CanvasTexture(heatC);
  for(const sd of[-1,1]){
   const mat=new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true,
-   opacity:0,depthWrite:false,side:THREE.DoubleSide});
-  const disc=new THREE.Mesh(new THREE.CircleGeometry(.055,28),mat);
+   opacity:0,depthWrite:false,side:THREE.DoubleSide,alphaMap:heatTex});
+  const disc=new THREE.Mesh(new THREE.CircleGeometry(.031,28),mat);
   disc.renderOrder=6;disc.userData.side=sd;burstGroup.add(disc);burstHeat.push(disc);}
  burstTearMesh=new THREE.Mesh(new THREE.BufferGeometry(),
   new THREE.MeshStandardMaterial({color:new THREE.Color(S.baseColor),
@@ -5370,10 +5420,12 @@ function buildBurstOverlay(){
  burstStep.castShadow=true;burstStep.receiveShadow=true;burstGroup.add(burstStep);
  figure.add(burstGroup);updateBurstOverlay();}
 function burstSlitTopPos(sd){
- const yy=Y(),bs=H()/1.63;
- if(isSitting())return[sd*.185*bs,yy.hip+.052*bs,.005*bs];
- const topY=hemY()+Math.min(S.slit,S.length)/100,[rx]=radiiAt(Math.min(topY,yy.hip+.05));
- return[sd*(rx+.006),topY,0];}
+ /* On the POSED cloth via surf(): standing coords left the heat disc
+    and tear flaps floating where the slit top used to be while the
+    squat drape carried the panel away (cream disc beside thigh). */
+ const topY=hemY()+slitEff()/100;
+ const p=surf(sd*Math.PI/2,topY,.004);
+ return p;}
 function updateBurstOverlay(){
  if(!burstGroup)return;
  const show=burst.active&&!S.underPreview;
@@ -5387,9 +5439,9 @@ function updateBurstOverlay(){
   if(!disc.visible)return;
   const pos=burstSlitTopPos(sd);disc.position.set(...pos);
   disc.rotation.set(0,sd*Math.PI/2,0);
-  const sc=.85+heat*1.15;disc.scale.set(sc,sc*1.35,1);
+  const sc=.75+heat*.40;disc.scale.set(sc,sc*1.18,1);
   disc.material.color.setHSL(clamp(.13-heat*.075,0,.13),.95,.55);
-  disc.material.opacity=clamp(.22+heat*.38,0,.80);});
+  disc.material.opacity=clamp(.14+heat*.22,0,.42);});
  /* strain shown by heatmap + cloth wrinkles only; no flashing lines */
  /* jagged tear flaps + threads, shape by fabric tear type */
  const tp=[],thp=[],fb=m.fb,tearM=burst.tear/100;

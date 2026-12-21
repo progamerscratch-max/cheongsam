@@ -593,7 +593,7 @@ const BURST_ACTIONS={
  crossLeg:{zh:'盤腿',base:'stand',coef:1.05,amp:'盤腿幅度',spec:'收緊程度',hold:true},
  sideLunge:{zh:'側弓步',base:'stand',coef:1.25,amp:'弓步幅度',spec:'弓步深度',hold:false},
  kick:{zh:'踢腿',base:'stand',coef:1.35,amp:'踢腿幅度',spec:'踢腿高度',hold:false}};
-const burst={active:false,playing:false,phase:0,k:0,cycles:0,damage:0,stage:0,
+const burst={active:false,playing:false,phase:0,k:0,cycles:0,damage:0,stage:0,stairN:0,lastFigPos:null,
  tear:0,tearTarget:0,burstDone:false,attempts:0,bursts:0,rng:null,prevK:0,
  particleT:9,lastTearGeom:0,frame:0,log:[]};
 function burstRng(seed){let a=seed>>>0||1;return()=>{a|=0;a=a+0x6D2B79F5|0;
@@ -1850,11 +1850,19 @@ function posePoint(p,theta,plain=false){let[x,y,z]=p;const yy=Y();
     z+=(ch*.16+ex*.30)*amt*dn*liftW*(H()/1.63);
     x*=1+ex*amt*.22*dn*Math.abs(u); /* flare on extension */}
    if(S.burstAction==='stepUp'){
-    const lift=burstSeg(ph,0,.30),rise=burstSeg(ph,.30,.58),
-     reset=burstSeg(ph,.84,1);
+    /* Panel rides up over the lead thigh through swing AND rise
+       (old code dropped it as rise began, hem catching the riser),
+       settling as the trailing foot joins; left panel lifts for
+       the trailing swing-through. Hem clears the fixed riser. */
+    const swing=burstSeg(ph,.06,.34),trail=burstSeg(ph,.50,.82);
+    const leadAmt=swing*(1-burstSeg(ph,.68,.95)*.78);
     const liftW=Math.exp(-Math.pow((u-.62)/.62,2))*smooth(-.25,.75,f);
-    y+=lift*(1-rise)*(1-reset)*.20*dn*liftW*(H()/1.63);
-    z+=lift*(1-reset)*.16*dn*liftW*(H()/1.63);}
+    y+=leadAmt*.23*dn*liftW*(H()/1.63);
+    z+=leadAmt*.13*dn*liftW*(H()/1.63);
+    const trailAmt=Math.sin(trail*Math.PI);
+    const liftWL=Math.exp(-Math.pow((u+.62)/.62,2))*smooth(-.25,.75,f);
+    y+=trailAmt*.16*dn*liftWL*(H()/1.63);
+    z+=trailAmt*.10*dn*liftWL*(H()/1.63);}
    if(S.burstAction==='split'){
     z+=g*.10*dn*Math.max(0,f);x*=1+g*.10*dn;}
    if(S.burstAction==='crossLeg'){
@@ -2634,7 +2642,8 @@ function setLimb(m,a,b){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b
    世界目標換算回 figure-local，令腳掌留在地面／台階上。 */
 function burstEff(){return clamp((S.burstAmp/100)*(.35+.65*S.burstSpec/100),0,1);}
 function burstSeg(ph,a,b){const t=clamp((ph-a)/(b-a),0,1);return t*t*(3-2*t);}
-function burstStepH(){return (.10+.26*(S.burstSpec/100))*(H()/1.63);}
+function burstStepH(){return (.08+.16*(S.burstSpec/100))*(H()/1.63);} /* riser 8-24cm, default ~17cm: old .10+.26 gave a 24cm default block no real stair has */
+function burstTread(){return .27*(H()/1.63);} /* tread depth, fixed geometry of the FIXED staircase */
 function burstBody(){
  const zero={drop:0,lean:0,shiftX:0,shiftZ:0,yaw:0,roll:0};
  if(!burst.active)return zero;
@@ -2645,10 +2654,19 @@ function burstBody(){
  case 'split':return{...zero,drop:-.47*g*bs,lean:.10*g};
  case 'highLift':return{...zero,drop:-.012*g*bs,lean:.07*g,shiftX:-.022*g*bs,roll:-.03*g};
  case 'squat':return{...zero,drop:-.505*g*bs,lean:.40*g,shiftZ:-.165*g*bs};
- case 'stepUp':{const lift=burstSeg(ph,0,.30),rise=burstSeg(ph,.30,.58),
-   reset=burstSeg(ph,.84,1),up=rise*(1-reset);
-   return{...zero,drop:burstStepH()*up-.018*lift*(1-rise)*bs,
-    lean:.16*lift*(1-rise)+.05*up,shiftZ:.30*up*bs,shiftX:.02*up*bs};}
+ case 'stepUp':{/* Figure climbs a FIXED staircase: pelvis rises one
+   riser and advances one tread per cycle, accumulating stairN steps.
+   Old code rose then RESET (stepped back down in reverse) and the
+   step block was parented to the figure, so the stairs themselves
+   slid/rise with the body — the user's "stairs cannot move". */
+   const swing=burstSeg(ph,.06,.34),rise=burstSeg(ph,.34,.66),
+    settle=burstSeg(ph,.86,1),n=burst.stairN||0;
+   const crouch=.016*Math.sin(Math.min(1,swing)*Math.PI)*(1-rise)
+    +.010*Math.sin(settle*Math.PI);
+   return{...zero,drop:(n+rise)*burstStepH()-crouch*bs,
+    lean:.045+.11*swing*(1-rise)+.05*rise*(1-settle),
+    shiftZ:(n+rise)*burstTread()+.095*bs, /* hip over the ankles on the tread */
+    shiftX:(.020*Math.sin(rise*Math.PI)-.012*Math.sin(swing*Math.PI))*bs};}
  case 'crossLeg':return{...zero,drop:-(yy.hip-.118*bs)*g,lean:.030*g}; /* pelvis ON ground: hip centre one buttock radius up (refs), thigh near-horizontal */
  case 'sideLunge':return{...zero,drop:-.285*g*bs,lean:.10*g,shiftX:.205*g*bs,roll:-.055*g};
  case 'kick':{const ch=burstSeg(ph,0,.30)*(1-burstSeg(ph,.62,.94)),
@@ -2678,6 +2696,19 @@ function burstWorldToLocal(p){const{b,baseY,T}=burstFigureT();
 
 /* 爆衩動作關節覆寫：膝／踝以世界座標定義（腳掌著地／上台階／
    盤腿貼地），再換算回 local；手臂隨軀幹（local 定義）。 */
+/* Two-bone IK: knee/elbow from hip/shoulder + ankle/wrist targets
+   with CONSTANT segment lengths. Burst joint targets used to be
+   hand-placed, so thigh/shin (and arm) lengths stretched and
+   compressed through the motion — rubber legs on the stairs. */
+function burstIK(a,b,pole,L1,L2){
+ const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]];
+ let dist=Math.hypot(...d);const maxD=(L1+L2)*.999;
+ if(dist>maxD){const s=maxD/dist;for(let i=0;i<3;i++)d[i]*=s;dist=maxD;}
+ const u=d.map(v=>v/dist),t=(L1*L1-L2*L2+dist*dist)/(2*dist);
+ const hh=Math.sqrt(Math.max(0,L1*L1-t*t));
+ let pl=pole.slice();const pd=pl[0]*u[0]+pl[1]*u[1]+pl[2]*u[2];
+ pl=pl.map((v,i)=>v-pd*u[i]);const ln=Math.hypot(...pl)||1;
+ return[0,1,2].map(i=>a[i]+t*u[i]+hh*pl[i]/ln);}
 function burstJoints(j){
  if(!burst.active)return j;
  const yy=Y(),bs=H()/1.63,hx=hipJointX(),k=burst.k,ph=burst.phase%1;
@@ -2714,22 +2745,40 @@ function burstJoints(j){
    W(K,lerp3([sd*hx*.94,kneeY,0],[sd*(hx+.115)*bs,.295*bs,.255*bs],g));
    W(A,[sd*(hx*.89+e*.055)*bs,ankY,-.015*bs]);}
   setArm(-1,g*.95,.65,.30);setArm(1,g*.95,.65,.30);break;}
- case 'stepUp':{ /* 真跨步上樓梯：抬腳上階→重心前移身體上升→後腿跟上→還原 */
-  const lift=burstSeg(ph,0,.30),rise=burstSeg(ph,.30,.58),
-   trail=burstSeg(ph,.55,.84),reset=burstSeg(ph,.84,1);
-  const stepH=burstStepH(),lead=clamp(lift*(1-reset)+rise*(1-reset),0,1);
-  const leadAnk=lerp3([hx*.89,ankY,0],[hx*bs,ankY+stepH,.375*bs],
-   Math.max(lift,lead)*(1-reset));
-  leadAnk[1]+=Math.sin(Math.min(1,lift)*Math.PI)*.075*bs*(1-rise)*(1-reset);
-  W('ankR',leadAnk);
-  W('kneeR',lerp3([hx*.94,kneeY,0],
-   [hx*bs,kneeY+.20*bs+stepH*.55,.335*bs],Math.max(lift,rise)*(1-reset)));
-  const tr=trail*(1-reset);
-  W('ankL',lerp3([-hx*.89,ankY,-.02*bs],
-   [-hx*.89,ankY+stepH,.30*bs],tr));
-  W('kneeL',lerp3([-hx*.94,kneeY,0],
-   [-hx*.94,kneeY+.24*bs,.30*bs],Math.sin(Math.min(1,trail)*Math.PI)*(1-reset)));
-  setArm(-1,.25+.55*lift,.9,.12);setArm(1,.45-.3*rise,.65,-.10);break;}
+ case 'stepUp':{ /* 真跨步上樓梯 on a FIXED staircase (step-to gait,
+   natural in a cheongsam): lead foot swings up and plants FLAT on
+   the next tread, body rises through the lead leg while the
+   trailing heel lifts into toe-off, trailing foot swings through
+   and joins it, settle. Next cycle climbs the NEXT step (stairN++),
+   never reverses down. Ankle targets are world-fixed on treads;
+   knees/elbows by two-bone IK, segment lengths constant. */
+  const D=burstTread(),stepH=burstStepH(),n=burst.stairN||0;
+  const body=burstBody(),ampF=.55+.45*(S.burstAmp/100);
+  const z0=n*D+.095*bs,y0=ankY+n*stepH; /* both feet on tread n */
+  const swing=burstSeg(ph,.06,.34),rise=burstSeg(ph,.34,.66),
+   toeOff=burstSeg(ph,.34,.52),trail=burstSeg(ph,.50,.82);
+  /* lead (right) ankle: swing arc clearing the riser, plant flat */
+  const leadA=lerp3([hx*.89,y0,z0],[hx*.89,y0+stepH,z0+D],swing);
+  leadA[1]+=Math.sin(swing*Math.PI)*.105*ampF*bs;
+  /* trailing (left) ankle: heel-rise toe-off, then swing through */
+  let trailA=lerp3([-hx*.89,y0,z0],
+   [-hx*.89,y0+.160*bs,z0+.055*bs],toeOff);
+  trailA=lerp3(trailA,[-hx*.89,y0+stepH,z0+D],trail);
+  trailA[1]+=Math.sin(trail*Math.PI)*.085*ampF*bs;
+  /* leg IK from the posed hip (world convention of W()) */
+  const L1=Math.hypot(hx-hx*.94,hipY-kneeY),L2=Math.hypot(hx*.94-hx*.89,kneeY-ankY);
+  for(const[sd,ank,K,A]of[[1,leadA,'kneeR','ankR'],[-1,trailA,'kneeL','ankL']]){
+   const hipW=[sd*hx+body.shiftX,hipY+body.drop,body.shiftZ];
+   W(A,ank);W(K,burstIK(hipW,ank,[sd*.22,0,1],L1,L2));}
+  /* arms swing opposite the legs, IK elbows (pole back/out/down) */
+  const armSwing=Math.sin(clamp((ph-.06)/.80,0,1)*Math.PI*2);
+  for(const sd of[-1,1]){
+   const sh=[sd*(effShoulder()/200-.005),yy.shoulder-.072,0];
+   const wr=[sd*(effShoulder()/200+.050*bs),yy.shoulder-.505*bs,
+    (sd<0?1:-1)*.175*armSwing*bs];
+   j[sd<0?'wrL':'wrR']=wr;
+   j[sd<0?'elL':'elR']=burstIK(sh,wr,[sd*.55,-.25,-1],.235*bs,.238*bs);}
+  break;}
  case 'crossLeg':{ /* 盤腿坐地 (reference photos): pelvis on ground, knees
    wide and LOW near floor, thighs near-horizontal angled out, shins
    crossed in front, feet tucked at opposite sides, hands together
@@ -3380,6 +3429,13 @@ function poseFoot(g,side,ank,knee){const k=bodyScale();g.scale.setScalar(k);
   pitch=alpha+gait*.82;}
  if(S.pose==='sitSlant')yaw=.48;
  if(S.pose==='cross'&&side==='L'){pitch=.55+alpha*.7;yaw=.35;}
+ if(burst.active&&S.burstAction==='stepUp'){ /* toe-up clearance in
+   swing, FLAT plant on the tread, trailing toe-off plantarflexion */
+  const ph=burst.phase%1;
+  if(side==='R'){const sw=burstSeg(ph,.06,.34);
+   pitch=alpha-.38*Math.sin(sw*Math.PI);}
+  else{const to=burstSeg(ph,.34,.52),tr=burstSeg(ph,.50,.82);
+   pitch=alpha+.58*to*(1-tr)-.32*Math.sin(tr*Math.PI);}}
  if(burst.active&&S.burstAction==='crossLeg'){ /* feet tucked opposite sides, toes outward, soles to the sides (refs) */
   const g=clamp(burst.k*burstEff()*1.85,0,1);
   yaw=(side==='L'?1:-1)*1.18*g+(side==='R'?1:-1)*.03*(1-g);
@@ -5246,6 +5302,7 @@ function applyPose(next){S.pose=next;
     and the slip poked through the front panel as a white blob
     (squat regression check, walk-after-squat). */
  if(burst.active){burst.active=false;burst.playing=false;
+  burst.stairN=0;burst.lastFigPos=null;
   figure.rotation.set(0,0,0);figure.position.x=0;figure.position.z=0;
   lastGeomKey='';lastMannKey='';updateBurstOverlay();updateBurstUI();}
  $$('[data-pose]').forEach(x=>x.classList.toggle('on',x.dataset.pose===next));
@@ -5386,7 +5443,7 @@ $('#btnNedo').onclick=()=>{if(nedo.on){nedo.on=false;
    Overlay only — garment geometry itself extends via slitEff()
    including burst.tear, so the slit really opens upward. */
 let burstGroup=null,burstHeat=[],burstTearMesh=null,
- burstThreads=null,burstStep=null;
+ burstThreads=null,burstStairs=null,burstStairsKey='';
 function buildBurstOverlay(){
  if(burstGroup){disposeGroup(burstGroup);figure.remove(burstGroup);}
  burstGroup=new THREE.Group();burstHeat=[];
@@ -5415,10 +5472,48 @@ function buildBurstOverlay(){
  burstThreads=new THREE.LineSegments(new THREE.BufferGeometry(),
   new THREE.LineBasicMaterial({color:0xf5ead6,transparent:true,opacity:.95}));
  burstThreads.renderOrder=8;burstThreads.frustumCulled=false;burstGroup.add(burstThreads);
- burstStep=new THREE.Mesh(new THREE.BoxGeometry(.34,.30,.34),
-  new THREE.MeshStandardMaterial({color:0x6e4b32,roughness:.7}));
- burstStep.castShadow=true;burstStep.receiveShadow=true;burstGroup.add(burstStep);
  figure.add(burstGroup);updateBurstOverlay();}
+/* FIXED staircase for 跨步上樓梯： scene-space, NEVER parented to the
+   figure and never translated by phase/body — the old single step
+   block lived in burstGroup under figure, so the stairs slid and
+   rose with the body (user: "the stairs cannot move"). Tread n top
+   is y=n*riser, z in [n*tread,(n+1)*tread]; the figure climbs it.
+   Rebuilt only when the user changes 台階高度/height settings. */
+function ensureBurstStairs(){
+ const show=burst.active&&S.burstAction==='stepUp'&&!S.underPreview;
+ if(!show){if(burstStairs)burstStairs.visible=false;return;}
+ const stepH=burstStepH(),D=burstTread(),bs=H()/1.63;
+ const key=stepH.toFixed(4)+'/'+D.toFixed(4);
+ if(burstStairs&&burstStairsKey===key){burstStairs.visible=true;return;}
+ if(burstStairs){scene.remove(burstStairs);disposeGroup(burstStairs);}
+ burstStairsKey=key;burstStairs=new THREE.Group();
+ const treadMat=new THREE.MeshStandardMaterial({color:0x8a6844,roughness:.72});
+ const riserMat=new THREE.MeshStandardMaterial({color:0x6e4b32,roughness:.8});
+ const noseMat=new THREE.MeshStandardMaterial({color:0xc9a45c,roughness:.55});
+ const W=.92*bs,N=4; /* short flight: a long flight ascends INTO the default/front camera and occludes the figure; 4 treads cover the 3-cycle climb + one ahead */
+ for(let n=1;n<=N;n++){
+  const box=new THREE.Mesh(new THREE.BoxGeometry(W,n*stepH,D),riserMat);
+  box.position.set(0,n*stepH/2,n*D+D/2);
+  box.castShadow=true;box.receiveShadow=true;burstStairs.add(box);
+  const top=new THREE.Mesh(new THREE.BoxGeometry(W,.014*bs,D),treadMat);
+  top.position.set(0,n*stepH-.007*bs,n*D+D/2);
+  top.receiveShadow=true;burstStairs.add(top);
+  const nose=new THREE.Mesh(new THREE.BoxGeometry(W,.016*bs,.028*bs),noseMat);
+  nose.position.set(0,n*stepH-.008*bs,n*D+.014*bs);
+  burstStairs.add(nose);}
+ /* handrail on the figure's left, posts + sloped rail, all fixed */
+ const railMat=new THREE.MeshStandardMaterial({color:0x4a3826,roughness:.5,metalness:.35});
+ const rx=-.56*bs;
+ for(let n=1;n<=N;n+=3){
+  const post=new THREE.Mesh(new THREE.CylinderGeometry(.016*bs,.016*bs,.86*bs,10),railMat);
+  post.position.set(rx,n*stepH+.43*bs,n*D+.05*bs);post.castShadow=true;
+  burstStairs.add(post);}
+ const railLen=Math.hypot(N*D,N*stepH);
+ const rail=new THREE.Mesh(new THREE.CylinderGeometry(.02*bs,.02*bs,railLen,10),railMat);
+ rail.position.set(rx,(N*stepH)/2+.88*bs,(N*D)/2+.05*bs);
+ rail.rotation.x=Math.PI/2-Math.atan2(N*stepH,N*D);
+ rail.castShadow=true;burstStairs.add(rail);
+ scene.add(burstStairs);}
 function burstSlitTopPos(sd){
  /* On the POSED cloth via surf(): standing coords left the heat disc
     and tear flaps floating where the slit top used to be while the
@@ -5427,6 +5522,7 @@ function burstSlitTopPos(sd){
  const p=surf(sd*Math.PI/2,topY,.004);
  return p;}
 function updateBurstOverlay(){
+ ensureBurstStairs();
  if(!burstGroup)return;
  const show=burst.active&&!S.underPreview;
  burstGroup.visible=show;if(!show)return;
@@ -5480,13 +5576,7 @@ function updateBurstOverlay(){
  burstThreads.geometry=new THREE.BufferGeometry();
  burstThreads.geometry.setAttribute('position',
   new THREE.Float32BufferAttribute(thp,3));
- /* step block for 跨步上樓梯 */
- const bs=H()/1.63;
- burstStep.visible=S.burstAction==='stepUp';
- if(burstStep.visible){
-  const hgt=burstStepH();
-  burstStep.scale.set(1.1,hgt/.30,1.15);
-  burstStep.position.set(hipJointX(),hgt/2,.40*bs);}}
+ }
 function burstSetPose(){
  const base=(BURST_ACTIONS[S.burstAction]||{}).base||'stand';
  if(S.pose!==base){S.pose=base;
@@ -5496,6 +5586,10 @@ function burstSetPose(){
 function burstRepair(logIt=true){
  burst.damage=0;burst.tear=0;burst.tearTarget=0;burst.burstDone=false;
  burst.cycles=0;burst.phase=0;burst.k=0;burst.particleT=9;burst.lastTearGeom=0;
+ if(burst.stairN){const dy=burst.stairN*burstStepH(),dz=burst.stairN*burstTread();
+  camera.position.y-=dy;camera.position.z-=dz;
+  controls.target.y-=dy;controls.target.z-=dz;burst.stairN=0;}
+ burst.lastFigPos=null;
  lastGeomKey='';rebuild();updateBurstOverlay();updateBurstUI();
  if(logIt)burstLog('已修復衩頭，損傷與裂口歸零。');}
 function burstPlay(){
@@ -5511,8 +5605,17 @@ function burstTick(dt){
  if(!burst.active)return;
  const m=burstModel();burst.strainCache=m.strain;
  if(burst.playing&&!burst.burstDone){
-  const act=m.act;
+  const act=m.act,prevPhase=burst.phase;
   burst.phase+=dt*S.burstFreq*S.burstSpeed;
+  if(S.burstAction==='stepUp'&&Math.floor(burst.phase)>Math.floor(prevPhase)){
+   /* one more fixed step climbed; every 3 cycles shift figure+camera
+      back 7 uniform steps — relative framing identical, stairs fixed */
+   burst.stairN=(burst.stairN||0)+1;
+   if(burst.stairN>=3){burst.stairN-=3;
+    const dy=3*burstStepH(),dz=3*burstTread();
+    camera.position.y-=dy;camera.position.z-=dz;
+    controls.target.y-=dy;controls.target.z-=dz;
+    if(burst.lastFigPos){burst.lastFigPos[1]-=dy;burst.lastFigPos[2]-=dz;}}}
   const ph=burst.phase%1;
   burst.k=act.hold?clamp(Math.sin(ph*Math.PI*2-Math.PI/2)*1.25+.18,0,1)
    :(Math.sin(ph*Math.PI*2-Math.PI/2)+1)/2;
@@ -5522,8 +5625,8 @@ function burstTick(dt){
    burst.k=Math.max(burstSeg(ph,0,.30)*(1-burstSeg(ph,.62,.94))*.72,
     burstSeg(ph,.30,.48)*(1-burstSeg(ph,.58,.82)));
   if(S.burstAction==='stepUp')
-   burst.k=Math.max(burstSeg(ph,.30,.58)*(1-burstSeg(ph,.84,1)),
-    burstSeg(ph,0,.30)*(1-burstSeg(ph,.84,1))*.8);
+   burst.k=Math.max(burstSeg(ph,.34,.60)*(1-burstSeg(ph,.82,.98)),
+    burstSeg(ph,.06,.34)*(1-burstSeg(ph,.82,.98))*.65);
   /* cycle peak: fatigue damage + probability roll */
   if(burst.prevK<.92&&burst.k>=.92){
    burst.cycles++;burst.attempts++;
@@ -5555,6 +5658,13 @@ function burstTick(dt){
  if(burst.fastSim){if(burst.frame++%20===0)updateBurstUI();return;}
  /* re-pose limbs + garment like walking; pelvis transform first */
  applyBurstBody();
+ if(S.burstAction==='stepUp'){
+  const fp=figure.position;
+  if(burst.lastFigPos){
+   const dy=fp.y-burst.lastFigPos[1],dz=fp.z-burst.lastFigPos[2];
+   camera.position.y+=dy;camera.position.z+=dz;
+   controls.target.y+=dy;controls.target.z+=dz;}
+  burst.lastFigPos=[fp.x,fp.y,fp.z];}
  /* Lining subset is the full inner surface standing: when a panel
     lifts/flares in burst actions it filled the slit as a cream sail.
     During burst the cloth underside (DoubleSide) shows instead. */
@@ -5612,7 +5722,10 @@ renderer.setAnimationLoop(now=>{const rawDt=(now-prev)/1000,dt=Math.min(.05,rawD
   catch(err){nedo.on=false;$('#nedoStatus').className='note err';
    nedoSetButton(false);
    $('#nedoStatus').textContent='NeDO 運行中斷：'+err.message+'；已回到參數化預覽。';nedoRestore();}}
- controls.target.x=clamp(controls.target.x,-.8,.8);controls.target.y=clamp(controls.target.y,.08,1.85);controls.target.z=clamp(controls.target.z,-.8,.8);
+ {const climbing=burst.active&&S.burstAction==='stepUp';
+  controls.target.x=clamp(controls.target.x,-.8,.8);
+  controls.target.y=clamp(controls.target.y,.08,climbing?3.6:1.85);
+  controls.target.z=clamp(controls.target.z,-.8,climbing?3.6:.8);}
  controls.update();renderer.render(scene,camera);});
 document.querySelectorAll('[data-burst-action]').forEach(b=>b.onclick=()=>{
  S.burstAction=b.dataset.burstAction;

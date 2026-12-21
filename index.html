@@ -1854,7 +1854,7 @@ function posePoint(p,theta,plain=false){let[x,y,z]=p;const yy=Y();
        (old code dropped it as rise began, hem catching the riser),
        settling as the trailing foot joins; left panel lifts for
        the trailing swing-through. Hem clears the fixed riser. */
-    const swing=burstSeg(ph,.06,.34),trail=burstSeg(ph,.50,.82);
+    const swing=burstSeg(ph,.06,.34),trail=burstSeg(ph,.54,.84);
     const leadAmt=swing*(1-burstSeg(ph,.68,.95)*.78);
     const liftW=Math.exp(-Math.pow((u-.62)/.62,2))*smooth(-.25,.75,f);
     y+=leadAmt*.23*dn*liftW*(H()/1.63);
@@ -2644,6 +2644,19 @@ function burstEff(){return clamp((S.burstAmp/100)*(.35+.65*S.burstSpec/100),0,1)
 function burstSeg(ph,a,b){const t=clamp((ph-a)/(b-a),0,1);return t*t*(3-2*t);}
 function burstStepH(){return (.08+.16*(S.burstSpec/100))*(H()/1.63);} /* riser 8-24cm, default ~17cm: old .10+.26 gave a 24cm default block no real stair has */
 function burstTread(){return .27*(H()/1.63);} /* tread depth, fixed geometry of the FIXED staircase */
+/* Stair foot sub-phases, shared by burstJoints (ankle targets) and
+   poseFoot (pitch) so trajectory and shoe orientation stay in sync:
+   lead swing .06-.34, body rise .34-.66, trailing heel-rise toe-off
+   .34-.54 (toe/ball stays planted, ankle rotates about it), trailing
+   swing-through .54-.84, settle to 1. theta = extra plantarflexion
+   beyond the shoe's own pitch during toe-off, decaying in swing. */
+function stepFootPose(ph){
+ const swing=burstSeg(ph,.06,.34),rise=burstSeg(ph,.34,.66),
+  toeOff=burstSeg(ph,.34,.54),trail=burstSeg(ph,.54,.84);
+ /* Heels already pitch the foot ~21deg; stacking a barefoot-sized
+    toe-off plantarflexion on top stood the shoe near-vertical. */
+ const thetaMax=S.shoe==='high'?.38:S.shoe==='low'?.46:.55;
+ return{swing,rise,toeOff,trail,thetaMax,theta:thetaMax*toeOff*(1-trail)};}
 function burstBody(){
  const zero={drop:0,lean:0,shiftX:0,shiftZ:0,yaw:0,roll:0};
  if(!burst.active)return zero;
@@ -2754,17 +2767,43 @@ function burstJoints(j){
    knees/elbows by two-bone IK, segment lengths constant. */
   const D=burstTread(),stepH=burstStepH(),n=burst.stairN||0;
   const body=burstBody(),ampF=.55+.45*(S.burstAmp/100);
-  const z0=n*D+.095*bs,y0=ankY+n*stepH; /* both feet on tread n */
-  const swing=burstSeg(ph,.06,.34),rise=burstSeg(ph,.34,.66),
-   toeOff=burstSeg(ph,.34,.52),trail=burstSeg(ph,.50,.82);
-  /* lead (right) ankle: swing arc clearing the riser, plant flat */
-  const leadA=lerp3([hx*.89,y0,z0],[hx*.89,y0+stepH,z0+D],swing);
-  leadA[1]+=Math.sin(swing*Math.PI)*.105*ampF*bs;
-  /* trailing (left) ankle: heel-rise toe-off, then swing through */
-  let trailA=lerp3([-hx*.89,y0,z0],
-   [-hx*.89,y0+.160*bs,z0+.055*bs],toeOff);
-  trailA=lerp3(trailA,[-hx*.89,y0+stepH,z0+D],trail);
-  trailA[1]+=Math.sin(trail*Math.PI)*.085*ampF*bs;
+  const z0=n*D+.095*bs,y0=ankY+.004*bs+n*stepH; /* both feet on tread n; +4mm: shoe contact sits 4mm below the ankY+lift datum, sole was sunk into the tread */
+  const{swing,toeOff,trail,theta,thetaMax}=stepFootPose(ph);
+  /* Lead (right) ankle: rise FIRST, then travel forward, then settle
+     flat on the tread. The old simultaneous lerp + 10.5cm arc drove
+     the toe through the riser plane while the ankle was still low,
+     and the foot dangled toe-down over the nosing. Delayed forward
+     travel keeps the toe behind the riser until the sole is above
+     tread height; clearance bump peaks mid-swing, zero at plant. */
+  const leadY=burstSeg(swing,0,.65),leadZ=burstSeg(swing,.38,1);
+  const leadA=[hx*.89,
+   y0+stepH*leadY+Math.sin(clamp((swing-.12)/.88,0,1)*Math.PI)*.048*ampF*bs,
+   z0+D*leadZ];
+  /* Trailing (left) ankle: heel-rise about the PLANTED toe/ball.
+     The old target lifted the whole ankle 16cm straight up while
+     pitch added 33deg, so the foot detached from the tread, the
+     shin went horizontal and the shoe hung vertical like a bucket
+     (user screenshot). Rotating the ankle about the toe contact
+     (ball at ankle z+.135, tread top) gives the real heel rise:
+     ankle up ~5cm and forward ~8cm at theta=.50, toe never leaves
+     the tread until swing-through. */
+  /* Pivot at the actual contact: shoe ball, or bare toe tip (pivoting
+     a bare foot about the ball drove the toes 17mm through the tread) */
+  const pivZ=(S.shoe==='high'?.135:S.shoe==='low'?.145:.165)*bs;
+  const toeZ=z0+pivZ,toeY=y0-ankY; /* ball/toe contact on tread n */
+  const pivA=[-hx*.89,
+   toeY+(ankY*Math.cos(theta)+pivZ*Math.sin(theta)),
+   toeZ-(pivZ*Math.cos(theta)-ankY*Math.sin(theta))];
+  let trailA=pivA;
+  if(trail>0){ /* swing through: lift, delayed forward, flat plant */
+   const th=thetaMax,pivEnd=[-hx*.89,
+    toeY+(ankY*Math.cos(th)+pivZ*Math.sin(th)),
+    toeZ-(pivZ*Math.cos(th)-ankY*Math.sin(th))];
+   const trY=burstSeg(trail,0,.6),trZ=burstSeg(trail,.30,1);
+   trailA=[-hx*.89,
+    pivEnd[1]+(y0+stepH-pivEnd[1])*trY
+     +Math.sin(clamp((trail-.08)/.92,0,1)*Math.PI)*.052*ampF*bs,
+    pivEnd[2]+(z0+D-pivEnd[2])*trZ];}
   /* leg IK from the posed hip (world convention of W()) */
   const L1=Math.hypot(hx-hx*.94,hipY-kneeY),L2=Math.hypot(hx*.94-hx*.89,kneeY-ankY);
   for(const[sd,ank,K,A]of[[1,leadA,'kneeR','ankR'],[-1,trailA,'kneeL','ankL']]){
@@ -3430,12 +3469,20 @@ function poseFoot(g,side,ank,knee){const k=bodyScale();g.scale.setScalar(k);
  if(S.pose==='sitSlant')yaw=.48;
  if(S.pose==='cross'&&side==='L'){pitch=.55+alpha*.7;yaw=.35;}
  if(burst.active&&S.burstAction==='stepUp'){ /* toe-up clearance in
-   swing, FLAT plant on the tread, trailing toe-off plantarflexion */
-  const ph=burst.phase%1;
-  if(side==='R'){const sw=burstSeg(ph,.06,.34);
-   pitch=alpha-.38*Math.sin(sw*Math.PI);}
-  else{const to=burstSeg(ph,.34,.52),tr=burstSeg(ph,.50,.82);
-   pitch=alpha+.58*to*(1-tr)-.32*Math.sin(tr*Math.PI);}}
+   swing, FLAT plant on the tread, trailing toe-off plantarflexion.
+   Pitch is a WORLD target: the foot group is a figure child and the
+   figure leans forward through the climb, so local pitch must
+   subtract that lean or a planted shoe tips toe-down with the heel
+   tip hovering off the tread (and toe-off over-rotates vertical). */
+  const{swing,toeOff,trail,theta,thetaMax}=stepFootPose(burst.phase%1);
+  if(side==='R')pitch=alpha-.34*Math.sin(Math.pow(swing,.85)*Math.PI);
+  /* Swing-through dorsiflexes back toward flat/toe-up for clearance;
+     decaying theta only linearly left the shoe dangling toe-down
+     through the whole swing. */
+  else pitch=alpha+(trail>0
+   ?thetaMax*toeOff*Math.pow(1-trail,2)-.38*Math.sin(Math.pow(trail,.8)*Math.PI)
+   :theta);
+  pitch-=burstBody().lean;}
  if(burst.active&&S.burstAction==='crossLeg'){ /* feet tucked opposite sides, toes outward, soles to the sides (refs) */
   const g=clamp(burst.k*burstEff()*1.85,0,1);
   yaw=(side==='L'?1:-1)*1.18*g+(side==='R'?1:-1)*.03*(1-g);

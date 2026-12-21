@@ -5439,11 +5439,10 @@ $('#btnNedo').onclick=()=>{if(nedo.on){nedo.on=false;
   $('#nedoStatus').className='note';$('#nedoStatus').textContent='NeDO 已停止，回到參數化預覽。';nedoRestore();}
  else startNedo();};
 
-/* 爆衩覆蓋層：衩頭熱力圖、撕裂瓣＋斷線、台階（無閃爍張力線／粒子）。
+/* 爆衩覆蓋層：衩頭熱力圖、台階（無閃爍張力線／粒子／撕裂標籤瓣）。
    Overlay only — garment geometry itself extends via slitEff()
    including burst.tear, so the slit really opens upward. */
-let burstGroup=null,burstHeat=[],burstTearMesh=null,
- burstThreads=null,burstStairs=null,burstStairsKey='';
+let burstGroup=null,burstHeat=[],burstStairs=null,burstStairsKey='';
 function buildBurstOverlay(){
  if(burstGroup){disposeGroup(burstGroup);figure.remove(burstGroup);}
  burstGroup=new THREE.Group();burstHeat=[];
@@ -5465,13 +5464,6 @@ function buildBurstOverlay(){
    opacity:0,depthWrite:false,side:THREE.DoubleSide,alphaMap:heatTex});
   const disc=new THREE.Mesh(new THREE.CircleGeometry(.031,28),mat);
   disc.renderOrder=6;disc.userData.side=sd;burstGroup.add(disc);burstHeat.push(disc);}
- burstTearMesh=new THREE.Mesh(new THREE.BufferGeometry(),
-  new THREE.MeshStandardMaterial({color:new THREE.Color(S.baseColor),
-   side:THREE.DoubleSide,roughness:.7}));
- burstTearMesh.renderOrder=5;burstTearMesh.frustumCulled=false;burstGroup.add(burstTearMesh);
- burstThreads=new THREE.LineSegments(new THREE.BufferGeometry(),
-  new THREE.LineBasicMaterial({color:0xf5ead6,transparent:true,opacity:.95}));
- burstThreads.renderOrder=8;burstThreads.frustumCulled=false;burstGroup.add(burstThreads);
  figure.add(burstGroup);updateBurstOverlay();}
 /* FIXED staircase for 跨步上樓梯： scene-space, NEVER parented to the
    figure and never translated by phase/body — the old single step
@@ -5516,7 +5508,7 @@ function ensureBurstStairs(){
  scene.add(burstStairs);}
 function burstSlitTopPos(sd){
  /* On the POSED cloth via surf(): standing coords left the heat disc
-    and tear flaps floating where the slit top used to be while the
+    and overlays floating where the slit top used to be while the
     squat drape carried the panel away (cream disc beside thigh). */
  const topY=hemY()+slitEff()/100;
  const p=surf(sd*Math.PI/2,topY,.004);
@@ -5539,43 +5531,8 @@ function updateBurstOverlay(){
   disc.material.color.setHSL(clamp(.13-heat*.075,0,.13),.95,.55);
   disc.material.opacity=clamp(.14+heat*.22,0,.42);});
  /* strain shown by heatmap + cloth wrinkles only; no flashing lines */
- /* jagged tear flaps + threads, shape by fabric tear type */
- const tp=[],thp=[],fb=m.fb,tearM=burst.tear/100;
- if(tearM>.004)for(const sd of sides){
-  const[px,py,pz]=burstSlitTopPos(sd);
-  const jag=fb.tear==='clean'?.12:fb.tear==='crack'?.30:fb.tear==='net'?.42:
-   fb.tear==='snap'?.18:.36; /* fray */
-  const segs=9,flap=burst.burstDone?.034:.012;
-  let prevF=null,prevB=null;
-  for(let i=0;i<=segs;i++){const f=i/segs;
-   const y=py+f*tearM;
-   const zz=(Math.sin(i*12.9898+sd*7)*.5)*jag*.030*f;
-   const open=(.004+f*.013)*(fb.tear==='snap'?.7:1);
-   const F=[px+sd*(.004+flap*f),y,pz+open+zz];
-   const B=[px+sd*(.004+flap*.7*f),y,pz-open-zz];
-   if(prevF){tp.push(...prevF,...F,...B, ...prevF,...B,...prevB);}
-   /* threads across the tear: intact low, snapped/short high */
-   if(i>0&&i<segs){const snapped=f>.35||burst.burstDone;
-    const midZ=snapped?(f%0.5<.25?open*.25:-open*.25):0;
-    thp.push(F[0],F[1],F[2],px+sd*.006,y-.004,pz+midZ);
-    if(!snapped)thp.push(px+sd*.006,y-.004,pz,B[0],B[1],B[2]);}
-   prevF=F;prevB=B;}
-  /* fray/net fibres sticking out of the tear edge */
-  if(fb.tear==='fray'||fb.tear==='net'||fb.tear==='crack')
-   for(let i=0;i<16;i++){const f=(i+.5)/16,y=py+f*tearM;
-    const zz=Math.sin(i*78.233+sd)*.016;
-    thp.push(px+sd*.006,y,pz+zz,px+sd*(.014+((i*37)%10)*.0016),
-     y+.006-((i*53)%10)*.0012,pz+zz*1.7);}}
- burstTearMesh.geometry.dispose();
- burstTearMesh.geometry=new THREE.BufferGeometry();
- burstTearMesh.geometry.setAttribute('position',
-  new THREE.Float32BufferAttribute(tp,3));
- if(tp.length)burstTearMesh.geometry.computeVertexNormals();
- burstTearMesh.material.color.set(S.baseColor).multiplyScalar(.72);
- burstThreads.geometry.dispose();
- burstThreads.geometry=new THREE.BufferGeometry();
- burstThreads.geometry.setAttribute('position',
-  new THREE.Float32BufferAttribute(thp,3));
+ /* no tear-flap label/tag or thread overlay: the slit opening
+    itself (slitEff) shows the burst; user has eyes. */
  }
 function burstSetPose(){
  const base=(BURST_ACTIONS[S.burstAction]||{}).base||'stand';

@@ -49,6 +49,33 @@ body .mnav{backdrop-filter:none;-webkit-backdrop-filter:none;background:#1a1410}
 .opt strong{font-size:1.55rem;letter-spacing:.06em;color:var(--gold)}
 .opt .optEn{color:var(--muted);letter-spacing:.16em;text-transform:uppercase;font-size:.75rem}
 .opt .optDesc{color:var(--muted);font-size:1.05rem;line-height:1.6}
+.colorWrap{max-width:820px;margin:1.4rem auto 0}
+.colorPreview{display:flex;gap:1.2rem;align-items:center;justify-content:center;background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--gold);border-radius:18px;padding:1rem 1.2rem;box-shadow:0 12px 34px rgba(0,0,0,.4)}
+.fabricPreview{width:148px;height:148px;border-radius:16px;position:relative;overflow:hidden;border:2px solid rgba(243,233,220,.65);flex:none;box-shadow:inset 0 0 0 4px rgba(0,0,0,.15),0 10px 24px rgba(0,0,0,.35)}
+.fabricMotif{position:absolute;inset:0;opacity:.5}
+.fabricSheen{position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.34) 0%,rgba(255,255,255,.05) 38%,rgba(0,0,0,.16) 72%,rgba(255,255,255,.14) 100%)}
+.previewGarment{height:148px;width:auto;flex:none}
+.colorPreviewInfo{text-align:left;min-width:0}
+.colorPreviewInfo .cpName{font-size:1.9rem;color:var(--gold);letter-spacing:.08em;line-height:1.25}
+.colorPreviewInfo .cpHex{color:var(--muted);font-size:1.02rem;letter-spacing:.12em;text-transform:uppercase}
+.colorPreviewInfo .cpComment{color:var(--ink);font-size:1.12rem;line-height:1.65;margin-top:.45rem}
+.colorPreviewInfo .cpPip{color:var(--muted);font-size:1rem;margin-top:.45rem}
+.pipDot{display:inline-block;width:16px;height:16px;border-radius:50%;border:2px solid rgba(243,233,220,.7);vertical-align:-3px;margin:0 .3rem}
+.colorGroupTitle{margin:1.7rem 0 .75rem;color:var(--gold);font-size:1.35rem;letter-spacing:.22em}
+.colorGroupTitle small{display:block;color:var(--muted);font-size:.78rem;letter-spacing:.28em;text-transform:uppercase;margin-top:.2rem}
+.colorGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:.85rem}
+.opt.colorOpt{position:relative;min-height:132px;padding:1rem .55rem .85rem}
+.opt.colorOpt strong{font-size:1.38rem}
+.opt.colorOpt .swatch{width:54px;height:54px;background-image:linear-gradient(115deg,rgba(255,255,255,.4),rgba(255,255,255,.04) 45%,rgba(0,0,0,.22))}
+.recBadge{position:absolute;top:.55rem;right:.55rem;background:var(--gold);color:#2a1e10;font-size:.82rem;font-weight:700;letter-spacing:.08em;border-radius:999px;padding:.16rem .6rem}
+.customColor{margin:1.7rem auto 0;background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px dashed var(--gold);border-radius:18px;padding:1.1rem 1.2rem}
+.customColor h3{margin:0 0 .35rem;color:var(--gold);font-size:1.35rem;letter-spacing:.14em}
+.customColor p{margin:0 auto .9rem;color:var(--muted);font-size:1.05rem;line-height:1.65;max-width:560px}
+.customRow{display:flex;gap:.8rem;align-items:center;justify-content:center;flex-wrap:wrap}
+.customRow input[type=color]{width:78px;height:58px;border:2px solid var(--gold);border-radius:14px;background:transparent;cursor:pointer;padding:4px}
+.customRow input[type=text]{font:inherit;font-size:1.2rem;text-align:center;width:150px;color:var(--ink);background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:12px;padding:.72rem .8rem;text-transform:uppercase}
+.customRow input[type=text]:focus{border-color:var(--gold);outline:none}
+.colorNext{margin-top:1.6rem;font-size:1.3rem;padding:1rem 2.6rem}
 .wsNav{display:flex;justify-content:center;gap:.8rem;flex-wrap:wrap;margin:1.8rem auto 0}
 .wsBtn{appearance:none;font:inherit;cursor:pointer;font-size:1.12rem;color:var(--ink);background:#3a2d21;border:1px solid var(--line);border-radius:999px;padding:.75rem 1.7rem;text-decoration:none;display:inline-block}
 .wsBtn:hover,.wsBtn:focus-visible{border-color:var(--gold);outline:none}
@@ -84,7 +111,7 @@ body .mnav{backdrop-filter:none;-webkit-backdrop-filter:none;background:#1a1410}
 .benchKeys{color:var(--muted);font-size:.95rem;margin:.7rem 0 0}
 .wsBtn[hidden]{display:none}
 .craftGrade{font-size:1.5rem;color:var(--gold);letter-spacing:.1em;margin:.4rem 0}
-@media(max-width:640px){.options{grid-template-columns:1fr}.opt{min-height:118px;padding:1.1rem}.speech{font-size:1.18rem}.masterBox{max-width:240px}}
+@media(max-width:640px){.colorGrid{grid-template-columns:repeat(2,1fr)}.colorPreview{gap:.8rem;padding:.9rem}.fabricPreview{width:104px;height:104px}.previewGarment{height:104px}.colorPreviewInfo .cpName{font-size:1.55rem}.options{grid-template-columns:1fr}.opt{min-height:118px;padding:1.1rem}.speech{font-size:1.18rem}.masterBox{max-width:240px}}
 @media(prefers-reduced-motion:reduce){.fadeIn{animation:none}.progressFill,.opt{transition:none}html{scroll-behavior:auto}}
 </style>
 </head>
@@ -191,6 +218,50 @@ function bodyMeasures(a){
  return{height:h,bust:Math.round(base.bust+d*.3),waist:Math.round(base.waist+d*.25),
   hip:Math.round(base.hip+d*.3),shoulder:Math.round(base.shoulder+d*.12),neck:Math.round(base.neck+d*.08)};
 }
+
+/* ---------- Colour palette 色板 ---------- */
+const COLOR_GROUPS=[
+ {label:'紅粉系',en:'Reds & Pinks',comment:'紅色最顯氣色，襯金緄邊就隆重，襯白緄邊就清爽。粉紅要留意唔好同膚色太接近。',colors:[
+  ['大紅','Crimson','#c0272d','#e5c15c'],['喜慶紅','Wedding Red','#a31621','#e5c15c'],
+  ['酒紅','Wine Red','#7a1f2b','#c9a45c'],['胭脂','Rouge','#b03a48','#f7ead9'],
+  ['桃紅','Peach Pink','#e56b8c','#ffffff'],['柔粉紅','Soft Pink','#d98a94','#f7ead9'],
+  ['粉紅','Blush Pink','#e8a7b8','#7a1f2b']]},
+ {label:'橙黃金系',en:'Oranges & Golds',comment:'暖色好有親和力，金黃同香檳金影相最搶眼，深色緄邊壓得住。',colors:[
+  ['柿橙','Persimmon','#d96c33','#f7ead9'],['鵝黃','Gosling Yellow','#e8c96a','#7a4a1f'],
+  ['金黃','Golden','#c8a165','#7a1f2b'],['香檳金','Champagne Gold','#d9bd8f','#7a1f2b']]},
+ {label:'綠青系',en:'Greens & Teals',comment:'綠色沉穩有書卷氣，墨綠襯金係經典，青瓷同竹青就清雅耐看。',colors:[
+  ['墨綠','Deep Green','#14532d','#c9a45c'],['翠綠','Jade Green','#1e7a5a','#e5c15c'],
+  ['竹青','Bamboo Green','#5d8a66','#f7ead9'],['青瓷','Celadon','#7fae9b','#14532d'],
+  ['湖水綠','Lake Teal','#2e7f86','#f7ead9']]},
+ {label:'藍系',en:'Blues',comment:'藍色乾淨企理，粉藍係香港校服長衫嘅傳統，藏青同寶藍就穩重顯瘦。',colors:[
+  ['粉藍','Powder Blue','#8d9ef2','#ffffff'],['天藍','Sky Blue','#7fb8d9','#22304a'],
+  ['湖水藍','Lake Blue','#2e6f9e','#f7ead9'],['寶藍','Royal Blue','#2743a6','#e5c15c'],
+  ['靛藍','Indigo','#33418c','#f7ead9'],['深藍','Deep Blue','#2b3a8f','#ffffff'],
+  ['藏青','Navy','#22304a','#c9a45c']]},
+ {label:'紫系',en:'Purples',comment:'紫色高貴但要襯膚色，丁香同藕粉柔和，葡萄紫就最有氣場。',colors:[
+  ['丁香','Lilac','#b79ac8','#4b2e5f'],['藕粉','Mauve','#c49aa6','#5f2e3e'],
+  ['紫羅蘭','Violet','#6d4a9e','#e5c15c'],['葡萄紫','Grape Purple','#4b2e5f','#c9a45c']]},
+ {label:'素色系',en:'Neutrals & Darks',comment:'素色最考剪裁同緄邊，米白象牙溫潤，炭黑墨黑就靠金緄邊同花鈕點睛。',colors:[
+  ['純白','Pure White','#ffffff','#8fc7f2'],['米白','Rice White','#f3ead8','#a63d40'],
+  ['象牙','Ivory','#efe3cc','#a63d40'],['淺灰','Light Grey','#b9bcc0','#3a3f47'],
+  ['駝色','Camel','#b08a5a','#f7ead9'],['啡色','Brown','#6b4632','#e5c15c'],
+  ['炭黑','Charcoal','#26221f','#c9a45c'],['墨黑','Ink Black','#17181c','#c9a45c']]}];
+const COLOR_RECOMMENDED={wedding:['#a31621','#d9bd8f','#d98a94'],
+ school:['#8d9ef2','#ffffff','#2b3a8f'],daily:['#14532d','#7a1f2b','#22304a']};
+function contrastPiping(hex){
+ const n=parseInt(hex.slice(1),16),r=(n>>16)&255,g=(n>>8)&255,b=n&255;
+ const lum=(0.2126*r+0.7152*g+0.0722*b)/255;
+ return lum>0.62?'#7a1f2b':lum>0.34?'#ffffff':'#e5c15c';}
+function colorOption(c,group){return{v:c[2],label:c[0],en:c[1]+' · '+c[2],desc:'',swatch:c[2],
+ pip:c[3],family:group.label,comment:group.comment,
+ apply:s=>{s.baseColor=c[2];s.pipingColor=c[3];s.frogColor=c[3];}};}
+function allColorOptions(){return COLOR_GROUPS.flatMap(g=>g.colors.map(c=>colorOption(c,g)));}
+function findColor(hex){if(!hex)return null;
+ for(const g of COLOR_GROUPS)for(const c of g.colors)
+  if(c[2]===String(hex).toLowerCase())return{label:c[0],en:c[1],hex:c[2],pip:c[3],family:g.label,comment:g.comment};
+ return null;}
+function colorName(hex){const c=findColor(hex);return c?c.label:'自訂顏色';}
+
 const STEPS=[
 {id:'type',phase:'第一步 · 揀款',pose:'welcome',q:'你想做長衫，定旗袍？',en:'Changshan or Qipao?',
  say:()=>'歡迎嚟到工作坊，我係陳師傅。唔使急，我哋一步一步嚟。先揀款：長衫下襬較寬、直身舒服；旗袍臀下收窄、曲線分明。',
@@ -238,14 +309,11 @@ const STEPS=[
   if(a.occasion==='school')return[mk('school','校服棉混紡','School Cotton Blend','耐洗耐穿，校服傳統'),mk('cotton','棉','Cotton','透氣柔軟，易打理'),mk('linen','麻','Linen','涼爽挺括，夏日清爽')];
   return[mk('silk','真絲','Silk','光澤柔和，垂墜一流'),mk('cotton','棉','Cotton','透氣柔軟，易打理'),mk('linen','麻','Linen','涼爽挺括，夏日清爽')];}},
 {id:'color',phase:'第三步 · 選布',pose:'think',q:'想要咩顏色？',en:'Choose the colour',
- say:()=>'布揀好，睇顏色。顏色要襯膚色，唔好淨係睇布辦——拎埋去塊面隔籬比吓。',
- teach:'深色顯瘦穩重，淺色清新但要留意透光同內襯。緄邊同花鈕顏色師傅會幫你配好。',
- options:a=>{
-  const sets={wedding:[['喜慶紅','#a31621','#e5c15c'],['香檳金','#c8a165','#7a1f2b'],['柔粉紅','#d98a94','#f7ead9']],
-   school:[['粉藍','#8d9ef2','#ffffff'],['純白','#ffffff','#8fc7f2'],['深藍','#2b3a8f','#ffffff']],
-   daily:[['墨綠','#14532d','#c9a45c'],['酒紅','#7a1f2b','#c9a45c'],['藏青','#22304a','#c9a45c']]};
-  return (sets[a.occasion]||sets.daily).map(([label,hex,pip])=>({v:hex,label,en:hex,desc:'',swatch:hex,
-   apply:s=>{s.baseColor=hex;s.pipingColor=pip;s.frogColor=pip;}}));}},
+ say:a=>a.occasion==='school'?'布揀好，睇顏色。校服傳統係粉藍，不過師傅成版色辦都拎出嚟——慢慢揀，拎埋去塊面隔籬比吓。':
+  a.occasion==='wedding'?'布揀好，睇顏色。喜慶紅同香檳金係師傅推介，不過成版色辦喺度，你慢慢揀。':
+  '布揀好，睇顏色。師傅成版色辦都拎出嚟喇——顏色要襯膚色，唔好淨係睇布辦，拎埋去塊面隔籬比吓。',
+ teach:'色板有 35 隻傳統色，分紅粉、橙黃金、綠青、藍、紫、素色六系，仲可以自訂顏色。深色顯瘦穩重，淺色清新但要留意透光同內襯；緄邊同花鈕顏色師傅會幫你配好。',
+ options:()=>allColorOptions()},
 {id:'pattern',phase:'第三步 · 選布',pose:'think',q:'布面要花紋嗎？',en:'Pattern or plain?',
  say:()=>'顏色定咗。素色耐看，花紋有性格——你想要邊種感覺？',
  teach:'花紋大小要跟身形同衣長比例；素色就靠剪裁同緄邊出效果。之後喺模擬器仲可以上傳自己嘅花紋。',
@@ -414,7 +482,11 @@ function load(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');
  if(d&&d.answers&&Object.keys(d.answers).length){answers=d.answers;stepIdx=Math.max(0,d.stepIdx|0);scores=d.scores||{};resumed=true;}}catch(e){}}
 function buildState(){const s={...BASE};
  for(const st of activeSteps()){if(!st.options)continue;const v=answers[st.id];if(v===undefined)continue;
-  const opt=st.options(answers).find(o=>String(o.v)===String(v));if(opt)opt.apply(s,answers);}
+  const opt=st.options(answers).find(o=>String(o.v)===String(v));
+  if(opt)opt.apply(s,answers);
+  else if(st.id==='color'&&/^#[0-9a-f]{6}$/i.test(String(v))){
+   const hex=String(v).toLowerCase(),pip=contrastPiping(hex);
+   s.baseColor=hex;s.pipingColor=pip;s.frogColor=pip;}}
  if(answers.fitPins){const f=answers.fitPins;
   s.ease=Math.max(.5,Math.round((s.ease+(f.easeDelta||0))*10)/10);
   s.length=clamp(s.length+(f.lengthDelta||0),60,170);
@@ -435,6 +507,7 @@ function render(){
  $('#stepCount').textContent=`第 ${stepIdx+1} / ${steps.length} 步 · Step ${stepIdx+1} of ${steps.length}`;
  $('#progressFill').style.width=(stepIdx/steps.length*100)+'%';
  const opts=st.options(answers);
+ if(st.id==='color'){renderColorStep(st,opts);return;}
  stage.innerHTML=`<div class="fadeIn">
   <div class="masterBox">${masterSVG(st.pose)}<div class="masterName">陳師傅 · MASTER CHAN</div></div>
   <div class="speech">${esc(st.say(answers))}</div>
@@ -459,6 +532,102 @@ function render(){
  const first=stage.querySelector('.opt.selected')||stage.querySelector('.opt');
  if(first&&document.activeElement&&document.activeElement.classList.contains('opt'))first.focus();
 }
+
+function renderColorStep(st,opts){
+ const stage=$('#stage');
+ const rec=COLOR_RECOMMENDED[answers.occasion]||COLOR_RECOMMENDED.daily;
+ const byHex={};opts.forEach(o=>byHex[o.v]=o);
+ let selected=(answers.color&&/^#[0-9a-f]{6}$/i.test(answers.color))?answers.color.toLowerCase():null;
+ const previewHex=selected||rec[0];
+ const garmentPath=answers.type==='changshan'
+  ?'M35 7 Q44 13 53 7 L61 11 L69 29 L61 33 L63 58 L66 114 L22 114 L25 58 L27 33 L19 29 L27 11Z'
+  :'M35 7 Q44 13 53 7 L61 11 L69 29 L61 33 Q58 46 57 56 Q59 70 61 84 L63 114 L25 114 L27 84 Q29 70 31 56 Q30 46 27 33 L19 29 L27 11Z';
+ const card=o=>`<button type="button" class="opt colorOpt${selected===o.v?' selected':''}" data-hex="${o.v}" aria-pressed="${selected===o.v}">
+   ${rec.includes(o.v)?'<span class="recBadge">師傅推介</span>':''}
+   <span class="swatch" style="background-color:${o.v}"></span>
+   <strong>${esc(o.label)}</strong><span class="optEn">${esc(o.en)}</span></button>`;
+ stage.innerHTML=`<div class="fadeIn">
+  <div class="masterBox">${masterSVG(st.pose)}<div class="masterName">陳師傅 · MASTER CHAN</div></div>
+  <div class="speech" id="colorSpeech">${esc(st.say(answers))}</div>
+  <div class="phase">${esc(st.phase)}</div>
+  <h2 class="question">${esc(st.q)}</h2>
+  <div class="questionEn">${esc(st.en)}</div>
+  <p class="teach">${esc(st.teach)}</p>
+  <div class="colorWrap">
+   <div class="colorPreview" aria-live="polite">
+    <div class="fabricPreview" id="fabricPreview" style="background-color:${previewHex}">
+     <div class="fabricMotif" id="fabricMotif"></div><div class="fabricSheen"></div></div>
+    <svg class="previewGarment" viewBox="0 0 88 120" aria-hidden="true">
+     <path id="previewGarmentPath" d="${garmentPath}" fill="${previewHex}" stroke="#c9a45c" stroke-width="2.6" stroke-linejoin="round"/>
+     <path class="previewPipStroke" d="M35 7 Q44 14 53 7 L52 15 Q44 20 36 15Z" fill="none" stroke="#c9a45c" stroke-width="2"/>
+     <path id="previewPlacket" class="previewPipStroke" d="M44 16 Q42 30 32 40" fill="none" stroke="#c9a45c" stroke-width="2"/>
+     <path class="previewPipStroke" d="M27 112 L30 88 M61 112 L58 88" fill="none" stroke="#c9a45c" stroke-width="2"/>
+     <circle class="previewFrog" cx="44" cy="19" r="2.6" fill="#c9a45c"/>
+     <circle class="previewFrog" cx="39" cy="30" r="2.6" fill="#c9a45c"/>
+     <circle class="previewFrog" cx="32" cy="40" r="2.6" fill="#c9a45c"/></svg>
+    <div class="colorPreviewInfo">
+     <div class="cpName" id="cpName"></div>
+     <div class="cpHex" id="cpHex"></div>
+     <div class="cpComment" id="cpComment"></div>
+     <div class="cpPip" id="cpPip"></div>
+    </div>
+   </div>
+   <div class="colorGroupTitle">師傅推介<small>Master's Picks for Your Occasion</small></div>
+   <div class="colorGrid" role="group" aria-label="師傅推介顏色">${rec.map(h=>card(byHex[h])).join('')}</div>
+   ${COLOR_GROUPS.map(g=>`<div class="colorGroupTitle">${esc(g.label)}<small>${esc(g.en)}</small></div>
+   <div class="colorGrid" role="group" aria-label="${esc(g.label)}">${g.colors.map(c=>card(byHex[c[2]])).join('')}</div>`).join('')}
+   <div class="customColor">
+    <h3>自訂顏色 Custom Colour</h3>
+    <p>色板冇你想要嘅色？自己調一隻——撳色盤揀，或者輸入 hex 色碼。緄邊同花鈕師傅會自動幫你配對比色。</p>
+    <div class="customRow">
+     <input type="color" id="customColor" value="${selected&&!byHex[selected]?selected:'#7a1f2b'}" aria-label="自訂顏色色盤">
+     <input type="text" id="customHex" placeholder="#RRGGBB" maxlength="7" aria-label="自訂顏色 hex 色碼"
+      value="${selected&&!byHex[selected]?selected.toUpperCase():''}">
+     <button type="button" class="wsBtn" id="customApply">用自訂色</button>
+    </div>
+   </div>
+   <button type="button" class="wsBtn primary colorNext" id="colorNext" ${selected?'':'disabled'}>用呢隻色，下一步 →</button>
+  </div></div>`;
+ function show(hex,commit){
+  const info=findColor(hex);
+  const pip=info?info.pip:contrastPiping(hex);
+  const name=info?info.label:'自訂顏色';
+  const en=info?info.en:'Custom Colour';
+  $('#fabricPreview').style.backgroundColor=hex;
+  $('#fabricMotif').style.backgroundImage=
+   `radial-gradient(circle at 30% 30%, ${pip}59 0 7px, transparent 8px),`+
+   `radial-gradient(circle at 74% 68%, ${pip}40 0 5px, transparent 6px)`;
+  $('#fabricMotif').style.backgroundSize='38px 38px,30px 30px';
+  const gp=$('#previewGarmentPath');gp.setAttribute('fill',hex);gp.setAttribute('stroke',pip);
+  stage.querySelectorAll('.previewPipStroke').forEach(el=>el.setAttribute('stroke',pip));
+  stage.querySelectorAll('.previewFrog').forEach(c=>c.setAttribute('fill',pip));
+  $('#cpName').textContent=name;
+  $('#cpHex').textContent=en+' · '+hex.toUpperCase();
+  $('#cpComment').textContent=info?info.comment:'自己調嘅色最啱心水。師傅提你：拎去塊面隔籬比吓，襯膚色先好定。';
+  $('#cpPip').innerHTML=`緄邊／花鈕配色<span class="pipDot" style="background:${pip}"></span>${pip.toUpperCase()}`;
+  if(commit){
+   selected=hex;answers.color=hex;save();
+   stage.querySelectorAll('.colorOpt').forEach(b=>{
+    const on=b.dataset.hex===hex;b.classList.toggle('selected',on);b.setAttribute('aria-pressed',on);});
+   $('#colorNext').disabled=false;
+   $('#colorSpeech').textContent=`${name}，好眼光。${info?info.comment:'呢隻色係你親手調嘅，獨一無二。'}揀定就撳「用呢隻色」，唔啱心水可以再揀過。`;
+  }
+ }
+ show(previewHex,false);
+ if(selected)show(selected,true);
+ stage.querySelectorAll('.colorOpt').forEach(btn=>btn.onclick=()=>show(btn.dataset.hex,true));
+ const picker=$('#customColor'),hexInput=$('#customHex');
+ picker.addEventListener('input',()=>{hexInput.value=picker.value.toUpperCase();show(picker.value.toLowerCase(),true);});
+ function applyHex(){
+  let v=hexInput.value.trim();if(v&&v[0]!=='#')v='#'+v;
+  if(/^#[0-9a-f]{6}$/i.test(v)){picker.value=v.toLowerCase();show(v.toLowerCase(),true);}
+  else{$('#colorSpeech').textContent='色碼要係 # 加六位，例如 #7A1F2B。再試一次啦。';hexInput.focus();}}
+ $('#customApply').onclick=applyHex;
+ hexInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();applyHex();}});
+ $('#colorNext').onclick=()=>{if(!selected)return;stepIdx++;save();render();
+  document.querySelector('.progressWrap').scrollIntoView({behavior:reduced?'auto':'smooth',block:'start'});};
+}
+
 function summaryRows(s){
  const L={type:{changshan:'長衫',cheongsam:'旗袍'},fit:{tight:'貼身',regular:'合身',loose:'寬鬆'},
   fabric:{silk:'真絲',brocade:'織錦緞',cotton:'棉',linen:'麻',velvet:'絲絨',school:'校服棉混紡',stretch:'彈力緞',wool:'羊毛呢'},
@@ -475,7 +644,7 @@ function summaryRows(s){
  return [['款式',`${L.type[s.type]} · ${occ}`],
   ['量身',`身高 ${s.height} cm · 三圍 ${s.bust}／${s.waist}／${s.hip} · 肩 ${s.shoulder} · 頸 ${s.neck}`],
   ['合身',`${L.fit[s.fit]}（鬆量約 ${s.ease} cm）`],
-  ['布料',`${L.fabric[s.fabric]||s.fabric} · ${s.baseColor} · ${s.patternName}`],
+  ['布料',`${L.fabric[s.fabric]||s.fabric} · ${colorName(s.baseColor)} ${s.baseColor} · ${s.patternName}`],
   ['衣長',`${s.length} cm`],
   ['領袖襟',`${L.collar[s.collar]} ${s.collarH} cm · ${L.sleeve[s.sleeve]} · ${L.placket[s.placket]}`],
   ['扣合',L.closure[s.closure]+(s.closure==='frog'?`（${L.frogStyle[s.frogStyle]} × ${s.frogCount}）`:'')],
@@ -1616,7 +1785,7 @@ function stationChips(s){
  const bits=[];
  if(answers.type)bits.push(answers.type==='changshan'?'長衫':'旗袍');
  if(answers.fabric)bits.push({silk:'真絲',brocade:'織錦緞',cotton:'棉',linen:'麻',velvet:'絲絨',school:'校服棉'}[answers.fabric]||answers.fabric);
- if(answers.color)bits.push(answers.color);
+ if(answers.color)bits.push(colorName(answers.color));
  if(answers.pattern&&answers.pattern!=='plain')bits.push(PATTERN_NAMES[answers.pattern]);
  if(answers.collar)bits.push({standard:'標準立領',round:'圓領',yuanbao:'元寶領',high:'高領',drop:'水滴領'}[answers.collar]||answers.collar);
  if(answers.sleeve)bits.push({short:'短袖',cross:'十字袖',threequarter:'七分袖'}[answers.sleeve]||answers.sleeve);

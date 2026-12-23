@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>工作坊 Workshop｜長衫旗袍博物館 EdU Space</title>
+<meta name="description" content="跟陳師傅一步一步做長衫旗袍：量身、選布、刮漿、打版剪裁、熨拔定型、立體領口縫製、衩頭加固、試身完成。每步只選一至三個選項，完成後可到 3D 設計模擬器睇成品。">
+<meta property="og:title" content="工作坊 Workshop｜長衫旗袍博物館">
+<meta property="og:description" content="跟陳師傅一步一步做長衫旗袍：量身、選布、刮漿、打版剪裁、熨拔定型、立體領口縫製、衩頭加固、試身完成。">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://www.cheongsam.eduspace.space/workshop/">
+<meta property="og:url" content="https://www.cheongsam.eduspace.space/workshop/">
+<meta property="og:image" content="https://www.cheongsam.eduspace.space/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="長衫旗袍博物館 Changshan &amp; Qipao Museum">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#171310">
+<link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+<link rel="stylesheet" href="../assets/museum.css">
+<style>
+body .mnav{backdrop-filter:none;-webkit-backdrop-filter:none;background:#1a1410}
+.ws{max-width:880px;margin:0 auto;padding:0 1rem 3rem;text-align:center}
+.wsHero{padding:1.1rem 0 .2rem}
+.wsHero .en{color:var(--muted);letter-spacing:.3em;text-transform:uppercase;font-size:.78rem}
+.wsHero h1{margin:.25rem 0;font-size:clamp(1.9rem,5vw,2.6rem);letter-spacing:.18em;color:var(--gold)}
+.wsHero p{color:var(--muted);font-size:1.12rem;max-width:680px;margin:.6rem auto}
+.progressWrap{margin:1.2rem auto .4rem;max-width:720px}
+.progressMeta{display:flex;justify-content:space-between;color:var(--muted);font-size:1rem;margin-bottom:.4rem}
+.progressMeta strong{color:var(--gold)}
+.progressBar{height:12px;border:1px solid var(--line);border-radius:999px;background:rgba(0,0,0,.35);overflow:hidden}
+.progressFill{height:100%;width:0;background:linear-gradient(90deg,var(--red),var(--gold));border-radius:999px;transition:width .45s ease}
+.masterBox{margin:.4rem auto 0;max-width:285px}
+.masterBox svg{width:100%;height:auto;display:block}
+.masterName{color:var(--gold);letter-spacing:.22em;font-size:1.02rem;margin-top:.15rem}
+.speech{position:relative;max-width:720px;margin:1rem auto;background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--gold);border-radius:18px;padding:.95rem 1.3rem;font-size:1.2rem;line-height:1.75;box-shadow:0 12px 34px rgba(0,0,0,.4)}
+.speech::before{content:"";position:absolute;top:-11px;left:50%;width:20px;height:20px;transform:translateX(-50%) rotate(45deg);background:var(--panel2);border-left:1px solid var(--gold);border-top:1px solid var(--gold)}
+.phase{color:var(--accent);letter-spacing:.34em;text-transform:uppercase;font-size:.85rem;margin-top:1.6rem}
+.question{font-size:clamp(1.75rem,5.2vw,2.75rem);line-height:1.35;color:var(--ink);margin:.35rem auto .2rem;max-width:760px}
+.questionEn{color:var(--muted);letter-spacing:.14em;text-transform:uppercase;font-size:.85rem}
+.teach{max-width:700px;margin:.9rem auto 0;color:var(--muted);font-size:1.12rem;line-height:1.8}
+.options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:1rem;max-width:820px;margin:1.6rem auto 0}
+.opt{appearance:none;font:inherit;cursor:pointer;text-align:center;color:var(--ink);background:linear-gradient(180deg,var(--panel2),var(--panel));border:2px solid var(--line);border-radius:18px;padding:1.4rem 1.1rem;min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.35rem;transition:border-color .18s,transform .18s,background .18s}
+.opt:hover,.opt:focus-visible{border-color:var(--gold);transform:translateY(-3px);outline:none}
+.opt.selected{border-color:var(--gold);background:linear-gradient(180deg,#4a3421,#33261a);box-shadow:0 0 0 2px rgba(201,164,92,.35),0 14px 30px rgba(0,0,0,.4)}
+.opt .swatch{width:58px;height:58px;border-radius:50%;border:2px solid rgba(243,233,220,.65);box-shadow:inset 0 0 0 4px rgba(0,0,0,.18);margin-bottom:.3rem}
+.opt .optIcon{height:64px;display:flex;align-items:center}
+.opt .optIcon svg{height:64px;width:auto}
+.opt strong{font-size:1.55rem;letter-spacing:.06em;color:var(--gold)}
+.opt .optEn{color:var(--muted);letter-spacing:.16em;text-transform:uppercase;font-size:.75rem}
+.opt .optDesc{color:var(--muted);font-size:1.05rem;line-height:1.6}
+.wsNav{display:flex;justify-content:center;gap:.8rem;flex-wrap:wrap;margin:1.8rem auto 0}
+.wsBtn{appearance:none;font:inherit;cursor:pointer;font-size:1.12rem;color:var(--ink);background:#3a2d21;border:1px solid var(--line);border-radius:999px;padding:.75rem 1.7rem;text-decoration:none;display:inline-block}
+.wsBtn:hover,.wsBtn:focus-visible{border-color:var(--gold);outline:none}
+.wsBtn.primary{background:var(--red);border-color:var(--gold);color:#fff;font-weight:700}
+.wsBtn:disabled{opacity:.4;cursor:default}
+.resumeNote{color:var(--accent);font-size:1.02rem;margin-top:.8rem;min-height:1.4em}
+.summary{max-width:720px;margin:1.4rem auto;text-align:left;background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--gold);border-radius:18px;padding:1.2rem 1.5rem;box-shadow:0 12px 34px rgba(0,0,0,.4)}
+.summary h2{text-align:center;color:var(--gold);letter-spacing:.14em;margin:.2rem 0 1rem;font-size:1.7rem}
+.summary table{width:100%;border-collapse:collapse;font-size:1.12rem}
+.summary th,.summary td{border-bottom:1px solid var(--line);padding:.5rem .4rem;vertical-align:top}
+.summary th{color:var(--gold);white-space:nowrap;width:34%;font-weight:600}
+.nameRow{margin:1.2rem auto 0;max-width:520px}
+.nameRow label{display:block;color:var(--muted);font-size:1.05rem;margin-bottom:.4rem}
+.nameRow input{font:inherit;font-size:1.25rem;text-align:center;width:100%;color:var(--ink);background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:12px;padding:.7rem 1rem}
+.nameRow input:focus{border-color:var(--gold);outline:none}
+.saveNote{color:var(--accent);font-size:1.05rem;margin-top:.8rem;min-height:1.4em}
+.fadeIn{animation:wsFade .45s ease both}
+@keyframes wsFade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media(max-width:640px){.options{grid-template-columns:1fr}.opt{min-height:118px;padding:1.1rem}.speech{font-size:1.18rem}.masterBox{max-width:240px}}
+@media(prefers-reduced-motion:reduce){.fadeIn{animation:none}.progressFill,.opt{transition:none}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<nav class="mnav" aria-label="博物館導覽 Museum"><a class="brand" href="../">長衫旗袍博物館<small>Changshan &amp; Qipao Museum · EdU Space</small></a><a class="pill" href="../">博物館首頁</a><a class="pill" href="../changshan/">長衫</a><a class="pill" href="../qipao/">旗袍</a><a class="pill" href="../school-uniform/">校服</a><a class="pill" href="../workshop/" aria-current="page">工作坊</a><a class="pill" href="../simulator/">設計模擬器</a></nav>
+
+<main class="ws">
+<div class="wsHero">
+<div class="en">Workshop · Guided Making</div>
+<h1>工作坊</h1>
+<p>唔使一次過面對成版選項。陳師傅會陪你由量身開始，一步一步做到試身完成——每步只揀一至三個選擇。</p>
+</div>
+<div class="progressWrap" aria-hidden="true">
+<div class="progressMeta"><span id="phaseLabel"></span><span id="stepCount"></span></div>
+<div class="progressBar"><div class="progressFill" id="progressFill"></div></div>
+</div>
+<div id="stage" aria-live="polite"></div>
+<div class="wsNav">
+<button class="wsBtn" id="btnBack" type="button">← 上一步 Back</button>
+<button class="wsBtn" id="btnRestart" type="button">重新開始 Restart</button>
+</div>
+<p class="resumeNote" id="resumeNote"></p>
+</main>
+
+<footer><p>長衫旗袍博物館 · EdU Space<br><a href="../">博物館首頁</a> · <a href="../changshan/">長衫</a> · <a href="../qipao/">旗袍</a> · <a href="../school-uniform/">校服</a> · <a href="../workshop/">工作坊</a> · <a href="../simulator/">設計模擬器</a><br>本館為教學與設計工具，尺寸與風險指標僅供參考，訂製前請與裁縫師傅確認。</p></footer>
+
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SAVE_KEY='cheongsamWorkshop.v1', MY_KEY='cheongsamMyDesigns.v1';
+
+/* ---------- 陳師傅 Master Chan (inline SVG, pose variants) ---------- */
+function masterSVG(pose){
+ const skin='#f0c39c',hair='#241a14',dress='#17594a',dressD='#0f4236',gold='#c9a45c',red='#a63d40';
+ const arms={
+  welcome:`<path d="M126 150 Q96 128 84 92" fill="none" stroke="${dress}" stroke-width="27" stroke-linecap="round"/><circle cx="82" cy="84" r="13" fill="${skin}"/><path d="M214 150 Q240 190 232 232" fill="none" stroke="${dress}" stroke-width="27" stroke-linecap="round"/><circle cx="231" cy="240" r="12" fill="${skin}"/>`,
+  measure:`<path d="M126 152 Q104 206 122 248" fill="none" stroke="${dress}" stroke-width="27" stroke-linecap="round"/><path d="M214 152 Q236 206 218 248" fill="none" stroke="${dress}" stroke-width="27" stroke-linecap="round"/><path d="M96 252 Q170 272 244 252 L244 272 Q170 292 96 272 Z" fill="#e8c96a" stroke="#b8933f" stroke-width="2"/><path d="M120 260 v10 M150 266 v10 M180 266 v10 M210 260 v10" stroke="#8a6d2a" stroke-width="2"/><circle cx="116" cy="252" r="12" fill="${skin}"/><circle cx="224" cy="252" r="12" fill="${skin}"/>`,
+  cut:`<path d="M126 152 Q100 200 112 244" fill="none" stroke="${dress}" stroke-width="27" stroke-linecap="round"/><path d="M214 152 Q248 196 240 238" fill="none" stroke="${dress}" stroke-width="27" stroke-linecap="round"/><path d="M84 246 L150 246 L138 330 L92 330 Z" fill="#7a1f2b" stroke="${gold}" stroke-width="2"/><circle cx="112" cy="250" r="12" fill="${skin}"/><g stroke="#d9d9d9" stroke-width="4" stroke-linecap="round"><path d="M238 238 L268 206"/><path d="M242 252 L274 232"/></g><circle cx="234" cy="244" r="8" fill="none" stroke="#d9d9d9" stroke-width="4"/><circle cx="240" cy="258" r="8" fill="none" stroke="#d9d9d9" stroke-width="4"/><circle cx="238" cy="240" r="12" fill="${skin}"/>`,
+  iron:`<path d="M126 152 Q102 202 116 246" fill="none" stroke="${dress}" stroke-width="27" stroke-linecap="round"/><path d="M214 152 Q244 190 238 224" fill="none" stroke="${dress}" stroke-width="27" stroke-linecap="round"/><path d="M78 292 L262 292 L246 316 L94 316 Z" fill="#4a3b2c"/><path d="M78 292 L262 292" stroke="${gold}" stroke-width="3"/><path d="M196 292 L206 262 Q238 250 258 268 L262 292 Z" fill="#8a8f98" stroke="#555a61" stroke-width="2"/><path d="M212 262 Q232 244 250 262" fill="none" stroke="#555a61" stroke-width="5"/><path d="M120 250 q6 -14 0 -26 M150 250 q6 -14 0 -26" fill="none" stroke="#c9b8a3" stroke-width="3" stroke-linecap="round" opacity=".7"/><circle cx="116" cy="252" r="12" fill="${skin}"/><circle cx="236" cy="230" r="12" fill="${skin}"/>`,
+  sew:`<path d="M126 152 Q112 214 146 244" fill="none" stroke="${dress}" stroke-width="27" stroke-linecap="round"/><path d="M214 152 Q228 214 194 244" fill="none" stroke="${dress}" stroke-width="27" stroke-linecap="round"/><path d="M146 248 Q170 224 194 248" fill="none" stroke="${red}" stroke-width="3"/><path d="M194 248 L216 222" stroke="#e8e8e8" stroke-width="4" stroke-linecap="round"/><circle cx="148" cy="250" r="12" fill="${skin}"/><circle cx="192" cy="250" r="12" fill="${skin}"/>`,
+  fit:`<path d="M126 152 Q98 196 116 238" fill="none" stroke="${dress}" stroke-width="27" stroke-linecap="round"/><path d="M214 152 Q242 196 224 238" fill="none" stroke="${dress}" stroke-width="27" stroke-linecap="round"/><path d="M116 238 Q170 256 224 238" fill="none" stroke="${gold}" stroke-width="3" stroke-dasharray="6 5"/><circle cx="118" cy="242" r="12" fill="${skin}"/><circle cx="222" cy="242" r="12" fill="${skin}"/>`,
+  final:`<path d="M126 152 Q100 198 110 240" fill="none" stroke="${dress}" stroke-width="27" stroke-linecap="round"/><path d="M214 152 Q246 176 252 150" fill="none" stroke="${dress}" stroke-width="27" stroke-linecap="round"/><path d="M252 150 v-16" stroke="${gold}" stroke-width="4" stroke-linecap="round"/><path d="M252 134 L226 158 M252 134 L278 158" stroke="${gold}" stroke-width="4" stroke-linecap="round"/><path d="M234 154 Q252 146 270 154 L276 196 Q280 228 284 254 L220 254 Q224 228 228 196 Z" fill="#7a1f2b" stroke="${gold}" stroke-width="2.4" stroke-linejoin="round"/><path d="M252 158 Q248 176 238 186 M226 246 L232 214 M278 246 L272 214" fill="none" stroke="${gold}" stroke-width="2"/><circle cx="110" cy="246" r="12" fill="${skin}"/><circle cx="252" cy="152" r="12" fill="${skin}"/>`,
+  think:`<path d="M126 152 Q104 208 132 246" fill="none" stroke="${dress}" stroke-width="27" stroke-linecap="round"/><path d="M214 152 Q236 204 196 232 Q178 220 172 196" fill="none" stroke="${dress}" stroke-width="27" stroke-linecap="round"/><circle cx="134" cy="252" r="12" fill="${skin}"/><circle cx="170" cy="190" r="11" fill="${skin}"/>`
+ };
+ return `<svg viewBox="0 0 340 400" role="img" aria-label="陳師傅 Master Chan">
+ <path d="M42 398 V168 A128 128 0 0 1 298 168 V398 Z" fill="rgba(201,164,92,.07)" stroke="${gold}" stroke-width="2"/>
+ <ellipse cx="170" cy="382" rx="104" ry="12" fill="rgba(0,0,0,.35)"/>
+ <path d="M128 134 Q170 120 212 134 L224 214 Q232 302 240 376 L100 376 Q108 302 116 214 Z" fill="${dress}" stroke="${dressD}" stroke-width="2"/>
+ <path d="M116 214 Q170 230 224 214" fill="none" stroke="${gold}" stroke-width="2" opacity=".55"/>
+ <path d="M104 368 L236 368" stroke="${gold}" stroke-width="3"/>
+ <path d="M170 138 Q160 166 140 184" fill="none" stroke="${gold}" stroke-width="3"/>
+ <circle cx="169" cy="148" r="4.5" fill="none" stroke="${gold}" stroke-width="2.4"/>
+ <circle cx="158" cy="168" r="4.5" fill="none" stroke="${gold}" stroke-width="2.4"/>
+ <circle cx="143" cy="184" r="4.5" fill="none" stroke="${gold}" stroke-width="2.4"/>
+ ${arms[pose]||arms.think}
+ <rect x="159" y="104" width="22" height="26" rx="8" fill="${skin}"/>
+ <path d="M146 128 Q170 142 194 128 L192 142 Q170 154 148 142 Z" fill="${dressD}" stroke="${gold}" stroke-width="2"/>
+ <ellipse cx="170" cy="76" rx="35" ry="41" fill="${skin}"/>
+ <path d="M135 74 Q136 34 170 33 Q204 34 205 74 Q196 50 170 49 Q144 50 135 74Z" fill="${hair}"/>
+ <circle cx="170" cy="28" r="17" fill="${hair}"/>
+ <path d="M150 20 L196 34" stroke="${gold}" stroke-width="4" stroke-linecap="round"/>
+ <circle cx="198" cy="35" r="5" fill="${red}"/>
+ <path d="M148 72 Q155 68 162 72 M178 72 Q185 68 192 72" fill="none" stroke="${hair}" stroke-width="3" stroke-linecap="round"/>
+ <circle cx="155" cy="80" r="3.2" fill="#2a1c12"/><circle cx="185" cy="80" r="3.2" fill="#2a1c12"/>
+ <path d="M170 82 Q167 92 170 95" fill="none" stroke="#c98d5f" stroke-width="2.4" stroke-linecap="round"/>
+ <path d="M158 104 Q170 111 182 104" fill="none" stroke="${red}" stroke-width="3.4" stroke-linecap="round"/>
+ <circle cx="143" cy="94" r="6" fill="#e8a0a0" opacity=".45"/><circle cx="197" cy="94" r="6" fill="#e8a0a0" opacity=".45"/>
+ <circle cx="134" cy="86" r="4" fill="${gold}"/><circle cx="206" cy="86" r="4" fill="${gold}"/>
+ </svg>`;
+}
+function garmentIcon(kind,color){
+ const c=color||'#c9a45c';
+ const shapes={
+  changshan:`<path d="M34 8 Q44 15 54 8 L64 13 L74 34 L65 38 L68 82 L20 82 L23 38 L14 34 L24 13Z" fill="rgba(201,164,92,.1)" stroke="${c}" stroke-width="2.6" stroke-linejoin="round"/><path d="M44 15 Q42 28 33 36" fill="none" stroke="${c}" stroke-width="2"/>`,
+  cheongsam:`<path d="M34 8 Q44 15 54 8 L63 13 L72 33 L63 37 Q60 50 58 60 L61 82 L27 82 L30 60 Q28 50 25 37 L16 33 L25 13Z" fill="rgba(166,61,64,.12)" stroke="${c}" stroke-width="2.6" stroke-linejoin="round"/><path d="M44 15 Q42 28 33 36" fill="none" stroke="${c}" stroke-width="2"/><path d="M29 80 L32 62 M59 80 L56 62" stroke="${c}" stroke-width="2"/>`,
+  collar:`<path d="M22 70 Q22 22 44 18 Q66 22 66 70" fill="none" stroke="${c}" stroke-width="5"/><path d="M14 82 Q44 66 74 82" fill="none" stroke="${c}" stroke-width="2.6"/>`,
+  sleeve:`<path d="M30 10 L62 22 L52 78 L28 70Z" fill="rgba(201,164,92,.1)" stroke="${c}" stroke-width="2.6" stroke-linejoin="round"/>`,
+  frog:`<circle cx="30" cy="44" r="11" fill="none" stroke="${c}" stroke-width="3"/><circle cx="58" cy="44" r="11" fill="none" stroke="${c}" stroke-width="3"/><path d="M41 44 H47" stroke="${c}" stroke-width="3"/>`,
+  slit:`<path d="M28 8 L60 8 L64 82 L50 82 L44 40 L38 82 L24 82Z" fill="rgba(201,164,92,.08)" stroke="${c}" stroke-width="2.6" stroke-linejoin="round"/>`,
+  shoe:`<path d="M12 62 Q34 62 48 44 L58 34 Q66 48 76 52 L76 62 L30 62 L26 78 L16 78Z" fill="rgba(201,164,92,.1)" stroke="${c}" stroke-width="2.6" stroke-linejoin="round"/>`,
+  tape:`<path d="M10 30 Q44 48 78 30 L78 50 Q44 68 10 50Z" fill="#e8c96a" stroke="#b8933f" stroke-width="2"/><path d="M26 38 v9 M44 43 v9 M62 38 v9" stroke="#8a6d2a" stroke-width="2.4"/>`,
+  iron:`<path d="M14 72 L22 44 Q52 30 74 52 L76 72Z" fill="rgba(201,164,92,.12)" stroke="${c}" stroke-width="2.6"/><path d="M30 44 Q46 26 62 44" fill="none" stroke="${c}" stroke-width="3.4"/>`,
+  scissors:`<g stroke="${c}" stroke-width="3.4" stroke-linecap="round"><path d="M28 66 L66 16"/><path d="M32 76 L70 40"/></g><circle cx="24" cy="70" r="8" fill="none" stroke="${c}" stroke-width="3"/><circle cx="28" cy="80" r="8" fill="none" stroke="${c}" stroke-width="3"/>`,
+  flower:`<g fill="none" stroke="${c}" stroke-width="2.6"><circle cx="44" cy="28" r="11"/><circle cx="28" cy="44" r="11"/><circle cx="60" cy="44" r="11"/><circle cx="44" cy="60" r="11"/></g><circle cx="44" cy="44" r="6" fill="${c}"/>`,
+  cloud:`<path d="M20 58 Q12 40 30 36 Q34 20 50 24 Q68 20 68 38 Q80 44 72 58 Q60 68 44 62 Q28 68 20 58Z" fill="none" stroke="${c}" stroke-width="2.8"/>`,
+  plain:`<rect x="22" y="14" width="44" height="62" rx="6" fill="rgba(201,164,92,.1)" stroke="${c}" stroke-width="2.6"/>`,
+  sparkle:`<path d="M44 10 L50 34 L74 44 L50 54 L44 78 L38 54 L14 44 L38 34Z" fill="none" stroke="${c}" stroke-width="2.8" stroke-linejoin="round"/>`
+ };
+ return `<svg viewBox="0 0 88 88" aria-hidden="true">${shapes[kind]||shapes.plain}</svg>`;
+}
+
+/* ---------- Workshop flow ---------- */
+const FABRIC_PROPS={silk:{sheen:70,stiffness:25,elasticity:5},brocade:{sheen:60,stiffness:55,elasticity:3},
+ cotton:{sheen:15,stiffness:45,elasticity:8},linen:{sheen:10,stiffness:60,elasticity:5},
+ velvet:{sheen:85,stiffness:40,elasticity:12},school:{sheen:12,stiffness:50,elasticity:6},
+ stretch:{sheen:65,stiffness:30,elasticity:65},wool:{sheen:20,stiffness:70,elasticity:15}};
+const PATTERN_NAMES={plain:'素色 Plain',peony:'牡丹 Peony',cloud:'雲紋 Clouds',bamboo:'竹葉 Bamboo',damask:'素色暗紋 Damask',huiwen:'回紋幾何 Huiwen'};
+function bodyMeasures(a){
+ const h=a.height||160,d=h-163;
+ const base={slim:{bust:80,waist:62,hip:86,shoulder:36,neck:32},
+  regular:{bust:86,waist:68,hip:92,shoulder:38,neck:34},
+  full:{bust:94,waist:78,hip:100,shoulder:40,neck:36}}[a.body||'regular'];
+ return{height:h,bust:Math.round(base.bust+d*.3),waist:Math.round(base.waist+d*.25),
+  hip:Math.round(base.hip+d*.3),shoulder:Math.round(base.shoulder+d*.12),neck:Math.round(base.neck+d*.08)};
+}
+const STEPS=[
+{id:'type',phase:'第一步 · 揀款',pose:'welcome',q:'你想做長衫，定旗袍？',en:'Changshan or Qipao?',
+ say:()=>'歡迎嚟到工作坊，我係陳師傅。唔使急，我哋一步一步嚟。先揀款：長衫下襬較寬、直身舒服；旗袍臀下收窄、曲線分明。',
+ teach:'兩者同源，最大分別在下襬同腰身。揀邊款，之後嘅版型、鬆量同開衩我都會跟住調整。',
+ options:()=>[
+  {v:'changshan',label:'長衫',en:'Changshan',desc:'下襬較寬、直身，日常校園都啱',icon:'changshan',apply:s=>{s.type='changshan';}},
+  {v:'cheongsam',label:'旗袍',en:'Qipao',desc:'臀下收窄、貼合曲線，靠開衩行路',icon:'cheongsam',apply:s=>{s.type='cheongsam';}}]},
+{id:'occasion',phase:'第一步 · 揀款',pose:'think',q:'呢件衫主要喺咩場合著？',en:'What occasion?',
+ say:a=>`好，${a.type==='changshan'?'長衫':'旗袍'}。場合決定布料同裝飾嘅方向——你打算點著佢？`,
+ teach:'婚嫁要隆重挺括，校園要耐洗耐穿，日常就講求舒服易打理。師傅會按場合幫你收窄之後嘅選擇。',
+ options:()=>[
+  {v:'daily',label:'日常出街',en:'Everyday',desc:'舒服、易打理，著得多',icon:'flower',apply:()=>{}},
+  {v:'wedding',label:'婚嫁喜慶',en:'Wedding & Celebration',desc:'隆重、影相好睇，手工要精',icon:'sparkle',apply:()=>{}},
+  {v:'school',label:'校園校服',en:'School Uniform',desc:'粉藍長衫傳統，耐洗耐穿',icon:'tape',apply:s=>{s.fabric='school';}}]},
+{id:'height',phase:'第二步 · 量身',pose:'measure',q:'你大約幾高？',en:'Your height?',
+ say:()=>'好，而家量身。企直、放鬆，唔好縮膊——師傅量嘅唔單止係數字，仲有你嘅姿態。先講身高大約邊個範圍？',
+ teach:'身高決定衣長比例同領高。唔使好準確，揀最接近嘅範圍就得，試身時仲可以微調。',
+ options:()=>[
+  {v:150,label:'155 cm 以下',en:'Under 155 cm',desc:'嬌小身形，衣長比例要輕盈',icon:'tape',apply:s=>{s.height=150;}},
+  {v:160,label:'155 – 165 cm',en:'155–165 cm',desc:'最常見嘅身高範圍',icon:'tape',apply:s=>{s.height=160;}},
+  {v:170,label:'165 cm 以上',en:'Over 165 cm',desc:'高挑身形，長款好睇',icon:'tape',apply:s=>{s.height=170;}}]},
+{id:'body',phase:'第二步 · 量身',pose:'measure',q:'你嘅身形大約係邊種？',en:'Your body shape?',
+ say:()=>'身高記低咗。跟住量三圍——胸、腰、臀，軟尺貼身但唔好勒。你覺得自己身形接近邊種？',
+ teach:'師傅會按身形推算三圍、肩寬同頸圍，之後打版就用呢組尺寸。想準確啲，試身前可以再量一次。',
+ options:()=>[
+  {v:'slim',label:'纖瘦',en:'Slender',desc:'骨架細，腰線明顯',icon:'cheongsam',apply:(s,a)=>Object.assign(s,bodyMeasures({...a,body:'slim'}))},
+  {v:'regular',label:'勻稱',en:'Regular',desc:'比例平均，最易著得好睇',icon:'changshan',apply:(s,a)=>Object.assign(s,bodyMeasures({...a,body:'regular'}))},
+  {v:'full',label:'豐滿',en:'Fuller',desc:'曲線豐盈，鬆量要畀足',icon:'flower',apply:(s,a)=>Object.assign(s,bodyMeasures({...a,body:'full'}))}]},
+{id:'fit',phase:'第二步 · 量身',pose:'fit',q:'想著得貼身啲，定鬆身啲？',en:'How close a fit?',
+ say:a=>{const m=bodyMeasures(a);return `量好喇：身高約 ${m.height}，三圍約 ${m.bust}／${m.waist}／${m.hip} cm，肩寬 ${m.shoulder}，頸圍 ${m.neck}。最後問埋合身程度，師傅就落剪。`;},
+ teach:'貼身顯曲線但坐低要順襬；寬鬆舒服容錯高。長衫通常合身至寬鬆，旗袍貼身至合身。',
+ options:()=>[
+  {v:'tight',label:'貼身',en:'Close Fit',desc:'曲線分明，鬆量最少',icon:'cheongsam',apply:s=>{s.fit='tight';s.ease=2.5;}},
+  {v:'regular',label:'合身',en:'Regular Fit',desc:'貼而不勒，最穩陣',icon:'changshan',apply:s=>{s.fit='regular';s.ease=5;}},
+  {v:'loose',label:'寬鬆',en:'Relaxed Fit',desc:'活動自如，傳統長衫感覺',icon:'cloud',apply:s=>{s.fit='loose';s.ease=9;}}]},
+{id:'fabric',phase:'第三步 · 選布',pose:'think',q:'揀邊種布料？',en:'Choose the fabric',
+ say:a=>a.occasion==='wedding'?'婚嫁布要挺括有光澤，影相先夠隆重。摸吓呢幾款——':a.occasion==='school'?'校服布最緊要耐洗耐穿，唔易皺。呢幾款都啱校園：':'布料決定垂墜同手感。摸吓，揀你鍾意嘅質感：',
+ teach:'真絲垂墜但抗撕較低，衩頭要加固；棉麻透氣易打理；織錦緞挺括華貴。無彈性嘅布，鬆量同開衩更加重要。',
+ options:a=>{
+  const mk=(v,label,en,desc)=>({v,label,en,desc,icon:'plain',apply:s=>{s.fabric=v;Object.assign(s,FABRIC_PROPS[v]);}});
+  if(a.occasion==='wedding')return[mk('brocade','織錦緞','Brocade','挺括華貴，婚嫁經典'),mk('silk','真絲','Silk','光澤柔和，垂墜一流'),mk('velvet','絲絨','Velvet','深邃高貴，秋冬晚裝')];
+  if(a.occasion==='school')return[mk('school','校服棉混紡','School Cotton Blend','耐洗耐穿，校服傳統'),mk('cotton','棉','Cotton','透氣柔軟，易打理'),mk('linen','麻','Linen','涼爽挺括，夏日清爽')];
+  return[mk('silk','真絲','Silk','光澤柔和，垂墜一流'),mk('cotton','棉','Cotton','透氣柔軟，易打理'),mk('linen','麻','Linen','涼爽挺括，夏日清爽')];}},
+{id:'color',phase:'第三步 · 選布',pose:'think',q:'想要咩顏色？',en:'Choose the colour',
+ say:()=>'布揀好，睇顏色。顏色要襯膚色，唔好淨係睇布辦——拎埋去塊面隔籬比吓。',
+ teach:'深色顯瘦穩重，淺色清新但要留意透光同內襯。緄邊同花鈕顏色師傅會幫你配好。',
+ options:a=>{
+  const sets={wedding:[['喜慶紅','#a31621','#e5c15c'],['香檳金','#c8a165','#7a1f2b'],['柔粉紅','#d98a94','#f7ead9']],
+   school:[['粉藍','#8d9ef2','#ffffff'],['純白','#ffffff','#8fc7f2'],['深藍','#2b3a8f','#ffffff']],
+   daily:[['墨綠','#14532d','#c9a45c'],['酒紅','#7a1f2b','#c9a45c'],['藏青','#22304a','#c9a45c']]};
+  return (sets[a.occasion]||sets.daily).map(([label,hex,pip])=>({v:hex,label,en:hex,desc:'',swatch:hex,
+   apply:s=>{s.baseColor=hex;s.pipingColor=pip;s.frogColor=pip;}}));}},
+{id:'pattern',phase:'第三步 · 選布',pose:'think',q:'布面要花紋嗎？',en:'Pattern or plain?',
+ say:()=>'顏色定咗。素色耐看，花紋有性格——你想要邊種感覺？',
+ teach:'花紋大小要跟身形同衣長比例；素色就靠剪裁同緄邊出效果。之後喺模擬器仲可以上傳自己嘅花紋。',
+ options:a=>{
+  const mk=(v,label,en,desc,icon)=>({v,label,en,desc,icon,apply:s=>{s.pattern=v;s.patternName=PATTERN_NAMES[v];}});
+  if(a.occasion==='school')return[mk('plain','素色','Plain','校服傳統，乾淨企理','plain'),mk('damask','素色暗紋','Damask','低調暗花，近睇先見','cloud'),mk('bamboo','竹葉','Bamboo','清雅竹葉，書卷氣','flower')];
+  return[mk('plain','素色','Plain','乾淨耐看，靠剪裁說話','plain'),mk('peony','牡丹','Peony','富貴大方，經典中式','flower'),mk('cloud','雲紋','Clouds','祥雲流動，含蓄雅緻','cloud')];}},
+{id:'sizing',phase:'第四步 · 刮漿',pose:'iron',q:'領襯點定型？傳統刮漿定現代襯布？',en:'Paste sizing or modern interfacing?',
+ say:()=>'裁之前要處理領襯。傳統做法係刮漿——將漿糊薄薄刮喺領襯上，乾透先裁，領先企得起又貼頸。',
+ teach:'刮漿係香港長衫傳統工序，挺而不硬；現代黏合襯布快捷穩定；軟領就最舒服但領形較塌。絲、雪紡要先試布。',
+ options:()=>[
+  {v:'paste',label:'傳統刮漿',en:'Traditional Paste Sizing',desc:'領形挺括貼頸，手工味道',icon:'iron',apply:s=>{s.collarStiff=82;s.lining=true;}},
+  {v:'fusible',label:'現代襯布',en:'Modern Interfacing',desc:'穩定快捷，效果均勻',icon:'plain',apply:s=>{s.collarStiff=68;s.lining=true;}},
+  {v:'soft',label:'輕薄軟領',en:'Soft Collar',desc:'舒服自然，領形柔和',icon:'cloud',apply:s=>{s.collarStiff=42;}}]},
+{id:'length',phase:'第五步 · 打版剪裁',pose:'cut',q:'衣長去到邊度？',en:'Garment length?',
+ say:a=>`好，師傅按你 ${a.height||160} cm 身高打版。衣長唔同，感覺完全唔同——你想要邊種長度？`,
+ teach:'及膝活潑方便，小腿優雅穩重，及踝最隆重但行路坐低要順襬。剪裁時會預留縫份，試身仲可修短。',
+ options:a=>{const h=a.height||160;
+  const mk=(ratio,label,en,desc)=>{const cm=Math.round(h*ratio);return{v:cm,label:`${label} · 約 ${cm} cm`,en,desc,icon:'changshan',apply:s=>{s.length=cm;}};};
+  return[mk(.62,'及膝','Knee Length','輕盈方便，日常校園'),mk(.74,'小腿','Calf Length','優雅穩重，最百搭'),mk(.87,'及踝','Ankle Length','隆重修長，晚裝感覺')];}},
+{id:'collar',phase:'第五步 · 打版剪裁',pose:'cut',q:'揀邊種領型？',en:'Collar style?',
+ say:()=>'版打好，定領型。立領係長衫旗袍嘅靈魂——領形襯唔襯面型，好關鍵。',
+ teach:'標準立領經典；圓領柔和，校服常見；元寶領兩端翹起，隆重有氣勢；水滴領喺領口開一滴，透氣清爽。',
+ options:a=>{
+  const mk=(v,label,en,desc)=>({v,label,en,desc,icon:'collar',apply:s=>{s.collar=v;}});
+  if(a.occasion==='school')return[mk('drop','水滴領','Drop Collar','領口一滴，校服常見'),mk('round','圓領','Round Collar','柔和圓潤，親切'),mk('standard','標準立領','Standard Collar','經典企領，精神')];
+  if(a.occasion==='wedding')return[mk('yuanbao','元寶領','Yuanbao Collar','兩端微翹，隆重'),mk('high','高領','High Collar','修長高貴'),mk('standard','標準立領','Standard Collar','經典穩陣')];
+  return[mk('standard','標準立領','Standard Collar','經典企領，精神'),mk('round','圓領','Round Collar','柔和圓潤，親切'),mk('yuanbao','元寶領','Yuanbao Collar','兩端微翹，有氣勢')];}},
+{id:'sleeve',phase:'第五步 · 打版剪裁',pose:'cut',q:'袖長點揀？',en:'Sleeve length?',
+ say:()=>'領定咗，睇袖。袖長跟季節同場合走，短袖俐落，七分袖優雅。',
+ teach:'十字袖係傳統連袖剪裁，活動自如；短袖清爽；七分袖露手腕，配手鐲好睇。',
+ options:a=>{
+  const shortLen=a.occasion==='school'?2:16;
+  return[
+  {v:'short',label:'短袖',en:'Short Sleeve',desc:a.occasion==='school'?'校服短袖，清爽企理':'俐落清爽，夏日首選',icon:'sleeve',apply:s=>{s.sleeve='short';s.sleeveLen=shortLen;s.sleeveW=98;}},
+  {v:'cross',label:'十字袖',en:'Cross Sleeve',desc:'傳統連袖，活動自如',icon:'sleeve',apply:s=>{s.sleeve='cross';s.sleeveLen=22;s.sleeveW=100;}},
+  {v:'threequarter',label:'七分袖',en:'Three-Quarter',desc:'露手腕，優雅修長',icon:'sleeve',apply:s=>{s.sleeve='threequarter';s.sleeveLen=42;s.sleeveW=100;}}];}},
+{id:'placket',phase:'第六步 · 襟與扣',pose:'sew',q:'襟型想要邊種？',en:'Placket style?',
+ say:()=>'開始縫喇。襟線係成件衫嘅視覺主線，由領口斜落腰側，最經典。',
+ teach:'斜襟最傳統；方襟俐落有型；圓襟柔和含蓄。襟線會跟緄邊同花鈕一齊走。',
+ options:()=>[
+  {v:'slant',label:'斜襟',en:'Slant Placket',desc:'最經典，由領斜落腰側',icon:'frog',apply:s=>{s.placket='slant';}},
+  {v:'square',label:'方襟',en:'Square Placket',desc:'直角轉折，俐落有型',icon:'plain',apply:s=>{s.placket='square';}},
+  {v:'round',label:'圓襟',en:'Round Placket',desc:'弧線柔和，含蓄溫婉',icon:'cloud',apply:s=>{s.placket='round';}}]},
+{id:'closure',phase:'第六步 · 襟與扣',pose:'sew',q:'點扣合？花鈕定暗扣？',en:'Closure type?',
+ say:()=>'襟定咗，揀扣合。傳統花鈕係手工盤結，係成件衫嘅點睛；想低調就用暗扣。',
+ teach:'隱藏花鈕縫喺襟內側，外表乾淨；金屬暗扣加腰側隱形拉鏈，穿脫方便。花鈕側以穿著者右邊為傳統。',
+ options:()=>[
+  {v:'frog',label:'傳統花鈕',en:'Frog Buttons',desc:'手工盤扣，點睛之作',icon:'frog',apply:s=>{s.closure='frog';s.frogPos='placket';s.frogCount=5;}},
+  {v:'hiddenFrog',label:'隱藏花鈕',en:'Hidden Frogs',desc:'扣喺內側，外表乾淨',icon:'plain',apply:s=>{s.closure='hiddenFrog';s.frogPos='waist';s.pipingRows=0;}},
+  {v:'metal',label:'金屬暗扣',en:'Metal Snaps + Zip',desc:'暗扣加隱形拉鏈，方便',icon:'sparkle',apply:s=>{s.closure='metal';s.frogPos='placket';s.pipingRows=0;}}]},
+{id:'frogStyle',phase:'第六步 · 襟與扣',pose:'sew',q:'花鈕想要邊款盤結？',en:'Frog button style?',
+ when:a=>a.closure==='frog',
+ say:()=>'揀花鈕款式。盤扣係用布繩手工盤出嚟，每粒都要對稱，急唔嚟。',
+ teach:'一字扣簡潔；如意結寓意吉祥；盤長結線條連綿，手工最考功夫。',
+ options:()=>[
+  {v:'bar',label:'一字扣',en:'Bar Frog',desc:'簡潔大方，最經典',icon:'frog',apply:s=>{s.frogStyle='bar';}},
+  {v:'ruyi',label:'如意結',en:'Ruyi Knot',desc:'如意吉祥，婚嫁常用',icon:'cloud',apply:s=>{s.frogStyle='ruyi';}},
+  {v:'endless',label:'盤長結',en:'Endless Knot',desc:'連綿不斷，手工精細',icon:'flower',apply:s=>{s.frogStyle='endless';}}]},
+{id:'slit',phase:'第七步 · 開衩',pose:'cut',q:'開衩開幾高、開邊邊？',en:'Slit height and side?',
+ say:()=>'縫埋開衩。衩唔係裝飾——旗袍收窄，行路坐低就靠佢；衩頂位置仲影響爆衩風險。',
+ teach:'衩頂避開大腿最粗處，受力最安全。雙側對稱傳統；單側（穿著者右）較含蓄。弧形撇衩行路時自然撇開。',
+ options:()=>[
+  {v:'both-mid',label:'雙側中衩',en:'Both Sides · Mid',desc:'對稱傳統，活動足夠',icon:'slit',apply:s=>{s.slit=35;s.slitSides='both';s.slitShape='curved';}},
+  {v:'both-high',label:'雙側高衩',en:'Both Sides · High',desc:'步幅大，晚裝感覺',icon:'slit',apply:s=>{s.slit=50;s.slitSides='both';s.slitShape='curved';}},
+  {v:'right-low',label:'單側低衩',en:"Wearer's Right · Low",desc:'含蓄保守，校園日常',icon:'slit',apply:s=>{s.slit=20;s.slitSides='right';s.slitShape='curved';}}]},
+{id:'decoration',phase:'第七步 · 裝飾',pose:'sew',q:'加咩裝飾？緄邊、蕾絲定刺繡？',en:'Decoration?',
+ say:()=>'衩開好，加裝飾。緄邊勾勒線條，蕾絲柔美，刺繡就係手工嘅表演。',
+ teach:'緄邊用斜裁布條包邊，仲可以定型衩邊；刺繡位置以胸前最搶眼。裝飾唔好貪多，一樣做精就夠。',
+ options:()=>[
+  {v:'piping',label:'精緻緄邊',en:'Piping Trim',desc:'雙行緄邊，線條分明',icon:'frog',apply:s=>{s.pipingRows=2;s.pipingEdge='thick';s.laceTrim=false;s.embroidery=false;}},
+  {v:'lace',label:'蕾絲花邊',en:'Lace Trim',desc:'領袖衩邊加蕾絲，柔美',icon:'flower',apply:s=>{s.laceTrim=true;s.pipingRows=1;s.pipingEdge='thin';s.embroidery=false;}},
+  {v:'embroidery',label:'胸前刺繡',en:'Chest Embroidery',desc:'手工繡花，點睛',icon:'sparkle',apply:s=>{s.embroidery=true;s.embroideryPos='chest';s.pipingRows=1;s.pipingEdge='thin';s.laceTrim=false;}}]},
+{id:'ironShape',phase:'第八步 · 熨拔定型',pose:'iron',q:'熨拔定型，你想要咩效果？',en:'Iron shaping — 歸拔',
+ say:()=>'而家係最考功夫嘅熨拔定型：用熱、濕同力道，將布「歸」攏、「拔」長，冷卻後定型成貼合身體嘅弧度。',
+ teach:'歸拔令長衫唔使西式省道都合身：胸部拔出弧度、腰位歸攏、衩邊拔出撇衩弧線。熨完要攤凍先郁，唔係會彈返。',
+ options:()=>[
+  {v:'shaped',label:'貼身塑形',en:'Body Shaping',desc:'胸腰臀弧度做足，曲線分明',icon:'iron',apply:s=>{s.stiffness=Math.min(85,(s.stiffness||45)+12);}},
+  {v:'drape',label:'柔順垂墜',en:'Soft Drape',desc:'布料自然垂落，飄逸',icon:'cloud',apply:s=>{s.stiffness=Math.max(15,(s.stiffness||45)-12);}},
+  {v:'crisp',label:'挺括定型',en:'Crisp Structure',desc:'線條俐落，唔易皺',icon:'plain',apply:s=>{s.stiffness=Math.min(90,(s.stiffness||45)+20);s.collarStiff=Math.min(90,(s.collarStiff||70)+8);}}]},
+{id:'collarH',phase:'第九步 · 立體領口',pose:'sew',q:'立領要幾高？',en:'Collar height?',
+ say:()=>'上領喇。立體領口要逐點對位——前中心、後中心、左右肩點，剪口、翻領、定型，一步都唔可以急。領高幾多好？',
+ teach:'領太高頂下巴，太低就塌。標準約 4–5 cm，貼頸不勒、唔外翻唔塌，先係好領。',
+ options:()=>[
+  {v:3,label:'低領 · 3 cm',en:'Low Collar',desc:'舒服透氣，日常感',icon:'collar',apply:s=>{s.collarH=3;}},
+  {v:4.5,label:'標準 · 4.5 cm',en:'Standard Collar',desc:'最經典，襯大多數人',icon:'collar',apply:s=>{s.collarH=4.5;}},
+  {v:6,label:'高領 · 6 cm',en:'High Collar',desc:'修長高貴，氣場足',icon:'collar',apply:s=>{s.collarH=6;}}]},
+{id:'sleeveFit',phase:'第十步 · 上袖合身',pose:'sew',q:'上袖同合身縫製，重點放邊度？',en:'Setting sleeves & fitting seams',
+ say:()=>'領上好，上袖、合身縫。呢一步決定件衫著上身順唔順、舉手卡唔卡。',
+ teach:'袖窿要順、唔起皺；腰側縫份預留，試身先有得放。袖口緄邊同襟邊呼應，成件衫先完整。',
+ options:()=>[
+  {v:'cuff',label:'袖口緄邊',en:'Cuff Piping',desc:'袖口包邊，與襟呼應',icon:'sleeve',apply:s=>{s.cuffPiping=true;}},
+  {v:'waist',label:'收腰貼身',en:'Shaped Waist',desc:'腰線再收，曲線出晒嚟',icon:'cheongsam',apply:s=>{s.ease=Math.max(1.5,(s.ease||5)-1.5);s.cuffPiping=false;}},
+  {v:'ease',label:'活動鬆量',en:'Movement Ease',desc:'舉手坐低都自在',icon:'changshan',apply:s=>{s.ease=(s.ease||5)+2;s.cuffPiping=false;}}]},
+{id:'reinforce',phase:'第十一步 · 衩頭加固',pose:'sew',q:'衩頭點加固？',en:'Slit-top reinforcement?',
+ say:()=>'最後手工：衩頭加固。衩頂係成件衫受力最勁嘅位，坐低起身都扯住佢，加固做得好，先唔會爆衩。',
+ teach:'三角套結最牢固；牽條襯加倒針係傳統做法；暗線最隱形。衩邊再做拔衩，行路時自然撇開、企定就貼腿。',
+ options:()=>[
+  {v:'triangle',label:'三角套結',en:'Triangle Bar-tack',desc:'最牢固，晚裝高衩首選',icon:'slit',apply:s=>{s.slitReinforce=true;s.burstStitch='triangle';s.slitPiping=true;}},
+  {v:'bartack',label:'牽條襯＋倒針',en:'Stay Tape + Backstitch',desc:'傳統做法，穩陣耐用',icon:'tape',apply:s=>{s.slitReinforce=true;s.burstStitch='bartack';s.slitPiping=true;}},
+  {v:'invisible',label:'暗線加固',en:'Invisible Stitch',desc:'外表睇唔出，低調',icon:'plain',apply:s=>{s.slitReinforce=true;s.burstStitch='invisible';s.slitPiping=false;}}]},
+{id:'underwear',phase:'第十二步 · 內搭',pose:'fit',q:'入面襯咩打底？',en:'Underlayer?',
+ say:()=>'衫差唔多完成，諗埋打底。開衩嘅衫，打底揀得好，坐低行路都安心。',
+ teach:'開衩襯裙全身吊帶，衩跟外裙走，防走光又順滑；安全褲最安心；連身襯裙無衩，保暖貼身。',
+ options:()=>[
+  {v:'slip',label:'開衩襯裙',en:'Slit Camisole Slip',desc:'全身吊帶，衩跟外裙',icon:'cheongsam',apply:s=>{s.underwear='slip';s.underwearColor='#ffffff';s.underwearLace=true;s.safetyShorts=false;}},
+  {v:'safety',label:'安全褲',en:'Safety Shorts',desc:'最安心，校園日常',icon:'plain',apply:s=>{s.underwear='safety';s.underwearColor='#ffffff';s.underwearLace=false;s.safetyShorts=true;}},
+  {v:'camisole',label:'連身襯裙',en:'Camisole Slip',desc:'無衩貼身，保暖順滑',icon:'changshan',apply:s=>{s.underwear='camisole';s.underwearColor='#f7ead9';s.underwearLace=true;s.safetyShorts=false;}}]},
+{id:'shoe',phase:'第十二步 · 內搭',pose:'fit',q:'配咩鞋？',en:'Shoes?',
+ say:()=>'打底定咗，配鞋。鞋跟高度會影響衣長感覺，試身一定要著住對鞋試。',
+ teach:'高跟拉長比例，衣長要預埋跟高；低跟舒服企得耐；平底就最日常。',
+ options:()=>[
+  {v:'high',label:'高跟鞋',en:'High Heels',desc:'拉長比例，晚裝感',icon:'shoe',apply:s=>{s.shoe='high';s.shoeColor='#1c1a1a';}},
+  {v:'low',label:'低跟鞋',en:'Low Heels',desc:'舒服穩陣，企得耐',icon:'shoe',apply:s=>{s.shoe='low';s.shoeColor='#1c1a1a';}},
+  {v:'none',label:'平底鞋',en:'Flat Shoes',desc:'日常輕鬆（模擬器赤足預覽）',icon:'shoe',apply:s=>{s.shoe='none';}}]},
+{id:'fitting',phase:'第十三步 · 試身',pose:'fit',q:'試身喇！著上身感覺點？',en:'Fitting — how does it feel?',
+ say:()=>'嚟，試身。企直、行兩步、坐低再起身——領口勒唔勒？衩口扯唔扯？腰位鬆唔鬆？',
+ teach:'試身唔好淨係企定：坐低時前片要順襬、雙腿併攏或斜放，起身扶住衫側。邊度唔啱，師傅即刻改。',
+ options:()=>[
+  {v:'perfect',label:'剛剛好',en:'Perfect Fit',desc:'貼身舒服，唔使改',icon:'sparkle',apply:()=>{}},
+  {v:'looser',label:'鬆一點',en:'A Little Looser',desc:'腰臀放鬆少少，坐得舒服',icon:'cloud',apply:s=>{s.ease=(s.ease||5)+2;}},
+  {v:'closer',label:'貼一點',en:'A Little Closer',desc:'再收少少，曲線更分明',icon:'cheongsam',apply:s=>{s.ease=Math.max(1,(s.ease||5)-2);}}]}
+];
+
+const BASE={type:'cheongsam',fit:'regular',length:118,hem:'straight',ease:5,
+ height:160,bust:86,waist:68,hip:92,shoulder:38,neck:34,
+ slit:35,slitSides:'both',slitShape:'curved',slitReinforce:true,slitPiping:true,
+ fabric:'silk',baseColor:'#7a1f2b',sheen:55,stiffness:35,elasticity:10,lining:true,liningColor:'#f5ead6',
+ collar:'standard',collarH:4.5,collarStiff:70,collarPiping:true,
+ sleeve:'cross',sleeveLen:22,sleeveW:100,cuffPiping:true,
+ placket:'slant',pipingRows:1,pipingW:6,pipingColor:'#c9a45c',pipingEdge:'thin',laceTrim:false,embroidery:false,embroideryPos:'chest',
+ closure:'frog',frogStyle:'bar',frogCount:5,frogSize:100,frogColor:'#c9a45c',frogMaterial:'cord',frogPos:'placket',frogSide:'right',
+ belt:false,beltColor:'#2b231c',pockets:false,safetyShorts:false,underwear:'slip',underwearColor:'#ffffff',underwearLace:true,underPreview:false,
+ shoe:'high',shoeColor:'#1c1a1a',face:'face',
+ patScale:4,patRot:0,patOX:0,patOY:0,patOpacity:85,patBlend:'source-over',patMode:'tile',
+ pose:'stand',backHem:'sweep',patternName:'素色 Plain',
+ burstAction:'lateral',burstAmp:60,burstSpec:55,burstFreq:0.8,burstForce:55,burstReps:20,
+ burstSlitPos:0,burstThigh:100,burstStrength:100,burstStitch:'triangle',burstSpeed:1,
+ burstSeedMode:'seeded',burstSeed:7,pattern:'plain'};
+
+let answers={},stepIdx=0,resumed=false;
+function activeSteps(){return STEPS.filter(st=>!st.when||st.when(answers));}
+function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({answers,stepIdx}));}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');
+ if(d&&d.answers&&Object.keys(d.answers).length){answers=d.answers;stepIdx=Math.max(0,d.stepIdx|0);resumed=true;}}catch(e){}}
+function buildState(){const s={...BASE};
+ for(const st of activeSteps()){const v=answers[st.id];if(v===undefined)continue;
+  const opt=st.options(answers).find(o=>String(o.v)===String(v));if(opt)opt.apply(s,answers);}
+ return s;}
+function esc(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+function render(){
+ const steps=activeSteps();
+ stepIdx=Math.min(stepIdx,steps.length);
+ const stage=$('#stage');
+ $('#btnBack').disabled=stepIdx===0;
+ if(stepIdx>=steps.length){renderFinal(steps);return;}
+ const st=steps[stepIdx];
+ $('#phaseLabel').innerHTML=`<strong>${esc(st.phase)}</strong>`;
+ $('#stepCount').textContent=`第 ${stepIdx+1} / ${steps.length} 步 · Step ${stepIdx+1} of ${steps.length}`;
+ $('#progressFill').style.width=(stepIdx/steps.length*100)+'%';
+ const opts=st.options(answers);
+ stage.innerHTML=`<div class="fadeIn">
+  <div class="masterBox">${masterSVG(st.pose)}<div class="masterName">陳師傅 · MASTER CHAN</div></div>
+  <div class="speech">${esc(st.say(answers))}</div>
+  <div class="phase">${esc(st.phase)}</div>
+  <h2 class="question">${esc(st.q)}</h2>
+  <div class="questionEn">${esc(st.en)}</div>
+  <p class="teach">${esc(st.teach)}</p>
+  <div class="options" role="group" aria-label="${esc(st.q)}">
+  ${opts.map((o,i)=>`<button type="button" class="opt${String(answers[st.id])===String(o.v)?' selected':''}" data-i="${i}">
+    ${o.swatch?`<span class="swatch" style="background:${esc(o.swatch)}"></span>`:`<span class="optIcon">${garmentIcon(o.icon)}</span>`}
+    <strong>${esc(o.label)}</strong><span class="optEn">${esc(o.en)}</span>
+    ${o.desc?`<span class="optDesc">${esc(o.desc)}</span>`:''}</button>`).join('')}
+  </div></div>`;
+ stage.querySelectorAll('.opt').forEach(btn=>btn.onclick=()=>{
+  const o=opts[+btn.dataset.i];
+  answers[st.id]=o.v;save();
+  stage.querySelectorAll('.opt').forEach(b=>b.classList.remove('selected'));
+  btn.classList.add('selected');
+  setTimeout(()=>{stepIdx++;save();render();
+   document.querySelector('.progressWrap').scrollIntoView({behavior:reduced?'auto':'smooth',block:'start'});},reduced?0:280);
+ });
+ const first=stage.querySelector('.opt.selected')||stage.querySelector('.opt');
+ if(first&&document.activeElement&&document.activeElement.classList.contains('opt'))first.focus();
+}
+function summaryRows(s){
+ const L={type:{changshan:'長衫',cheongsam:'旗袍'},fit:{tight:'貼身',regular:'合身',loose:'寬鬆'},
+  fabric:{silk:'真絲',brocade:'織錦緞',cotton:'棉',linen:'麻',velvet:'絲絨',school:'校服棉混紡',stretch:'彈力緞',wool:'羊毛呢'},
+  collar:{standard:'標準立領',round:'圓領',yuanbao:'元寶領',high:'高領',drop:'水滴領',square:'方領',low:'低領',v:'V領',none:'無領'},
+  sleeve:{short:'短袖',cross:'十字袖',threequarter:'七分袖',long:'長袖',cap:'蓋袖',sleeveless:'無袖',flare:'喇叭袖',puff:'泡泡袖'},
+  placket:{slant:'斜襟',square:'方襟',round:'圓襟',double:'雙襟',straight:'直襟',pipa:'琵琶襟',ruyi:'如意襟',none:'無襟'},
+  closure:{frog:'傳統花鈕',hiddenFrog:'隱藏花鈕',metal:'金屬暗扣＋隱形拉鏈',backZip:'背部拉鏈',backButtons:'背部鈕扣'},
+  frogStyle:{bar:'一字扣',ruyi:'如意結',endless:'盤長結',leaf:'枝葉型',huiwen:'回紋／方形',gourd:'葫蘆',butterfly:'蝴蝶',plum:'梅花',shou:'壽字',doublejoy:'雙喜'},
+  underwear:{slip:'開衩襯裙（全身吊帶）',safety:'安全褲',camisole:'連身襯裙',braBriefs:'內衣褲',none:'無'},
+  shoe:{high:'高跟鞋',low:'低跟鞋',none:'平底鞋'}};
+ const occ={daily:'日常出街',wedding:'婚嫁喜慶',school:'校園校服'}[answers.occasion]||'—';
+ const deco=s.embroidery?'胸前刺繡':s.laceTrim?'蕾絲花邊':(s.pipingRows>=2?'精緻緄邊':'幼緄邊');
+ const slitSide={both:'雙側',right:'單側（穿著者右）',left:'單側（穿著者左）',none:'無開衩'}[s.slitSides];
+ return [['款式',`${L.type[s.type]} · ${occ}`],
+  ['量身',`身高 ${s.height} cm · 三圍 ${s.bust}／${s.waist}／${s.hip} · 肩 ${s.shoulder} · 頸 ${s.neck}`],
+  ['合身',`${L.fit[s.fit]}（鬆量約 ${s.ease} cm）`],
+  ['布料',`${L.fabric[s.fabric]||s.fabric} · ${s.baseColor} · ${s.patternName}`],
+  ['衣長',`${s.length} cm`],
+  ['領袖襟',`${L.collar[s.collar]} ${s.collarH} cm · ${L.sleeve[s.sleeve]} · ${L.placket[s.placket]}`],
+  ['扣合',L.closure[s.closure]+(s.closure==='frog'?`（${L.frogStyle[s.frogStyle]} × ${s.frogCount}）`:'')],
+  ['開衩',`${slitSide} · 衩長 ${s.slit} cm · 弧形撇衩 · 衩頭加固`],
+  ['裝飾',deco],
+  ['內搭與鞋',`${L.underwear[s.underwear]} · ${L.shoe[s.shoe]}`]];
+}
+function designObject(name){
+ const s=buildState();const pat=s.pattern||'plain';delete s.pattern;
+ return{id:'d'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),
+  name:name||'工作坊作品',createdAt:Date.now(),updatedAt:Date.now(),state:s,
+  pattern:{preset:pat,image:null,patternName:PATTERN_NAMES[pat]||s.patternName},
+  brush:{color:'#c9a45c',size:8,mirror:false}};
+}
+function encodeDesign(d){
+ const json=JSON.stringify({state:d.state,pattern:d.pattern});
+ const b64=btoa(unescape(encodeURIComponent(json)));
+ return b64.replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+function renderFinal(steps){
+ const s=buildState();
+ $('#phaseLabel').innerHTML='<strong>完成 · 試身完成</strong>';
+ $('#stepCount').textContent=`完成 · Done`;
+ $('#progressFill').style.width='100%';
+ const typeName=s.type==='changshan'?'長衫':'旗袍';
+ const comment=answers.occasion==='wedding'
+  ?`好喇，呢件${typeName}隆重得嚟唔浮誇，領口企、衩頭穩，影相一定好睇。著之前記得順襬、併攏雙腿坐，師傅包你靚。`
+  :answers.occasion==='school'
+  ?`好喇，呢件校服${typeName}乾淨企理，坐低記得掃裙壓穩下襬，雙腿併攏。著住佢返學，精神晒。`
+  :`好喇，呢件${typeName}貼身舒服，行路坐低都自在。記住師傅教嘅：撥攏前片、壓穩下襬、雙腿併攏或斜放，優雅就係咁嚟。`;
+ $('#stage').innerHTML=`<div class="fadeIn">
+  <div class="masterBox">${masterSVG('final')}<div class="masterName">陳師傅 · MASTER CHAN</div></div>
+  <div class="speech">${esc(comment)}</div>
+  <div class="phase">完成揭曉 · Your Garment</div>
+  <h2 class="question">你嘅${typeName}做好喇！</h2>
+  <div class="questionEn">Made step by step, just for you</div>
+  <div class="summary"><h2>作品規格 Summary</h2><table>
+  ${summaryRows(s).map(([k,v])=>`<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}
+  </table></div>
+  <div class="nameRow"><label for="designName">作品名 Design name</label>
+  <input id="designName" maxlength="40" value="工作坊${typeName}"></div>
+  <div class="wsNav">
+   <a class="wsBtn primary" id="btnSim" href="#">喺設計模擬器睇 3D →</a>
+   <button class="wsBtn" id="btnSave" type="button">儲存到我的設計</button>
+   <button class="wsBtn" id="btnDownload" type="button">下載設計 JSON</button>
+   <button class="wsBtn" id="btnAgain" type="button">再做一件</button>
+  </div>
+  <p class="saveNote" id="saveNote"></p></div>`;
+ const name=()=>($('#designName').value.trim()||'工作坊作品').slice(0,40);
+ const updateLink=()=>{$('#btnSim').href='../simulator/?design='+encodeDesign(designObject(name()));};
+ updateLink();$('#designName').addEventListener('input',updateLink);
+ $('#btnSave').onclick=()=>{
+  try{const raw=localStorage.getItem(MY_KEY);let list=[];
+   if(raw){const d=JSON.parse(raw);list=Array.isArray(d)?d:(d.designs||[]);}
+   list.unshift(designObject(name()));
+   localStorage.setItem(MY_KEY,JSON.stringify({version:1,designs:list}));
+   $('#saveNote').textContent='已儲存到「我的設計」，去設計模擬器就搵到。Saved to My Designs in the simulator.';
+  }catch(e){$('#saveNote').textContent='儲存失敗（空間不足），請下載 JSON 備份。Save failed — download the JSON instead.';}
+ };
+ $('#btnDownload').onclick=()=>{
+  const blob=new Blob([JSON.stringify({app:'cheongsam-maker',version:1,
+   exportedAt:new Date().toISOString(),designs:[designObject(name())]},null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='cheongsam-workshop-design.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+ };
+ $('#btnAgain').onclick=restart;
+}
+function restart(){answers={};stepIdx=0;resumed=false;$('#resumeNote').textContent='';
+ try{localStorage.removeItem(SAVE_KEY);}catch(e){}render();
+ window.scrollTo({top:0,behavior:reduced?'auto':'smooth'});}
+$('#btnBack').onclick=()=>{if(stepIdx>0){stepIdx--;save();render();}};
+$('#btnRestart').onclick=restart;
+load();
+if(resumed&&stepIdx>0)$('#resumeNote').textContent='已幫你接返上次嘅進度，唔想繼續可以按「重新開始」。Resumed where you left off.';
+render();
+window.__workshop={get answers(){return answers;},get stepIdx(){return stepIdx;},
+ steps:()=>activeSteps().map(s=>s.id),buildState,designObject,encodeDesign,restart};
+</script>
+</body>
+</html>

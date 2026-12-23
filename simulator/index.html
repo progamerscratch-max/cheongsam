@@ -153,7 +153,7 @@ footer a{color:var(--gold)}
 </script>
 </head>
 <body>
-<nav class="mnav" aria-label="博物館導覽 Museum"><a class="brand" href="../">長衫旗袍博物館<small>Changshan &amp; Qipao Museum · EdU Space</small></a><a class="pill" href="../">博物館首頁</a><a class="pill" href="../changshan/">長衫</a><a class="pill" href="../qipao/">旗袍</a><a class="pill" href="../school-uniform/">校服</a><a class="pill" href="../simulator/" aria-current="page">設計模擬器</a></nav>
+<nav class="mnav" aria-label="博物館導覽 Museum"><a class="brand" href="../">長衫旗袍博物館<small>Changshan &amp; Qipao Museum · EdU Space</small></a><a class="pill" href="../">博物館首頁</a><a class="pill" href="../changshan/">長衫</a><a class="pill" href="../qipao/">旗袍</a><a class="pill" href="../school-uniform/">校服</a><a class="pill" href="../workshop/">工作坊</a><a class="pill" href="../simulator/" aria-current="page">設計模擬器</a></nav>
 <header>
 <div class="en">Changshan &amp; Qipao Museum · Design Simulator</div>
 <h1>長衫旗袍設計模擬器</h1>
@@ -470,7 +470,7 @@ footer a{color:var(--gold)}
 
 
 </main>
-<footer><p>長衫旗袍博物館 · EdU Space<br><a href="../">博物館首頁</a> · <a href="../changshan/">長衫</a> · <a href="../qipao/">旗袍</a> · <a href="../school-uniform/">校服</a> · <a href="../simulator/">設計模擬器</a><br>布料物理模擬由 <a href="https://github.com/scottstts/NeDO-Web-Sim" target="_blank" rel="noopener">NeDO-Web-Sim</a>（Apache-2.0）提供；3D 由 Three.js 渲染。花紋 AI 生成經使用者自備的 Gemini API key 直接呼叫 Google API。<br>本館為設計與教學工具，尺寸與風險指標僅供參考，訂製前請與裁縫師傅確認。</p></footer>
+<footer><p>長衫旗袍博物館 · EdU Space<br><a href="../">博物館首頁</a> · <a href="../changshan/">長衫</a> · <a href="../qipao/">旗袍</a> · <a href="../school-uniform/">校服</a> · <a href="../workshop/">工作坊</a> · <a href="../simulator/">設計模擬器</a><br>布料物理模擬由 <a href="https://github.com/scottstts/NeDO-Web-Sim" target="_blank" rel="noopener">NeDO-Web-Sim</a>（Apache-2.0）提供；3D 由 Three.js 渲染。花紋 AI 生成經使用者自備的 Gemini API key 直接呼叫 Google API。<br>本館為設計與教學工具，尺寸與風險指標僅供參考，訂製前請與裁縫師傅確認。</p></footer>
 
 <script type="module">
 import * as THREE from 'three';
@@ -6103,6 +6103,34 @@ presetPattern('peony');syncInputs();buildBurstOverlay();rebuild();updateBurstUI(
 try{let _p=new URLSearchParams(location.search).get('preset');
 if(_p==='truelight')_p='school';
 if(_p&&PRESETS[_p]){const _b=[...$$('#presets button')].find(b=>b.dataset.preset===_p);if(_b)_b.click();}}catch(e){}
+/* Workshop handoff: ../simulator/?design=<base64url JSON {state,pattern}>
+   Validated through cleanDesign, enums checked, numbers clamped. */
+try{const _d=new URLSearchParams(location.search).get('design');
+if(_d&&_d.length<20000){
+ const _json=decodeURIComponent(escape(atob(_d.replace(/-/g,'+').replace(/_/g,'/'))));
+ const _raw=JSON.parse(_json);
+ const _design=cleanDesign({name:'工作坊作品',state:_raw.state,pattern:_raw.pattern});
+ if(_design){const _st=_design.state;
+  const _enums={type:['changshan','cheongsam'],fit:['loose','regular','tight'],
+   hem:['straight','arc','wave'],slitSides:['both','left','right','none'],
+   slitShape:['curved','straight'],collar:Object.keys(LABELS.collar),
+   sleeve:Object.keys(LABELS.sleeve),placket:Object.keys(LABELS.placket),
+   closure:Object.keys(LABELS.closure),frogStyle:Object.keys(LABELS.frogStyle),
+   frogMaterial:Object.keys(LABELS.frogMaterial),frogPos:Object.keys(LABELS.frogPos),
+   embroideryPos:Object.keys(LABELS.embroideryPos),shoe:Object.keys(LABELS.shoe),
+   pipingEdge:['none','thin','thick']};
+  for(const k in _enums)if(!_enums[k].includes(_st[k]))_st[k]=STATE_DEFAULTS[k];
+  const _ranges={length:[60,160],ease:[0,20],height:[130,200],bust:[60,140],waist:[45,130],
+   hip:[60,150],shoulder:[28,55],neck:[25,50],slit:[0,80],sheen:[0,100],stiffness:[0,100],
+   elasticity:[0,100],collarH:[0,10],collarStiff:[0,100],sleeveLen:[0,70],sleeveW:[50,160],
+   pipingRows:[0,3],pipingW:[0,15],frogCount:[0,12],frogSize:[40,200],
+   patScale:[.5,12],patRot:[-180,180],patOX:[-256,256],patOY:[-256,256],patOpacity:[0,100]};
+  for(const k in _ranges)if(Number.isFinite(+_st[k]))
+   _st[k]=Math.min(_ranges[k][1],Math.max(_ranges[k][0],+_st[k]));
+  for(const k of['baseColor','pipingColor','frogColor','liningColor','beltColor','shoeColor'])
+   if(!/^#[0-9a-f]{6}$/i.test(_st[k]||''))_st[k]=STATE_DEFAULTS[k];
+  applyDesign(_design);
+ }}}catch(e){}
 </script>
 </body>
 </html>

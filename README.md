@@ -6,6 +6,7 @@ EdU Space 的長衫旗袍博物館（GitHub Pages 靜態站，無需 build step�
 - `/changshan/` — 長衫展廳：特點與歷史、製作方法、「量身、刮漿、熨拔定型到立體領口縫製」、優雅坐姿、保養。
 - `/qipao/` — 旗袍展廳：特點與海派歷史、布料花紋、開衩撇衩與坐姿、爆衩與走光風險。
 - `/school-uniform/` — 校服展廳：香港校服長衫歷史、底裙與安全褲、開衩穿著、校園坐姿、五款校服長衫預設（真光、培道夏季／冬季、協恩、聖士提反，深連結 `../simulator/?preset=school|pooito-summer|pooito-winter|heepyunn|ststephens`，真光別名 `truelight`）。
+- `/workshop/` — 工作坊：陳師傅（女長衫師傅）逐步引導製作，置中大字、每步一至三個選項，由揀款、量身、選布、刮漿、打版剪裁、熨拔定型、立體領口縫製、衩頭加固、內搭到試身完成；進度存 localStorage 可續做，完成後以 `?design=` 深連結到模擬器睇 3D，亦可儲存到「我的設計」或下載 JSON。
 - `/simulator/` — 設計模擬器：原模擬器完整遷移（客製化、花紋工作室、Gemini、NeDO、爆衩模擬、我的設計 localStorage key 不變），支援 `?preset=school`（真光長衫校服，別名 `truelight`）`|pooito-summer|pooito-winter|heepyunn|ststephens|shanghai|wedding|modern|summer` 深連結。
 - 共用 `assets/museum.css` 博物館導覽與版式；附 `sitemap.xml`、`robots.txt`、`.nojekyll`。部署時上傳整個資料夾內容到 repo 根目錄。
 

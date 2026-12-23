@@ -1,12 +1,13 @@
 # 長衫旗袍博物館 Changshan & Qipao Museum (EdU Space)
 
-> A Traditional Chinese online museum for changshan （長衫） and qipao/cheongsam （旗袍）, with three exhibition halls and a 3D design simulator. Live: https://www.cheongsam.eduspace.space/
+> A Traditional Chinese online museum for changshan （長衫） and qipao/cheongsam （旗袍）, with three exhibition halls, a guided workshop and a 3D design simulator. Live: https://www.cheongsam.eduspace.space/
 
 ## Site structure
 - Museum home: https://www.cheongsam.eduspace.space/ — hall entrances, 長衫 vs 旗袍 comparison, highlights, timeline. Old single-page anchors redirect to the new pages.
 - 長衫 Changshan hall: https://www.cheongsam.eduspace.space/changshan/ — characteristics/history, making methods, collar workflow 量身、刮漿、熨拔定型到立體領口縫製 (#collarWorkflow), elegant sitting (#sitting), care.
 - 旗袍 Qipao hall: https://www.cheongsam.eduspace.space/qipao/ — characteristics/Shanghai history, fabrics & patterns, slit/撇衩 & sitting, 爆衩/走光 risk (#risk).
 - 校服 School uniform hall: https://www.cheongsam.eduspace.space/school-uniform/ — Hong Kong school changshan, white underskirt/safety shorts, slit wear, school sitting, five simulator school-uniform preset deep links: 真光 True Light (?preset=school, alias truelight), 培道夏季 Pooi To Summer (?preset=pooito-summer), 培道冬季 Pooi To Winter (?preset=pooito-winter), 協恩 Heep Yunn (?preset=heepyunn), 聖士提反 St. Stephen’s Girls’ (?preset=ststephens).
+- 工作坊 Workshop: https://www.cheongsam.eduspace.space/workshop/ — guided step-by-step making with 陳師傅 Master Chan (female changshan master, inline-SVG poses: measuring/cutting/ironing/sewing/fitting): one centred large-type question per step, only 1–3 options each, through 揀款/場合 → 量身 (height/body/fit deriving bust/waist/hip/shoulder/neck) → 選布/顏色/花紋 → 刮漿 → 打版剪裁 (length/collar/sleeve) → 襟/扣合/花鈕款 → 開衩 → 裝飾 → 熨拔定型 → 立體領口縫製 (collar height) → 上袖合身 → 衩頭加固 → 內搭/鞋 → 試身調整 → final summary with 師傅評語. Options adapt to occasion (daily/wedding/school). Progress persists in localStorage (cheongsamWorkshop.v1, resumable); final design opens in the simulator via ?design=<base64url JSON> (validated/clamped), can be saved to My Designs (cheongsamMyDesigns.v1) or downloaded as design JSON.
 - 設計模擬器 Design simulator: https://www.cheongsam.eduspace.space/simulator/ — the full 3D simulator (details below); deep links ?preset=school (真光長衫校服 True Light; alias truelight)|pooito-summer|pooito-winter|heepyunn|ststephens|shanghai|wedding|modern|summer.
 
 ---

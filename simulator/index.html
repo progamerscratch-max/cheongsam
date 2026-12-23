@@ -187,7 +187,7 @@ footer a{color:var(--gold)}
 <div class="card">
 <h2 style="color:var(--gold);margin-top:0">款式預設 Presets</h2>
 <div class="toolbar" id="presets">
-<button data-preset="school">香港校服長衫 School（粉藍）</button>
+<button data-preset="school">真光長衫校服 True Light（粉藍）</button>
 <button data-preset="shanghai">經典海派旗袍 Shanghai</button>
 <button data-preset="wedding">婚嫁紅織錦 Wedding</button>
 <button data-preset="modern">現代極簡暗扣款 Modern</button>
@@ -233,7 +233,7 @@ footer a{color:var(--gold)}
 <details open><summary>開衩 Side Slit</summary><div class="sec"><div class="grid">
 <label>開衩長度 Slit length <span class="val" data-val="slit"></span><input type="range" data-k="slit" min="0" max="70" step="1" value="38"></label>
 <label>開衩預設 Slit preset<select id="slitPreset"><option value="">自訂 Custom</option><option value="15">低衩 Low（膝下至膝上）</option><option value="35">中衩 Mid（大腿中段）</option><option value="55">高衩 High（近胯）</option></select></label>
-<label>開衩側 Sides<select data-k="slitSides"><option value="both">雙側</option><option value="left">單側（左）</option><option value="right">單側（右）</option><option value="none">無開衩</option></select></label>
+<label>開衩側（穿著者左／右）Slit side (wearer's left/right)<select data-k="slitSides"><option value="both">雙側 Both</option><option value="right">單側（穿著者右）Right (wearer's right)</option><option value="left">單側（穿著者左）Left (wearer's left)</option><option value="none">無開衩 None</option></select></label>
 <label>衩形 Shape<select data-k="slitShape"><option value="curved">弧形撇衩（拔衩效果）</option><option value="straight">直線</option></select></label>
 <label class="check"><input type="checkbox" data-k="slitReinforce" checked>衩頭三角套結加固 Slit-top bar tack</label>
 <label class="check"><input type="checkbox" data-k="slitPiping" checked>衩邊緄邊 Slit piping</label>
@@ -500,7 +500,7 @@ chiffon:{spec:.06,sheenAmt:.55,sheenRough:.50,bump:'crepe',bumpScale:.04,clear:0
 stretch:{spec:.085,sheenAmt:.66,sheenRough:.47,bump:'twill',bumpScale:.04,clear:.05,opacity:1},
 school:{spec:.06,sheenAmt:.12,sheenRough:.85,bump:'plain',bumpScale:.07,clear:0,opacity:1}};
 const LABELS={type:{cheongsam:'旗袍',changshan:'長衫'},fit:{loose:'寬鬆',regular:'合身',tight:'貼身'},
-hem:{straight:'平直',arc:'圓弧',wave:'波浪'},slitSides:{both:'雙側',left:'單側（左）',right:'單側（右）',none:'無開衩'},
+hem:{straight:'平直',arc:'圓弧',wave:'波浪'},slitSides:{both:'雙側',left:'單側（穿著者左）',right:'單側（穿著者右）',none:'無開衩'},
 slitShape:{curved:'弧形撇衩',straight:'直線'},
 collar:{standard:'標準立領',round:'圓領',square:'方領',yuanbao:'元寶領',low:'低領',high:'高領',v:'V領',drop:'水滴領',none:'無領'},
 sleeve:{cross:'十字袖',long:'長袖',short:'短袖',threequarter:'七分袖',sleeveless:'無袖',cap:'蓋袖',flare:'喇叭袖',puff:'泡泡袖'},
@@ -1916,8 +1916,12 @@ function slitHalfAt(depth){
    :.045+.105*Math.pow(Math.min(1,d/.20),.5);
  return S.slitShape==='curved'?.040+.420*e
   :.060+.130*Math.pow(Math.min(1,d/.20),.5);}
+/* Slit side is the WEARER's left/right, same convention as frog
+   side: front theta=0 faces +Z toward the observer, so theta=+PI/2
+   (+X) is the observer's right but the wearer's LEFT, and the
+   wearer's right slit sits at theta=-PI/2 (observer's left). */
 function slitSidesList(){return S.slitSides==='both'?[Math.PI/2,-Math.PI/2]
- :S.slitSides==='right'?[Math.PI/2]:S.slitSides==='left'?[-Math.PI/2]:[];}
+ :S.slitSides==='right'?[-Math.PI/2]:S.slitSides==='left'?[Math.PI/2]:[];}
 function surf(theta,y,off=0,plain=false){const[rx,rz]=radiiAt(y);
  const si=Math.sin(theta),co=Math.cos(theta);
  const yy=Y();
@@ -2138,7 +2142,7 @@ function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY();
  const slitTop=bot+slitEff()/100;
  const sideEnabled=th=>{const dR=Math.abs(Math.atan2(Math.sin(th-Math.PI/2),Math.cos(th-Math.PI/2)));
   const dL=Math.abs(Math.atan2(Math.sin(th+Math.PI/2),Math.cos(th+Math.PI/2)));
-  return{dist:Math.min(S.slitSides==='both'||S.slitSides==='right'?dR:9,S.slitSides==='both'||S.slitSides==='left'?dL:9)};};
+  return{dist:Math.min(S.slitSides==='both'||S.slitSides==='left'?dR:9,S.slitSides==='both'||S.slitSides==='right'?dL:9)};}; /* wearer convention: left=+PI/2, right=-PI/2 */
  const tris=[];
  /* Parametric midpoint cache shared by slit-boundary, chair and leg
     subdivision: midpoint vertices lie on the same smooth drape
@@ -4674,7 +4678,7 @@ function buildAccessories(){disposeGroup(accessories);const yy=Y();
      gap between piping and leg reads as lining, not black void/frame. */
   const uMat=new THREE.MeshStandardMaterial({color:new THREE.Color(S.liningColor).multiplyScalar(.52),
    roughness:.85,side:THREE.DoubleSide});
-  const uSides=S.slitSides==='both'?[Math.PI/2,-Math.PI/2]:[S.slitSides==='right'?Math.PI/2:-Math.PI/2];
+  const uSides=slitSidesList();
   for(const side of uSides){const rowsU=14,colsU=10,posU=[],idxU=[];
    for(let r=0;r<=rowsU;r++){const f=r/rowsU,y=hemY()+S.slit/100*(1-f);
     const half=(S.slitShape==='curved'?.13+.33*f:.19)-.04;
@@ -5143,16 +5147,22 @@ $('#slitPreset').onchange=e=>{if(e.target.value){S.slit=+e.target.value;syncInpu
 $('#unitCm').onclick=()=>{unit='cm';$('#unitCm').classList.add('on');$('#unitIn').classList.remove('on');syncInputs();};
 $('#unitIn').onclick=()=>{unit='in';$('#unitIn').classList.add('on');$('#unitCm').classList.remove('on');syncInputs();};
 const PRESETS={
- school:{type:'changshan',fit:'regular',length:108,hem:'straight',ease:6,
-  height:163,bust:86,waist:68,hip:92,shoulder:38,neck:34,shoe:'high',shoeColor:'#1c1a1a',
-  slit:37,slitSides:'both',slitShape:'curved',slitReinforce:false,slitPiping:false,
+ /* 真光長衫校服: user's uploaded True Light design, every field exact */
+ school:{type:'cheongsam',fit:'regular',length:93,hem:'straight',ease:6,
+  height:163,bust:86,waist:68,hip:92,shoulder:38,neck:34,
+  slit:20,slitSides:'both',slitShape:'curved',slitReinforce:false,slitPiping:false,
   fabric:'school',baseColor:'#8fc7f2',sheen:12,stiffness:50,elasticity:6,lining:true,liningColor:'#ffffff',
-  collar:'round',collarH:4,collarStiff:70,collarPiping:true,
-  sleeve:'cap',sleeveLen:2,sleeveW:98,cuffPiping:false,
-  placket:'slant',pipingRows:0,pipingW:6,pipingColor:'#ffffff',laceTrim:false,embroidery:false,embroideryPos:'chest',
-  closure:'hiddenFrog',frogStyle:'bar',frogCount:5,frogSize:100,frogColor:'#8fc7f2',frogMaterial:'cord',frogPos:'waist',frogSide:'right',face:'face',
-  belt:false,beltColor:'#2b231c',pockets:true,safetyShorts:true,underwear:'safety',underwearColor:'#ffffff',underwearLace:false,
-  patScale:4,patRot:0,patOX:0,patOY:0,pattern:'plain'},
+  collar:'drop',collarH:5.5,collarStiff:70,collarPiping:true,
+  sleeve:'short',sleeveLen:2,sleeveW:98,cuffPiping:false,
+  placket:'slant',pipingRows:0,pipingW:6,pipingColor:'#ffffff',pipingEdge:'thin',laceTrim:false,embroidery:false,embroideryPos:'chest',
+  closure:'hiddenFrog',frogStyle:'bar',frogCount:5,frogSize:100,frogColor:'#8fc7f2',frogMaterial:'cord',frogPos:'waist',frogSide:'right',
+  belt:false,beltColor:'#2b231c',pockets:true,safetyShorts:true,underwear:'safety',underwearColor:'#ffffff',underwearLace:false,underPreview:false,
+  shoe:'high',shoeColor:'#1c1a1a',face:'face',
+  patScale:4,patRot:0,patOX:0,patOY:0,patOpacity:85,patBlend:'source-over',patMode:'tile',
+  pose:'stand',backHem:'sweep',
+  burstAction:'lateral',burstAmp:60,burstSpec:55,burstFreq:0.8,burstForce:55,burstReps:20,
+  burstSlitPos:0,burstThigh:100,burstStrength:100,burstStitch:'bartack',burstSpeed:1,
+  burstSeedMode:'seeded',burstSeed:7,pattern:'plain'},
  shanghai:{type:'cheongsam',fit:'tight',length:128,hem:'straight',ease:2.5,slit:48,fabric:'silk',baseColor:'#14532d',
   pipingColor:'#c9a45c',pipingRows:2,collar:'high',collarH:4.6,sleeve:'short',sleeveLen:16,placket:'slant',
   closure:'frog',frogStyle:'ruyi',frogSide:'right',face:'face',frogCount:6,frogSize:100,frogColor:'#c9a45c',embroidery:false,belt:false,pockets:false,laceTrim:false,safetyShorts:false,underwear:'braBriefs',underwearColor:'#1c1a1a',underwearLace:true,shoe:'high',shoeColor:'#1c1a1a',patScale:4.2,pattern:'peony'},
@@ -5168,7 +5178,7 @@ const PRESETS={
 $$('#presets button').forEach(b=>b.onclick=()=>{const p={...PRESETS[b.dataset.preset]};
   const pat=p.pattern;delete p.pattern;Object.assign(S,p);S.underPreview=false;if(p.pipingEdge===undefined)S.pipingEdge='thin';delete S.thickLine;
   const f=FABRICS[S.fabric];S.sheen=f.sheen;S.stiffness=f.stiff;S.elasticity=f.elas;
-  syncInputs();presetPattern(pat);rebuild();});
+  syncInputs();presetPattern(pat);if(p.pose)applyPose(p.pose);else rebuild();updateBurstUI();});
 
 /* ---------- 我的設計 My Designs (saved like presets) ----------
    Full state (S incl. frogSide/pose/backHem) + pattern (preset key
@@ -5601,8 +5611,8 @@ function updateBurstOverlay(){
  const show=burst.active&&!S.underPreview;
  burstGroup.visible=show;if(!show)return;
  const m=burstModel();burst.strainCache=m.strain;
- const sides=S.slitSides==='both'?[-1,1]:S.slitSides==='left'?[-1]:
-  S.slitSides==='right'?[1]:[];
+ const sides=S.slitSides==='both'?[-1,1]:S.slitSides==='left'?[1]:
+  S.slitSides==='right'?[-1]:[]; /* wearer convention, as slitSidesList */
  const heat=clamp(m.strain*burst.k,0,1.8);
  burstHeat.forEach(disc=>{const sd=disc.userData.side;
   disc.visible=sides.includes(sd)&&heat>.12;
@@ -5781,8 +5791,10 @@ window.__cheongsam={S,burst,burstModel,burstPlay,burstRepair,updateBurstUI,
  burstTick,rebuild,setBurst:(patch)=>{Object.assign(S,patch);burst.active=true;burstSetPose();
   updateBurstOverlay();updateBurstUI();}};
 presetPattern('peony');syncInputs();buildBurstOverlay();rebuild();updateBurstUI();
-/* Museum deep link: ../simulator/?preset=school (also shanghai/wedding/modern/summer) */
-try{const _p=new URLSearchParams(location.search).get('preset');
+/* Museum deep link: ../simulator/?preset=school (真光長衫校服; alias truelight;
+   also shanghai/wedding/modern/summer) */
+try{let _p=new URLSearchParams(location.search).get('preset');
+if(_p==='truelight')_p='school';
 if(_p&&PRESETS[_p]){const _b=[...$$('#presets button')].find(b=>b.dataset.preset===_p);if(_b)_b.click();}}catch(e){}
 </script>
 </body>

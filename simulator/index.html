@@ -319,12 +319,12 @@ footer a{color:var(--gold)}
 <option value="none">無 None</option>
 <option value="braBriefs">內衣褲 Bra + briefs</option>
 <option value="safety">安全褲 Safety shorts（防走光建議）</option>
-<option value="slip">襯裙 Half slip（底裙）</option>
+<option value="slip">開衩襯裙 Slit half slip（底裙）</option>
 <option value="camisole">連身襯裙 Camisole slip</option></select></label>
 <label>內衣顏色 Colour<input type="color" data-k="underwearColor" value="#f3e9d7"></label>
 <label class="check"><input type="checkbox" data-k="underwearLace" checked>蕾絲花邊 Lace trim</label>
 <label class="check"><input type="checkbox" data-k="underPreview">只看內衣 Preview underwear only（隱藏長衫旗袍）</label>
-</div><p class="note">內衣穿於長衫旗袍之內，於開衩、領口與無袖袖窿處自然露出；高衩或坐姿建議配安全褲或襯裙防走光。Underwear sits under the garment and shows naturally at the slit, neckline and sleeveless armhole; safety shorts or a slip are recommended for high slits and sitting.</p></div></details>
+</div><p class="note">內衣穿於長衫旗袍之內，於開衩、領口與無袖袖窿處自然露出；高衩或坐姿建議配安全褲或開衩襯裙防走光（襯裙開衩跟隨外衣衩側）。Underwear sits under the garment and shows naturally at the slit, neckline and sleeveless armhole; safety shorts or a slit half slip (its slit follows the garment slit side) are recommended for high slits and sitting.</p></div></details>
 
 <details open id="burstSim"><summary>爆衩模擬 Slit-Burst Simulation</summary><div class="sec">
 <p class="note">不同動作 × 布料 × 衩形 × 設定，模擬衩頭（收衩點）受力、疲勞累積與撕裂。概率為<strong>模擬估算（啟發式模型），非統計概率</strong>，用作比較相對風險。衩口正落在<strong>大腿最粗處</strong>時張力最集中、最易爆；高於或低於最粗處都會下降。</p>
@@ -513,7 +513,7 @@ frogPos:{placket:'領口＋襟',collar:'只領口',waist:'腰側',slit:'衩口',
 embroideryPos:{chest:'胸前',hem:'下襬',collar:'領口',all:'全身散點'},
 backHem:{sweep:'掃裙（後襬壓在大腿與椅面之間）',nosweep:'不掃裙（後襬垂椅後）'},
 shoe:{none:'無鞋',low:'低跟鞋',high:'高跟鞋'},face:{face:'有臉',none:'無臉（人台）'},
-underwear:{none:'無',braBriefs:'內衣褲',safety:'安全褲',slip:'襯裙（底裙）',camisole:'連身襯裙'}};
+underwear:{none:'無',braBriefs:'內衣褲',safety:'安全褲',slip:'開衩襯裙（底裙）',camisole:'連身襯裙'}};
 
 
 /* ---------- 爆衩模擬 Slit-burst simulation ----------
@@ -3670,6 +3670,77 @@ function solidGrid(ptFn,rows,cols,closed,mat,th=.0016,smoothPasses=0,dyn=false){
  const m=new THREE.Mesh(g,mat);m.castShadow=true;m.frustumCulled=false;
  if(dyn)regDyn(m,()=>compute().pos);
  return m;}
+/* Solid grid with a parametric CUT (開衩襯裙 slit): like solidGrid
+   (outer + inner + edge walls) but triangles inside insideF(fr,fc)
+   are omitted with boundary subdivision to ~1mm leaves, so the
+   slit edge follows its smooth curve instead of a staircase of
+   dropped cells. Boundary edges (slit, hem, top) get edge walls;
+   the duplicated seam column (fc=0 / fc=cols) gets none.
+   ptF(fr,fc) is continuous in fractional row/col. */
+function solidGridCut(ptF,rows,cols,insideF,mat,th=.0016,smoothPasses=0,dyn=false){
+ const verts=[],vKey=new Map(),tris=[];
+ const addVert=(fr,fc)=>{const k=fr.toFixed(4)+','+fc.toFixed(4);
+  if(vKey.has(k))return vKey.get(k);
+  verts.push([fr,fc]);const id=verts.length-1;vKey.set(k,id);return id;};
+ const sub=(t,depth)=>{const ins=t.map(i=>insideF(verts[i][0],verts[i][1]));
+  if(ins.every(v=>!v)){tris.push(t);return;}
+  if(ins.every(v=>v))return;
+  if(depth>=5){const fr=(verts[t[0]][0]+verts[t[1]][0]+verts[t[2]][0])/3,
+    fc=(verts[t[0]][1]+verts[t[1]][1]+verts[t[2]][1])/3;
+   if(!insideF(fr,fc))tris.push(t);return;}
+  const mid=(a,b)=>addVert((verts[a][0]+verts[b][0])/2,(verts[a][1]+verts[b][1])/2);
+  const[a,b,c]=t,ab=mid(a,b),bc=mid(b,c),ca=mid(c,a);
+  sub([a,ab,ca],depth+1);sub([ab,b,bc],depth+1);
+  sub([ca,bc,c],depth+1);sub([ab,bc,ca],depth+1);};
+ for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+  const a=addVert(r,c),b=addVert(r,c+1),d=addVert(r+1,c),e=addVert(r+1,c+1);
+  sub([a,d,b],0);sub([b,d,e],0);}
+ /* boundary edges: directed edge whose reverse is absent */
+ const dirSet=new Set();for(const[a,b,c]of tris){
+  dirSet.add(a+'>'+b);dirSet.add(b+'>'+c);dirSet.add(c+'>'+a);}
+ const walls=[];
+ for(const[a,b,c]of tris)for(const[u,v]of[[a,b],[b,c],[c,a]]){
+  if(dirSet.has(v+'>'+u))continue;
+  const fu=verts[u][1],fv=verts[v][1];
+  if((fu<.001&&fv<.001)||(fu>cols-.001&&fv>cols-.001))continue; /* seam */
+  walls.push([u,v]);}
+ const O=verts.length,idx=[];
+ for(const[a,b,c]of tris){idx.push(a,b,c);idx.push(O+a,O+c,O+b);}
+ for(const[u,v]of walls)idx.push(u,O+u,v,v,O+u,O+v);
+ const compute=()=>{let grid=[];
+  for(let r=0;r<=rows;r++){const row=[];
+   for(let c=0;c<=cols;c++)row.push(ptF(r,c));grid.push(row);}
+  for(let pass=0;pass<smoothPasses;pass++){const src=grid.map(r=>r.map(q=>[...q]));
+   for(let r=1;r<rows;r++)for(let c=0;c<=cols;c++){
+    const cl=src[r][(c-1+cols)%cols],cr=src[r][(c+1)%cols];
+    for(let k=0;k<3;k++)grid[r][c][k]=src[r][c][k]*.55
+     +(src[r-1][c][k]+src[r+1][c][k]+cl[k]+cr[k])*.1125;}}
+  const sample=(fr,fc)=>{const r0=clamp(Math.floor(fr),0,rows-1),u=clamp(fr-r0,0,1);
+   let c0=Math.floor(fc),v=fc-c0;c0=((c0%cols)+cols)%cols;
+   const c1=(c0+1)%cols;
+   return[0,1,2].map(k=>{const top=grid[r0][c0][k]*(1-v)+grid[r0][c1][k]*v;
+    const bot=grid[r0+1][c0][k]*(1-v)+grid[r0+1][c1][k]*v;
+    return top*(1-u)+bot*u;});};
+  const pos=[],uv=[];
+  for(const[fr,fc]of verts){pos.push(sample(fr,fc));uv.push(fc/cols*8,fr/rows*4);}
+  for(const[fr,fc]of verts){const p=sample(fr,fc);
+   const a=sample(fr,fc-.5),b=sample(fr,fc+.5),
+    d=sample(Math.max(0,fr-.5),fc),e=sample(Math.min(rows,fr+.5),fc);
+   const tx=b[0]-a[0],ty=b[1]-a[1],tz=b[2]-a[2],
+    sx=e[0]-d[0],sy=e[1]-d[1],sz=e[2]-d[2];
+   let nx=ty*sz-tz*sy,ny=tz*sx-tx*sz,nz=tx*sy-ty*sx;
+   const m=Math.hypot(nx,ny,nz)||1e-9;nx/=m;ny/=m;nz/=m;
+   if(nx*p[0]+nz*p[2]<-Math.abs(ny)*.2){nx=-nx;ny=-ny;nz=-nz;}
+   pos.push([p[0]-nx*th,p[1]-ny*th,p[2]-nz*th]);uv.push(fc/cols*8,fr/rows*4);}
+  return{pos,uv};};
+ const{pos,uv}=compute();
+ const g=new THREE.BufferGeometry();
+ g.setAttribute('position',new THREE.Float32BufferAttribute(pos.flat(),3));
+ g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+ g.setIndex(idx);g.computeVertexNormals();
+ const m=new THREE.Mesh(g,mat);m.castShadow=true;m.frustumCulled=false;
+ if(dyn)regDyn(m,()=>compute().pos);
+ return m;}
 /* Solid strip between two edge curves aFn(t),bFn(t), t in [0,1]. */
 function solidStrip(aFn,bFn,n,closed,mat,th=.0014,dyn=false){
  const compute=()=>{const pos=[],uv=[];
@@ -3880,29 +3951,95 @@ function buildUnderwear(add,j){const yy=Y(),bs=H()/1.63,style=S.underwear||'none
    :()=>yy.waist+.015*bs;
   /* Solid skirt/bodice inset 20mm, grid-smoothed: drapes over the
      sitting lap UNDER the garment panel, no resolver shards. */
-  add(solidGrid((r,c)=>{const th=c/96*Math.PI*2;
-    const y=topFn(th)+(slipHemTh(th)-topFn(th))*r/48;
-    const bustBulge=style==='camisole'
+  const skirtOff=(th,y)=>{const bustBulge=style==='camisole'
      ?.006*Math.exp(-Math.pow((y-yy.bust)/.07,2))*Math.pow(Math.max(0,Math.cos(th)),2):0;
-    const off=-.018+.002*Math.exp(-Math.pow((y-yy.hip)/.09,2)) /* deeper base: camisole skirt still crossed side panel at length140/不掃裙 sitting */
+    return -.018+.002*Math.exp(-Math.pow((y-yy.hip)/.09,2)) /* deeper base: camisole skirt still crossed side panel at length140/不掃裙 sitting */
      +.002*smooth(yy.bust-.10,yy.bust+.04,y)
-     -.014*smooth(yy.hip-.12,slipHem+.05,y); /* deeper: slip crossed anchored slit panel wall sitting at -.009 */
-    return surf(th,y,off+bustBulge,true);},48,96,true,mat,.0016,2,true));
-  const hemDir=t=>{const th=t*Math.PI*2,hh=slipHemTh(th),
+     -.014*smooth(yy.hip-.12,slipHem+.05,y) /* deeper: slip crossed anchored slit panel wall sitting at -.009 */
+     +bustBulge;};
+  const skirtPt=(th,y,extra=0)=>surf(th,y,skirtOff(th,y)+extra,true);
+  const skirtY=(th,f)=>topFn(th)+(slipHemTh(th)-topFn(th))*f;
+  /* 開衩襯裙 slit half slip: real side slit(s) cut into the slip,
+     following the garment slit side(s) (wearer's left/right; both
+     sides when the garment itself has no slit, as a slit slip is
+     made). Slit top sits a little BELOW the garment slit top so
+     the slip still covers at the 衩頭 yet never blocks the leg
+     through the garment opening; clamped proportional to slip
+     length for very short/long garment slits. Narrower than the
+     garment slit, rounded top, 撇衩-style widening. 連身襯裙
+     camisole keeps the uncut skirt. */
+  const slipSides=style==='slip'
+   ?(slitSidesList().length?slitSidesList():[Math.PI/2,-Math.PI/2]):[];
+  const slipLen=Math.max(.08,(yy.waist+.015*bs)-slipHemBase);
+  const slipSlitTop=clamp(hemY()+slitEff()/100-.045*bs,
+   slipHemBase+.26*slipLen,slipHemBase+.62*slipLen);
+  const slipSlitHalf=depth=>{const d=clamp(depth,0,1),e=Math.pow(d,.55);
+   return S.slitShape==='curved'?.032+.248*e
+    :.045+.105*Math.pow(Math.min(1,d/.20),.5);};
+  const slipSlitDepth=y=>clamp((slipSlitTop-y)
+   /Math.max(.01,slipSlitTop-slipHemBase),0,1);
+  const slipInside=(th,y)=>y<slipSlitTop&&slipSides.some(side=>
+   Math.abs(Math.atan2(Math.sin(th-side),Math.cos(th-side)))
+    <slipSlitHalf(slipSlitDepth(y)));
+  if(style==='slip')
+   add(solidGridCut((fr,fc)=>{const th=fc/96*Math.PI*2;
+     return skirtPt(th,skirtY(th,fr/48));},48,96,
+    (fr,fc)=>{const th=fc/96*Math.PI*2;
+     return slipInside(th,skirtY(th,fr/48));},mat,.0016,2,true));
+  else
+   add(solidGrid((r,c)=>{const th=c/96*Math.PI*2;
+     return skirtPt(th,skirtY(th,r/48));},48,96,true,mat,.0016,2,true));
+  /* Hem lace + stitch in arcs that stop at the slip slit edges —
+     a full ring would float across the opening. */
+  const hemDirTh=th=>{const hh=slipHemTh(th),
     a=surf(th,hh-.012*bs,-.027,true),b=surf(th,hh,-.027,true);
     return a.map((v,k)=>v-b[k]);};
-  const lb=laceBand(t=>{const th=t*Math.PI*2;return surf(th,slipHemTh(th),-.027,true);},hemDir,
-   160,true,.016*bs,52,true);
-  if(lb)add(lb);
-  const st=stitch(ringPts(t=>{const th=t*Math.PI*2;return surf(th,slipHemTh(th)+.010*bs,-.026,true);},96),true);
-  if(st)add(st);
-  /* side seams as dynamic strips (follow walk sway with skirt) */
+  const hemArcs=(()=>{if(style!=='slip')return[[0,Math.PI*2]];
+   const half=slipSlitHalf(1),ex=[];
+   for(const s of slipSides){let a=s-half,b=s+half;
+    while(a<0){a+=Math.PI*2;b+=Math.PI*2;}
+    if(b>Math.PI*2){ex.push([a,Math.PI*2],[0,b-Math.PI*2]);}
+    else ex.push([a,b]);}
+   ex.sort((p,q)=>p[0]-q[0]);const arcs=[];let cur=0;
+   for(const[a,b]of ex){if(a>cur)arcs.push([cur,a]);cur=Math.max(cur,b);}
+   if(cur<Math.PI*2)arcs.push([cur,Math.PI*2]);
+   return arcs;})();
+  for(const[a,b]of hemArcs){const len=b-a;
+   const lb=laceBand(t=>{const th=a+len*t;
+     return surf(th,slipHemTh(th),-.027,true);},
+    t=>hemDirTh(a+len*t),Math.max(8,Math.round(160*len/(Math.PI*2))),
+    style!=='slip',.016*bs,Math.max(3,Math.round(52*len/(Math.PI*2))),true);
+   if(lb)add(lb);
+   const nSt=Math.max(8,Math.round(96*len/(Math.PI*2))),pts=[];
+   for(let i=0;i<=nSt;i++){const th=a+len*i/nSt;
+    pts.push(surf(th,slipHemTh(th)+.010*bs,-.026,true));}
+   const st=stitch(pts,style!=='slip');if(st)add(st);}
+  /* Side seams run from the waist to the slip slit top on slit
+     sides (full length on the camisole / non-slit side); slit
+     edges get a fabric facing band, stitch line and, when lace
+     is on, scalloped lace following the edge into the opening. */
   for(const sd of[-1,1]){
    const th0=sd*Math.PI/2;
-   add(solidStrip(t=>{const y=topFn(th0)+(slipHemTh(th0)-topFn(th0))*t;
-     return surf(th0-.014,y,-.026,true);},
-    t=>{const y=topFn(th0)+(slipHemTh(th0)-topFn(th0))*t;
-     return surf(th0+.014,y,-.026,true);},32,false,stitchMat(),.0009,true));}
+   const isSlitSide=slipSides.some(s=>
+    Math.abs(Math.atan2(Math.sin(th0-s),Math.cos(th0-s)))<.01);
+   const yBot=isSlitSide?slipSlitTop:slipHemTh(th0);
+   add(solidStrip(t=>{const y=topFn(th0)+(yBot-topFn(th0))*t;
+     return skirtPt(th0-.014,y,.0045);},
+    t=>{const y=topFn(th0)+(yBot-topFn(th0))*t;
+     return skirtPt(th0+.014,y,.0045);},32,false,stitchMat(),.0009,true));}
+  if(style==='slip')for(const side of slipSides)for(const sgn of[-1,1]){
+   const edgeTh=y=>side+sgn*slipSlitHalf(slipSlitDepth(y));
+   const yEnd=slipHemTh(edgeTh(slipHemBase));
+   const edgePt=(t,dth=0,extra=.0016)=>{const y=slipSlitTop+(yEnd-slipSlitTop)*t;
+    return skirtPt(edgeTh(y)+dth,y,extra);};
+   add(solidStrip(t=>edgePt(t),t=>edgePt(t,sgn*.042,.0012),
+    36,false,mat,.0011,true));
+   const lb2=laceBand(t=>edgePt(.03+.97*t,0,.0022),
+    t=>{const tt=.03+.97*t,a=edgePt(tt,-sgn*.06,.0022),b=edgePt(tt,0,.0022);
+     return a.map((v,k)=>v-b[k]);},48,false,.016*bs,11,true);
+   if(lb2)add(lb2);
+   const pts=[];for(let i=0;i<=24;i++)pts.push(edgePt(i/24,sgn*.034,.0028));
+   const st2=stitch(pts);if(st2)add(st2);}
   if(style==='camisole'){
    const[brx,brz]=radiiAt(yy.bust);
    /* underbust seam band */

@@ -319,12 +319,12 @@ footer a{color:var(--gold)}
 <option value="none">無 None</option>
 <option value="braBriefs">內衣褲 Bra + briefs</option>
 <option value="safety">安全褲 Safety shorts（防走光建議）</option>
-<option value="slip">開衩襯裙 Slit half slip（底裙）</option>
+<option value="slip">開衩襯裙 Slit camisole slip（全身吊帶）</option>
 <option value="camisole">連身襯裙 Camisole slip</option></select></label>
 <label>內衣顏色 Colour<input type="color" data-k="underwearColor" value="#f3e9d7"></label>
 <label class="check"><input type="checkbox" data-k="underwearLace" checked>蕾絲花邊 Lace trim</label>
 <label class="check"><input type="checkbox" data-k="underPreview">只看內衣 Preview underwear only（隱藏長衫旗袍）</label>
-</div><p class="note">內衣穿於長衫旗袍之內，於開衩、領口與無袖袖窿處自然露出；高衩或坐姿建議配安全褲或開衩襯裙防走光（襯裙開衩跟隨外衣衩側）。Underwear sits under the garment and shows naturally at the slit, neckline and sleeveless armhole; safety shorts or a slit half slip (its slit follows the garment slit side) are recommended for high slits and sitting.</p></div></details>
+</div><p class="note">內衣穿於長衫旗袍之內，於開衩、領口與無袖袖窿處自然露出；高衩或坐姿建議配安全褲或開衩襯裙防走光（襯裙開衩跟隨外衣衩側）。Underwear sits under the garment and shows naturally at the slit, neckline and sleeveless armhole; safety shorts or a slit camisole slip (full-body with straps; its slit follows the garment slit side) are recommended for high slits and sitting.</p></div></details>
 
 <details open id="burstSim"><summary>爆衩模擬 Slit-Burst Simulation</summary><div class="sec">
 <p class="note">不同動作 × 布料 × 衩形 × 設定，模擬衩頭（收衩點）受力、疲勞累積與撕裂。概率為<strong>模擬估算（啟發式模型），非統計概率</strong>，用作比較相對風險。衩口正落在<strong>大腿最粗處</strong>時張力最集中、最易爆；高於或低於最粗處都會下降。</p>
@@ -513,7 +513,7 @@ frogPos:{placket:'領口＋襟',collar:'只領口',waist:'腰側',slit:'衩口',
 embroideryPos:{chest:'胸前',hem:'下襬',collar:'領口',all:'全身散點'},
 backHem:{sweep:'掃裙（後襬壓在大腿與椅面之間）',nosweep:'不掃裙（後襬垂椅後）'},
 shoe:{none:'無鞋',low:'低跟鞋',high:'高跟鞋'},face:{face:'有臉',none:'無臉（人台）'},
-underwear:{none:'無',braBriefs:'內衣褲',safety:'安全褲',slip:'開衩襯裙（底裙）',camisole:'連身襯裙'}};
+underwear:{none:'無',braBriefs:'內衣褲',safety:'安全褲',slip:'開衩襯裙（全身吊帶）',camisole:'連身襯裙'}};
 
 
 /* ---------- 爆衩模擬 Slit-burst simulation ----------
@@ -2078,6 +2078,20 @@ function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY();
     if(isSitting())yy2+=.0011*hf*hf*Math.sin(th*4+1.1)+.0006*hf*Math.sin(th*7);}
    const p=surf(th,yy2);pos.push(...p);uv.push(c/cols,1-f);thOf.push(th);yOf.push(yy2);
    if(r<2&&c<cols)pinnedIndices.push(r*(cols+1)+c);}}
+ /* Arc-length u in EVERY pose: u=theta fraction squeezes motifs
+    where the ellipse arc speed is low — at the side panels
+    (theta~+-90deg, rz<<rx below the hip) stars measured 0.63m per
+    uv unit vs 1.05m at the middle front, so the side panels read
+    as a different, denser fabric that does not match the front
+    (user screenshot, legs-spread burst). Redistribute u by chord
+    arc length around each row (span stays 0..1, seam unchanged),
+    so motif width on the cloth is uniform front/side/back. */
+ {const W=cols+1;
+  for(let r=0;r<=rows;r++){let cum=0;const cums=[0];
+   for(let c=1;c<=cols;c++){const a=(r*W+c-1)*3,b=(r*W+c)*3;
+    cum+=Math.hypot(pos[b]-pos[a],pos[b+1]-pos[a+1],pos[b+2]-pos[a+2]);
+    cums.push(cum);}
+   if(cum>1e-6)for(let c=0;c<=cols;c++)uv[(r*W+c)*2]=cums[c]/cum;}}
  /* Arc-length UVs for the sitting drape: grid UVs compress where the
     drape collapses theta columns onto the slit edge curves and where
     side/back rows saturate at the flap/trapped layer, squeezing the
@@ -3945,21 +3959,30 @@ function buildUnderwear(add,j){const yy=Y(),bs=H()/1.63,style=S.underwear||'none
   const slipExtra=isSitting()?Math.max(0,slipHemBase-(yy.hip-.36*bs)):0;
   const slipHemTh=th=>slipHemBase-slipExtra*smooth(.45,-.35,Math.cos(th));
   const slipHem=slipHemBase;
-  const topFn=style==='camisole'
-   ?th=>yy.bust+.088*bs-.050*bs*Math.pow(Math.max(0,Math.cos(th)),1.5)
-        -.018*bs*Math.pow(Math.max(0,-Math.cos(th)),1.5)
-   :()=>yy.waist+.015*bs;
+  /* 開衩襯裙 is a FULL-BODY camisole slip （全身，上身吊帶）, not a
+     half slip: same bodice/neckline/straps as 連身襯裙 below, plus
+     the side slit(s). 連身襯裙 is the same full slip without slit. */
+  const topFn=th=>yy.bust+.088*bs-.050*bs*Math.pow(Math.max(0,Math.cos(th)),1.5)
+        -.018*bs*Math.pow(Math.max(0,-Math.cos(th)),1.5);
   /* Solid skirt/bodice inset 20mm, grid-smoothed: drapes over the
      sitting lap UNDER the garment panel, no resolver shards. */
-  const skirtOff=(th,y)=>{const bustBulge=style==='camisole'
-     ?.006*Math.exp(-Math.pow((y-yy.bust)/.07,2))*Math.pow(Math.max(0,Math.cos(th)),2):0;
-    return -.018+.002*Math.exp(-Math.pow((y-yy.hip)/.09,2)) /* deeper base: camisole skirt still crossed side panel at length140/不掃裙 sitting */
-     +.002*smooth(yy.bust-.10,yy.bust+.04,y)
+  const skirtOff=(th,y)=>{const bustBulge=
+     .006*Math.exp(-Math.pow((y-yy.bust)/.07,2))*Math.pow(Math.max(0,Math.cos(th)),2);
+    const skirt=-.018+.002*Math.exp(-Math.pow((y-yy.hip)/.09,2)) /* deeper base: camisole skirt still crossed side panel at length140/不掃裙 sitting */
      -.014*smooth(yy.hip-.12,slipHem+.05,y) /* deeper: slip crossed anchored slit panel wall sitting at -.009 */
-     +bustBulge;};
+     +bustBulge;
+    /* Bodice must ride ~6mm under the garment, not 18mm: at -18mm
+       the waist/back bodice sank INSIDE the torso skin (rx*.88,
+       rz*.88) and the preview showed a bare midriff/back with only
+       a bust band (user: 開衩襯裙是全身的，上身吊帶）. -6mm keeps
+       ~6mm clearance to both skin and garment at bust/waist. */
+    return skirt+(-.006-skirt)*smooth(yy.hip-.16*bs,yy.hip+.06*bs,y);};
+    /* blend reaches bodice offset by the hip line: at skirt depth
+       the slip coincided with the pelvis ellipsoid (back z and side
+       x) and skin crescents poked through at the hip in preview */
   const skirtPt=(th,y,extra=0)=>surf(th,y,skirtOff(th,y)+extra,true);
   const skirtY=(th,f)=>topFn(th)+(slipHemTh(th)-topFn(th))*f;
-  /* 開衩襯裙 slit half slip: real side slit(s) cut into the slip,
+  /* 開衩襯裙 slit camisole slip: real side slit(s) cut into the slip,
      following the garment slit side(s) (wearer's left/right; both
      sides when the garment itself has no slit, as a slit slip is
      made). Slit top sits a little BELOW the garment slit top so
@@ -4014,7 +4037,7 @@ function buildUnderwear(add,j){const yy=Y(),bs=H()/1.63,style=S.underwear||'none
    for(let i=0;i<=nSt;i++){const th=a+len*i/nSt;
     pts.push(surf(th,slipHemTh(th)+.010*bs,-.026,true));}
    const st=stitch(pts,style!=='slip');if(st)add(st);}
-  /* Side seams run from the waist to the slip slit top on slit
+  /* Side seams run from the bodice top to the slip slit top on slit
      sides (full length on the camisole / non-slit side); slit
      edges get a fabric facing band, stitch line and, when lace
      is on, scalloped lace following the edge into the opening. */
@@ -4040,23 +4063,22 @@ function buildUnderwear(add,j){const yy=Y(),bs=H()/1.63,style=S.underwear||'none
    if(lb2)add(lb2);
    const pts=[];for(let i=0;i<=24;i++)pts.push(edgePt(i/24,sgn*.034,.0028));
    const st2=stitch(pts);if(st2)add(st2);}
-  if(style==='camisole'){
-   const[brx,brz]=radiiAt(yy.bust);
+  {const[brx,brz]=radiiAt(yy.bust);
    /* underbust seam band */
-   add(solidStrip(t=>surf(t*Math.PI*2,yy.bust-.062*bs,-.019,true),
-    t=>surf(t*Math.PI*2,yy.bust-.048*bs,-.019,true),96,true,mat));
-   const lb2=laceBand(t=>surf(t*Math.PI*2,topFn(t*Math.PI*2),-.016,true),
-    t=>{const th=t*Math.PI*2,a=surf(th,topFn(th)+.010*bs,-.016,true),
-     b=surf(th,topFn(th),-.016,true);return a.map((v,k)=>v-b[k]);},
+   add(solidStrip(t=>surf(t*Math.PI*2,yy.bust-.062*bs,-.008,true),
+    t=>surf(t*Math.PI*2,yy.bust-.048*bs,-.008,true),96,true,mat));
+   const lb2=laceBand(t=>surf(t*Math.PI*2,topFn(t*Math.PI*2),-.007,true),
+    t=>{const th=t*Math.PI*2,a=surf(th,topFn(th)+.010*bs,-.007,true),
+     b=surf(th,topFn(th),-.007,true);return a.map((v,k)=>v-b[k]);},
     128,true,.013*bs,44);
    if(lb2)add(lb2);
    for(const sd of[-1,1]){
     const thF=Math.asin(clamp(sd*brx*.44/Math.max(.01,brx-.014),-1,1));
-    const path=[surf(thF,topFn(thF),-.016,true),
-     surf(thF,yy.shoulder-.088*bs,-.016,true),
-     [sd*brx*.45,yy.shoulder-.032*bs,0],
-     surf(Math.PI-thF,yy.shoulder-.092*bs,-.016,true),
-     surf(Math.PI-thF,topFn(Math.PI-thF),-.018,true)];
+    const path=[surf(thF,topFn(thF),-.007,true),
+     surf(thF,yy.shoulder-.088*bs,-.008,true),
+     [sd*brx*.45,yy.shoulder-.024*bs,0],
+     surf(Math.PI-thF,yy.shoulder-.092*bs,-.008,true),
+     surf(Math.PI-thF,topFn(Math.PI-thF),-.008,true)];
     const curve=new THREE.CatmullRomCurve3(path.map(p=>new THREE.Vector3(...p)));
     const spt=t=>curve.getPoint(t).toArray();
     add(solidStrip(t=>{const p=spt(t);return[p[0]-.006*bs,p[1],p[2]];},
@@ -4064,15 +4086,7 @@ function buildUnderwear(add,j){const yy=Y(),bs=H()/1.63,style=S.underwear||'none
     const ap=spt(.2);
     const adj=new THREE.Mesh(new THREE.BoxGeometry(.016*bs,.012*bs,.0032),mat);
     adj.position.set(ap[0],ap[1],ap[2]+.002);adj.castShadow=false;add(adj);}
-   bow(add,surf(0,topFn(0)+.002*bs,-.014,true),.8);
-  }else{
-   /* half-slip waistband: solid elastic band + stitch rows */
-   add(solidStrip(t=>surf(t*Math.PI*2,yy.waist-.012*bs,-.019,true),
-    t=>surf(t*Math.PI*2,yy.waist+.017*bs,-.019,true),96,true,mat));
-   for(const dy of[-.006,.010]){
-    const st2=stitch(ringPts(t=>surf(t*Math.PI*2,yy.waist+dy*bs,-.0175,true),96),true);
-    if(st2)add(st2);}
-   bow(add,surf(0,yy.waist+.002*bs,-.015,true),.85);}}}
+   bow(add,surf(0,topFn(0)+.002*bs,-.005,true),.8);}}}
 
 function buildMannequin(){disposeGroup(mannequin);limbRefs={};const yy=Y(),j=jointPositions();
  const add=m=>{mannequin.add(m);return m;};

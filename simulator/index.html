@@ -1711,6 +1711,50 @@ function posePoint(p,theta,plain=false){let[x,y,z]=p;const yy=Y();
      固定衣架上，腿在裡面動（用戶：高抬腿長衫沒有跟著上）。 */
   const eff=burstEff(),e=burst.k*eff,g=clamp(e*1.85,0,1),ph=burst.phase%1;
   const dn=smooth(yy.hip+.04,yy.hip-.34,y),u=Math.sin(theta),f=Math.cos(theta);
+  /* Front/back panels only in leg-spread actions (Chun-Li reference):
+     the skirt is a front panel and a back panel with the sides OPEN
+     at the slits — there are no separate side pieces. The old drape
+     kept below-slit cloth at its standing theta and widened x with
+     the spread, so the side sectors hung as two rectangular flaps
+     beside the thighs (user screenshot, red boxes) while the front
+     panel hung between the legs. Below the slit top, compress each
+     panel's theta toward its centre (front theta->0, back ->PI),
+     graded by depth below the 衩頭 and by spread amount: the panel
+     edges arc onto the front/back of the thighs, the side opening
+     widens into a triangle the leg emerges from, and the side
+     sector cloth becomes part of the front/back panels instead of
+     a hanging flap. Above the slit top the tube is continuous and
+     untouched; a closed side (single slit) is untouched; no slit
+     = no remap (the tube must stretch around the legs). Plain slip
+     points follow at slightly less so the 開衩襯裙 panels stay
+     inside the garment panels. Piping/lining go through surf(), so
+     they follow the new edges; arc-length UV keeps motif scale. */
+  if(slitEff()>0&&S.slitSides!=='none'
+   &&(!plain||S.underwear==='slip'||S.underwear==='camisole')){
+   const panelAmt={lateral:1,split:.9,sideLunge:.85,highLift:.5,
+    kick:.5,stepUp:.35}[S.burstAction]||0;
+   if(panelAmt>0){
+    const slitTopP=hemY()+slitEff()/100;
+    const dep=smooth(slitTopP+.03,slitTopP-.24,y);
+    const phi=Math.atan2(Math.sin(theta),Math.cos(theta));
+    const sideOn=phi>0?(S.slitSides==='both'||S.slitSides==='left')
+     :(S.slitSides==='both'||S.slitSides==='right');
+    if(dep>0&&sideOn&&Math.abs(phi)>.02){
+     let amt=panelAmt;
+     /* one-leg actions: full remap on the raised-leg side (+X),
+        gentle on the standing-leg side */
+     if((S.burstAction==='highLift'||S.burstAction==='kick'
+      ||S.burstAction==='stepUp')&&phi<0)amt*=.3;
+     const a=.48*amt*clamp(e*1.35,0,1)*dep*(plain?.88:1);
+     if(a>.001){
+      const ap=Math.abs(phi),sgn=Math.sign(phi);
+      const phi2=ap<=Math.PI/2?phi*(1-a)
+       :sgn*(Math.PI-(Math.PI-ap)*(1-a));
+      const r=Math.hypot(x,z);
+      if(r>1e-6){const rr=r*(1-.06*a*Math.abs(Math.sin(phi)));
+       x=rr*Math.sin(phi2);z=rr*Math.cos(phi2);}
+      /* free panel edges lift a touch as they swing inboard */
+      y+=.028*a*Math.abs(Math.sin(phi))*(H()/1.63);}}}}
   if(S.burstAction==='squat'){
    /* 深蹲 drape: the garment must CHANGE with the squat, not ride
       the pelvis drop as a static column between the thighs (user:
@@ -1787,8 +1831,15 @@ function posePoint(p,theta,plain=false){let[x,y,z]=p;const yy=Y();
      *Math.exp(-Math.pow((sf-.12)/.13,2))*Math.max(0,f);
     y+=fold*bs2;z+=fold*.7*bs2;}}
   if(!plain){
-   const spread={lateral:.34,split:.62,sitSpread:.40,highLift:.16,squat:0,
-    stepUp:.16,crossLeg:0,sideLunge:.42,kick:.20}[S.burstAction]||.25;
+   /* With an open slit the panels swing inboard (remap above), so
+      the old outboard x-widening is cut back — it was what pushed
+      the side sectors out into flaps beside the thighs. Closed
+      skirt keeps the full widening to stretch around the legs. */
+   const spread=(slitEff()>0&&S.slitSides!=='none'
+    ?{lateral:.16,split:.32,sitSpread:.40,highLift:.16,squat:0,
+     stepUp:.16,crossLeg:0,sideLunge:.22,kick:.20}
+    :{lateral:.34,split:.62,sitSpread:.40,highLift:.16,squat:0,
+     stepUp:.16,crossLeg:0,sideLunge:.42,kick:.20})[S.burstAction]||.25;
    x*=1+e*spread*dn*Math.pow(Math.abs(u),.7);
    if(S.burstAction==='highLift'){
     /* front/right panel rides UP over the raised thigh, hem lifted

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>手作工作坊 Hands-on Workshop｜長衫旗袍博物館 EdU Space</title>
-<meta name="description" content="真手作工作坊：跟陳師傅落手做長衫旗袍——拖軟尺量身、沿粉線剪裁、刮刀刮漿、親手盤花鈕、熨斗熨拔、上領對位、針步緄邊、珠針試身。每步只選一至三個選擇，工藝步驟親手拖動完成，有手藝分同師傅評級。">
+<meta name="description" content="真手作工作坊：跟陳師傅落手做長衫旗袍——拖軟尺量身、沿粉線剪裁、刮刀刮漿、親手盤花鈕、熨斗熨拔、上領對位、針步緄邊、珠針試身。設計選擇有成版布辦、領型同花鈕款慢慢揀，工藝步驟親手拖動完成，有手藝分同師傅評級。">
 <meta property="og:title" content="工作坊 Workshop｜長衫旗袍博物館">
 <meta property="og:description" content="跟陳師傅一步一步做長衫旗袍：量身、選布、刮漿、打版剪裁、熨拔定型、立體領口縫製、衩頭加固、試身完成。">
 <meta property="og:type" content="website">
@@ -111,7 +111,17 @@ body .mnav{backdrop-filter:none;-webkit-backdrop-filter:none;background:#1a1410}
 .benchKeys{color:var(--muted);font-size:.95rem;margin:.7rem 0 0}
 .wsBtn[hidden]{display:none}
 .craftGrade{font-size:1.5rem;color:var(--gold);letter-spacing:.1em;margin:.4rem 0}
-@media(max-width:640px){.colorGrid{grid-template-columns:repeat(2,1fr)}.colorPreview{gap:.8rem;padding:.9rem}.fabricPreview{width:104px;height:104px}.previewGarment{height:104px}.colorPreviewInfo .cpName{font-size:1.55rem}.options{grid-template-columns:1fr}.opt{min-height:118px;padding:1.1rem}.speech{font-size:1.18rem}.masterBox{max-width:240px}}
+.opt.pickOpt{position:relative;min-height:168px;padding:1rem .6rem .9rem;justify-content:flex-start}
+.opt.pickOpt strong{font-size:1.42rem}
+.opt.pickOpt .optDesc{font-size:.98rem;line-height:1.5}
+.texSwatch{width:104px;height:74px;border-radius:12px;border:2px solid rgba(243,233,220,.6);box-shadow:inset 0 0 0 3px rgba(0,0,0,.16),0 8px 18px rgba(0,0,0,.35);margin-bottom:.45rem}
+.diagramBox{height:104px;display:flex;align-items:center;justify-content:center;margin-bottom:.35rem}
+.diagramBox svg{height:104px;width:auto;max-width:100%}
+.previewDiagram{flex:none;display:flex;align-items:center;justify-content:center}
+.previewDiagram svg{height:158px;width:auto;max-width:220px}
+.propLine{color:var(--accent);font-size:1.02rem;line-height:1.6;margin-top:.45rem}
+.frogCord *{fill:none;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:640px){.colorGrid{grid-template-columns:repeat(2,1fr)}.previewDiagram svg{height:112px}.diagramBox{height:88px}.diagramBox svg{height:88px}.texSwatch{width:88px;height:64px}.colorPreview{gap:.8rem;padding:.9rem}.fabricPreview{width:104px;height:104px}.previewGarment{height:104px}.colorPreviewInfo .cpName{font-size:1.55rem}.options{grid-template-columns:1fr}.opt{min-height:118px;padding:1.1rem}.speech{font-size:1.18rem}.masterBox{max-width:240px}}
 @media(prefers-reduced-motion:reduce){.fadeIn{animation:none}.progressFill,.opt{transition:none}html{scroll-behavior:auto}}
 </style>
 </head>
@@ -122,7 +132,7 @@ body .mnav{backdrop-filter:none;-webkit-backdrop-filter:none;background:#1a1410}
 <div class="wsHero">
 <div class="en">Hands-on Workshop · Make It Yourself</div>
 <h1>手作工作坊</h1>
-<p>唔係訂造，係親手做。陳師傅陪你落手：拖軟尺量身、沿粉線剪裁、刮漿、盤花鈕、熨拔、上領、縫緄邊、珠針試身——選擇每步一至三個，工藝就用你對手完成。</p>
+<p>唔係訂造，係親手做。陳師傅陪你落手：拖軟尺量身、沿粉線剪裁、刮漿、盤花鈕、熨拔、上領、縫緄邊、珠針試身——布料、顏色、領型、花鈕有成版樣辦慢慢揀，工藝就用你對手完成。</p>
 </div>
 <div class="progressWrap" aria-hidden="true">
 <div class="progressMeta"><span id="phaseLabel"></span><span id="stepCount"></span></div>
@@ -208,7 +218,8 @@ function garmentIcon(kind,color){
 const FABRIC_PROPS={silk:{sheen:70,stiffness:25,elasticity:5},brocade:{sheen:60,stiffness:55,elasticity:3},
  cotton:{sheen:15,stiffness:45,elasticity:8},linen:{sheen:10,stiffness:60,elasticity:5},
  velvet:{sheen:85,stiffness:40,elasticity:12},school:{sheen:12,stiffness:50,elasticity:6},
- stretch:{sheen:65,stiffness:30,elasticity:65},wool:{sheen:20,stiffness:70,elasticity:15}};
+ stretch:{sheen:65,stiffness:30,elasticity:65},wool:{sheen:20,stiffness:70,elasticity:15},
+ lace:{sheen:30,stiffness:30,elasticity:20},chiffon:{sheen:40,stiffness:12,elasticity:10}};
 const PATTERN_NAMES={plain:'素色 Plain',peony:'牡丹 Peony',cloud:'雲紋 Clouds',bamboo:'竹葉 Bamboo',damask:'素色暗紋 Damask',huiwen:'回紋幾何 Huiwen'};
 function bodyMeasures(a){
  const h=a.height||160,d=h-163;
@@ -262,6 +273,158 @@ function findColor(hex){if(!hex)return null;
  return null;}
 function colorName(hex){const c=findColor(hex);return c?c.label:'自訂顏色';}
 
+/* ---------- 布料 / 領型 / 花鈕款全選項 (match simulator enums) ---------- */
+const FABRIC_DEFS=[
+ {v:'silk',label:'真絲',en:'Silk',desc:'光澤柔和，垂墜一流',tex:'silk',
+  props:'光澤高 · 垂感佳 · 透氣中',meta:'四季 · 難度中高',
+  comment:'真絲垂墜同光澤無得輸，但抗撕較低，衩頭一定要加固，仲要加內襯。'},
+ {v:'brocade',label:'織錦緞',en:'Brocade',desc:'挺括華貴，婚嫁經典',tex:'brocade',
+  props:'光澤中高 · 挺括 · 透氣低',meta:'秋冬／婚嫁 · 難度中',
+  comment:'織錦緞挺括華貴，婚嫁影相最出眾；無彈性，坐低要特別順襬。'},
+ {v:'cotton',label:'棉',en:'Cotton',desc:'透氣柔軟，易打理',tex:'cotton',
+  props:'光澤低 · 垂感中 · 透氣高',meta:'春夏／日常 · 難度低',
+  comment:'棉透氣易打理，歸拔效果好，新手最穩陣；無彈性，鬆量要畀足。'},
+ {v:'linen',label:'麻',en:'Linen',desc:'涼爽挺括，夏日清爽',tex:'linen',
+  props:'光澤低 · 挺括 · 透氣最高',meta:'夏日 · 難度中',
+  comment:'麻涼爽挺括，夏日長衫首選；易皺係佢嘅性格，衩邊宜緄邊定型。'},
+ {v:'wool',label:'羊毛呢',en:'Wool',desc:'保暖挺括，秋冬長款',tex:'wool',
+  props:'光澤低 · 挺括保暖 · 透氣中',meta:'秋冬 · 難度中',
+  comment:'羊毛呢保暖又挺，歸拔塑形一流，秋冬長款最啱；夏天著就太熱喇。'},
+ {v:'velvet',label:'絲絨',en:'Velvet',desc:'深邃高貴，秋冬晚裝',tex:'velvet',
+  props:'光澤深邃 · 垂感佳 · 保暖',meta:'秋冬晚裝 · 難度高',
+  comment:'絲絨光澤深邃，裁剪要順毛向，熨燙要墊布防倒毛，功夫多但效果高貴。'},
+ {v:'lace',label:'蕾絲',en:'Lace',desc:'通透柔美，必須配內襯',tex:'lace',
+  props:'通透 · 輕盈 · 透氣高',meta:'春夏／婚嫁 · 難度高',
+  comment:'蕾絲通透柔美，一定要配內襯；纖維較弱，衩頭加固不可少。'},
+ {v:'chiffon',label:'雪紡',en:'Chiffon',desc:'輕盈飄逸，下襬飛揚',tex:'chiffon',
+  props:'光澤柔 · 垂感飄逸 · 透氣高',meta:'春夏 · 難度高',
+  comment:'雪紡輕盈飄逸，下襬易飛揚，宜加內襯同底裙，剪裁要定手。'},
+ {v:'stretch',label:'彈力緞',en:'Stretch Satin',desc:'有彈性，活動容錯高',tex:'stretch',
+  props:'光澤高 · 彈性高 · 垂感佳',meta:'四季／日常 · 難度低',
+  comment:'彈力緞含氨綸，坐低行路都自在，爆衩風險明顯較低，新手友好。'},
+ {v:'school',label:'校服棉混紡',en:'School Cotton Blend',desc:'耐洗耐穿，校服傳統',tex:'school',
+  props:'光澤低 · 挺括耐洗 · 透氣中',meta:'校園 · 難度低',
+  comment:'校服棉混紡耐洗耐穿，配白色底裙同安全褲，係香港校服長衫嘅傳統。'}];
+const COLLAR_DEFS=[
+ {v:'standard',label:'標準立領',en:'Standard',desc:'經典企領，精神百搭',h:4.5,
+  props:'領高約 4.5 cm',comment:'標準立領最經典，貼頸不勒，襯大多數面型，第一次做揀佢最穩陣。'},
+ {v:'round',label:'圓領',en:'Round',desc:'柔和圓潤，親切',h:3.5,
+  props:'領高約 3.5 cm',comment:'圓領線條柔和，面型圓潤或者想親切啲，呢款好啱。'},
+ {v:'square',label:'方領',en:'Square',desc:'直角領口，俐落有型',h:3,
+  props:'領高約 3 cm',comment:'方領直角分明，俐落有型，襯方襟或者簡約設計最出色。'},
+ {v:'yuanbao',label:'元寶領',en:'Yuanbao',desc:'兩端微翹，隆重有氣勢',h:5,
+  props:'領高約 5 cm',comment:'元寶領兩端翹起，好似元寶咁，隆重有氣勢，婚嫁晚裝常用。'},
+ {v:'low',label:'低領',en:'Low',desc:'舒服透氣，日常感',h:3,
+  props:'領高約 3 cm',comment:'低領舒服透氣，頸短或者怕勒嘅人揀佢，日常感最強。'},
+ {v:'high',label:'高領',en:'High',desc:'修長高貴，氣場足',h:6.5,
+  props:'領高約 6.5 cm',comment:'高領修長高貴，氣場足；頸要夠長，先唔會頂下巴。'},
+ {v:'v',label:'V領',en:'V-Neck',desc:'V 形開領，拉長頸線',h:3,
+  props:'無企領 · V 形開口',comment:'V領拉長頸線，現代感強；領口邊要緄得順，先唔會拗。'},
+ {v:'drop',label:'水滴領',en:'Drop',desc:'領口一滴，校服常見',h:5.5,
+  props:'領高約 5.5 cm · 水滴開口',comment:'水滴領喺領口開一滴，透氣清爽，香港校服長衫好常見。'},
+ {v:'none',label:'無領',en:'No Collar',desc:'圓形領口，簡約清爽',h:2,
+  props:'無企領 · 圓領口',comment:'無領最簡約清爽，靠緄邊同襟線出效果，夏日好舒服。'}];
+const FROG_DEFS=[
+ {v:'bar',label:'一字扣',en:'Bar Frog',desc:'簡潔大方，最經典',loops:2,diff:'難度低',
+  comment:'一字扣簡潔大方，第一次盤花鈕由佢入手最啱，盤得對稱就好睇。'},
+ {v:'leaf',label:'枝葉型',en:'Leaf',desc:'枝葉舒展，清雅',loops:4,diff:'難度中',
+  comment:'枝葉型線條舒展，清雅耐看，要留意每片葉大小一致。'},
+ {v:'endless',label:'盤長結',en:'Endless Knot',desc:'連綿不斷，手工精細',loops:4,diff:'難度高',
+  comment:'盤長結線條連綿不斷，寓意吉祥，手工最考功夫，急唔嚟。'},
+ {v:'huiwen',label:'回紋／方形',en:'Huiwen Square',desc:'回紋幾何，俐落端莊',loops:4,diff:'難度中高',
+  comment:'回紋方形幾何感強，俐落端莊，轉角要盤得方正先好睇。'},
+ {v:'ruyi',label:'如意結',en:'Ruyi Knot',desc:'如意吉祥，婚嫁常用',loops:3,diff:'難度中',
+  comment:'如意結寓意吉祥，婚嫁最常用，三個圈要盤得圓潤對稱。'},
+ {v:'gourd',label:'葫蘆',en:'Gourd',desc:'福祿雙全，圓潤可愛',loops:2,diff:'難度中',
+  comment:'葫蘆取「福祿」諧音，上下兩圈大小分明，圓潤可愛。'},
+ {v:'butterfly',label:'蝴蝶',en:'Butterfly',desc:'四翼翩翩，柔美靈動',loops:4,diff:'難度高',
+  comment:'蝴蝶四翼要對稱，觸鬚線條要幼，盤好真係好似會飛咁。'},
+ {v:'plum',label:'梅花',en:'Plum Blossom',desc:'五瓣梅花，清高雅緻',loops:5,diff:'難度高',
+  comment:'梅花五瓣圍住花心，清高雅緻；五瓣大小一致最考眼力。'},
+ {v:'shou',label:'壽字',en:'Shou Longevity',desc:'壽字紋，祝壽隆重',loops:3,diff:'難度高',
+  comment:'壽字紋祝壽最隆重，筆畫要用繩盤出嚟，橫平豎直先夠莊重。'},
+ {v:'doublejoy',label:'雙喜',en:'Double Happiness',desc:'雙喜臨門，婚嫁首選',loops:4,diff:'難度高',
+  comment:'雙喜臨門，婚嫁首選；兩個喜字要對稱，盤嗰陣慢慢嚟。'}];
+function texCSS(tex){
+ const sheen='linear-gradient(115deg,rgba(255,255,255,.42) 0%,rgba(255,255,255,.05) 38%,rgba(0,0,0,.20) 74%,rgba(255,255,255,.16) 100%)';
+ const m={
+  silk:[sheen+',repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0 2px,transparent 2px 5px)','auto'],
+  brocade:[sheen+',radial-gradient(circle at 50% 50%,rgba(232,201,106,.55) 0 3px,transparent 4px),radial-gradient(circle at 50% 50%,transparent 0 8px,rgba(232,201,106,.4) 9px 10px,transparent 11px)','auto,26px 26px,26px 26px'],
+  cotton:['linear-gradient(115deg,rgba(255,255,255,.14),rgba(0,0,0,.14)),repeating-linear-gradient(90deg,rgba(255,255,255,.10) 0 2px,transparent 2px 6px),repeating-linear-gradient(0deg,rgba(0,0,0,.10) 0 2px,transparent 2px 6px)','auto'],
+  linen:['linear-gradient(115deg,rgba(255,255,255,.12),rgba(0,0,0,.16)),repeating-linear-gradient(0deg,rgba(255,255,255,.16) 0 2px,transparent 2px 7px,rgba(0,0,0,.14) 7px 9px,transparent 9px 15px),repeating-linear-gradient(90deg,rgba(255,255,255,.06) 0 2px,transparent 2px 9px)','auto'],
+  wool:['linear-gradient(115deg,rgba(255,255,255,.10),rgba(0,0,0,.24)),radial-gradient(circle,rgba(255,255,255,.16) 1px,transparent 1.6px),radial-gradient(circle,rgba(0,0,0,.20) 1px,transparent 1.6px)','auto,7px 7px,9px 9px'],
+  velvet:['radial-gradient(ellipse at 32% 26%,rgba(255,255,255,.38),transparent 55%),linear-gradient(115deg,rgba(255,255,255,.22) 0%,rgba(0,0,0,.34) 55%,rgba(255,255,255,.10) 100%)','auto'],
+  lace:[sheen+',radial-gradient(circle at 50% 50%,transparent 4px,rgba(255,243,214,.75) 5px 6px,transparent 7px),radial-gradient(circle at 50% 50%,rgba(255,243,214,.5) 0 2px,transparent 3px)','auto,20px 20px,20px 20px'],
+  chiffon:['linear-gradient(115deg,rgba(255,255,255,.34),rgba(255,255,255,.04) 45%,rgba(0,0,0,.10)),repeating-linear-gradient(100deg,rgba(255,255,255,.20) 0 7px,transparent 7px 16px)','auto'],
+  stretch:[sheen+',repeating-linear-gradient(45deg,rgba(255,255,255,.10) 0 3px,transparent 3px 8px)','auto'],
+  school:['linear-gradient(115deg,rgba(255,255,255,.16),rgba(0,0,0,.12)),repeating-linear-gradient(90deg,rgba(255,255,255,.09) 0 1px,transparent 1px 4px),repeating-linear-gradient(0deg,rgba(0,0,0,.08) 0 1px,transparent 1px 4px)','auto']};
+ const t=m[tex]||m.cotton;return `background-image:${t[0]};background-size:${t[1]}`;}
+function collarSVG(v,color,pip){
+ const linen='#e2cda6',wood='#8a6238';
+ const bodice=`<path d="M30 118 L36 66 Q38 50 54 42 L66 36 Q80 43 94 36 L106 42 Q122 50 124 66 L130 118 Q80 126 30 118Z" fill="${color}" stroke="rgba(0,0,0,.45)" stroke-width="2"/>`;
+ const neck=`<path d="M68 38 L69 16 Q80 11 91 16 L92 38 Q80 44 68 38Z" fill="${linen}" stroke="rgba(90,64,40,.7)" stroke-width="1.6"/>
+  <ellipse cx="80" cy="14" rx="15" ry="4.6" fill="${wood}"/><circle cx="80" cy="8" r="4" fill="${wood}"/>`;
+ const placket=`<path d="M80 46 Q76 64 58 78" fill="none" stroke="${pip}" stroke-width="2.6"/>
+  <circle cx="79" cy="52" r="3" fill="${pip}"/><circle cx="70" cy="66" r="3" fill="${pip}"/>`;
+ const band=(d,top)=>`<path d="${d}" fill="${color}" stroke="rgba(0,0,0,.5)" stroke-width="2"/>
+  <path d="${top}" fill="none" stroke="${pip}" stroke-width="3" stroke-linecap="round"/>`;
+ let collar='';
+ if(v==='standard')collar=band('M63 40 Q80 49 97 40 L95 24 Q80 31 65 24Z','M65 24 Q80 31 95 24');
+ else if(v==='low')collar=band('M63 40 Q80 48 97 40 L96 31 Q80 37 64 31Z','M64 31 Q80 37 96 31');
+ else if(v==='high')collar=band('M63 40 Q80 49 97 40 L94 13 Q80 19 66 13Z','M66 13 Q80 19 94 13');
+ else if(v==='yuanbao')collar=band('M60 42 Q62 20 69 13 Q74 25 80 27 Q86 25 91 13 Q98 20 100 42 Q80 51 60 42Z','M69 13 Q74 25 80 27 Q86 25 91 13');
+ else if(v==='round')collar=`<path d="M62 37 Q80 58 98 37 Q80 47 62 37Z" fill="${linen}"/>
+  <path d="M62 37 Q80 58 98 37" fill="none" stroke="${color}" stroke-width="9"/>
+  <path d="M62 37 Q80 58 98 37" fill="none" stroke="${pip}" stroke-width="2.6"/>`;
+ else if(v==='square')collar=`<path d="M64 34 L96 34 L96 56 L64 56Z" fill="${linen}"/>
+  <path d="M64 34 L64 56 L96 56 L96 34" fill="none" stroke="${color}" stroke-width="9"/>
+  <path d="M64 34 L64 56 L96 56 L96 34" fill="none" stroke="${pip}" stroke-width="2.6"/>`;
+ else if(v==='v')collar=`<path d="M63 35 L80 82 L97 35 Q80 43 63 35Z" fill="${linen}"/>
+  <path d="M63 35 L80 82 L97 35" fill="none" stroke="${pip}" stroke-width="3.4" stroke-linejoin="round"/>`;
+ else if(v==='drop')collar=band('M63 40 Q80 49 97 40 L95 22 Q80 29 65 22Z','M65 22 Q80 29 95 22')+
+  `<path d="M80 44 Q88 56 80 66 Q72 56 80 44Z" fill="${linen}" stroke="${pip}" stroke-width="2.6"/>`;
+ else collar=`<path d="M62 36 Q80 56 98 36 Q80 45 62 36Z" fill="${linen}"/>
+  <path d="M62 36 Q80 56 98 36" fill="none" stroke="${pip}" stroke-width="3.2"/>`;
+ return `<svg viewBox="0 0 160 124" aria-hidden="true">${neck}${bodice}${collar}${placket}</svg>`;}
+function frogSVG(v,bg,pip){
+ const E=(cx,cy,rx,ry,r)=>`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" transform="rotate(${r||0} ${cx} ${cy})"/>`;
+ const P=d=>`<path d="${d}"/>`;
+ const shapes={
+  bar:E(50,44,25,14,-12)+E(110,44,25,14,12)+P('M72 44 H88 M64 56 Q58 72 46 78 M96 56 Q102 72 114 78'),
+  leaf:P('M24 74 Q80 18 136 74')+E(48,52,17,8,-38)+E(112,52,17,8,38)+E(62,36,15,7,-24)+E(98,36,15,7,24)+P('M80 30 V62'),
+  endless:P('M80 12 L118 48 L80 84 L42 48Z M80 28 L102 48 L80 68 L58 48Z M42 48 H118 M80 12 V84'),
+  huiwen:P('M66 22 H30 V74 H66 V38 H44 V60 H56 M94 22 H130 V74 H94 V38 H116 V60 H104 M66 48 H94'),
+  ruyi:E(80,30,19,15,0)+E(48,52,18,14,-18)+E(112,52,18,14,18)+P('M80 45 V74 M64 66 Q80 78 96 66'),
+  gourd:E(80,30,16,15,0)+E(80,64,23,20,0)+P('M80 15 Q84 6 94 6 M66 46 Q80 52 94 46'),
+  butterfly:E(52,34,24,13,-32)+E(108,34,24,13,32)+E(56,64,19,11,28)+E(104,64,19,11,-28)+P('M80 26 V74 M80 26 Q68 12 56 14 M80 26 Q92 12 104 14'),
+  plum:[0,72,144,216,288].map(a=>{const r=a*Math.PI/180,cx=80+Math.cos(r)*24,cy=48+Math.sin(r)*24;
+   return E(cx.toFixed(1),cy.toFixed(1),16,11,a);}).join(''),
+  shou:P('M48 18 H112 M80 18 V34 M58 34 H102 V54 H58Z M80 54 V72 M60 72 H100 M52 84 H108 M66 44 H94'),
+  doublejoy:P('M28 26 H72 V78 H28Z M88 26 H132 V78 H88Z M38 44 H62 M50 26 V78 M98 44 H122 M110 26 V78 M28 62 H72 M88 62 H132')};
+ return `<svg viewBox="0 0 160 96" aria-hidden="true">
+  <rect x="4" y="6" width="152" height="84" rx="12" fill="${bg}" stroke="rgba(201,164,92,.55)" stroke-width="2"/>
+  <path d="M80 6 V90" stroke="rgba(0,0,0,.22)" stroke-width="10"/>
+  <g class="frogCord" stroke="rgba(0,0,0,.45)" stroke-width="8" transform="translate(0 2.5)">${shapes[v]||shapes.bar}</g>
+  <g class="frogCord" stroke="${pip}" stroke-width="5.2">${shapes[v]||shapes.bar}</g>
+  <g class="frogCord" stroke="rgba(255,255,255,.35)" stroke-width="1.8" stroke-dasharray="3 7">${shapes[v]||shapes.bar}</g>
+  <circle cx="80" cy="48" r="5.5" fill="${pip}" stroke="rgba(0,0,0,.4)" stroke-width="1.6"/></svg>`;}
+const PICKERS={
+ fabric:{confirm:'用呢種布，下一步 →',noun:'布料',
+  rec:{wedding:['brocade','silk','velvet'],school:['school','cotton','linen'],daily:['silk','cotton','linen']},
+  groups:[{label:'四季經典',en:'All-Season Classics',values:['silk','stretch','school']},
+   {label:'華貴挺括',en:'Rich & Structured',values:['brocade','velvet','wool']},
+   {label:'清爽透氣',en:'Light & Breathable',values:['cotton','linen','chiffon','lace']}]},
+ collar:{confirm:'用呢種領，下一步 →',noun:'領型',
+  rec:{wedding:['yuanbao','high','standard'],school:['drop','round','standard'],daily:['standard','round','yuanbao']},
+  groups:[{label:'立領系',en:'Standing Collars',values:['standard','high','low','yuanbao','drop']},
+   {label:'開領系',en:'Open Necklines',values:['round','square','v','none']}]},
+ frogStyle:{confirm:'用呢款花鈕，下一步 →',noun:'花鈕款',
+  rec:{wedding:['ruyi','doublejoy','plum'],school:['bar','leaf','huiwen'],daily:['bar','endless','leaf']},
+  groups:[{label:'經典盤結',en:'Classic Knots',values:['bar','ruyi','endless','huiwen']},
+   {label:'花鳥吉祥',en:'Flora & Fauna',values:['leaf','butterfly','plum','gourd']},
+   {label:'祝福字紋',en:'Blessing Characters',values:['shou','doublejoy']}]}};
+
+
 const STEPS=[
 {id:'type',phase:'第一步 · 揀款',pose:'welcome',q:'你想做長衫，定旗袍？',en:'Changshan or Qipao?',
  say:()=>'歡迎嚟到工作坊，我係陳師傅。唔使急，我哋一步一步嚟。先揀款：長衫下襬較寬、直身舒服；旗袍臀下收窄、曲線分明。',
@@ -301,13 +464,10 @@ const STEPS=[
   {v:'regular',label:'合身',en:'Regular Fit',desc:'貼而不勒，最穩陣',icon:'changshan',apply:s=>{s.fit='regular';s.ease=5;}},
   {v:'loose',label:'寬鬆',en:'Relaxed Fit',desc:'活動自如，傳統長衫感覺',icon:'cloud',apply:s=>{s.fit='loose';s.ease=9;}}]},
 {id:'fabric',phase:'第三步 · 選布',pose:'think',q:'揀邊種布料？',en:'Choose the fabric',
- say:a=>a.occasion==='wedding'?'婚嫁布要挺括有光澤，影相先夠隆重。摸吓呢幾款——':a.occasion==='school'?'校服布最緊要耐洗耐穿，唔易皺。呢幾款都啱校園：':'布料決定垂墜同手感。摸吓，揀你鍾意嘅質感：',
- teach:'真絲垂墜但抗撕較低，衩頭要加固；棉麻透氣易打理；織錦緞挺括華貴。無彈性嘅布，鬆量同開衩更加重要。',
- options:a=>{
-  const mk=(v,label,en,desc)=>({v,label,en,desc,icon:'plain',apply:s=>{s.fabric=v;Object.assign(s,FABRIC_PROPS[v]);}});
-  if(a.occasion==='wedding')return[mk('brocade','織錦緞','Brocade','挺括華貴，婚嫁經典'),mk('silk','真絲','Silk','光澤柔和，垂墜一流'),mk('velvet','絲絨','Velvet','深邃高貴，秋冬晚裝')];
-  if(a.occasion==='school')return[mk('school','校服棉混紡','School Cotton Blend','耐洗耐穿，校服傳統'),mk('cotton','棉','Cotton','透氣柔軟，易打理'),mk('linen','麻','Linen','涼爽挺括，夏日清爽')];
-  return[mk('silk','真絲','Silk','光澤柔和，垂墜一流'),mk('cotton','棉','Cotton','透氣柔軟，易打理'),mk('linen','麻','Linen','涼爽挺括，夏日清爽')];}},
+ say:a=>a.occasion==='wedding'?'婚嫁布要挺括有光澤，影相先夠隆重。師傅成版布辦拎出嚟——十種布慢慢摸，推介嗰三種喺最上面。':a.occasion==='school'?'校服布最緊要耐洗耐穿。成版布辦喺度，十種布慢慢睇，校園推介喺最上面。':'布料決定垂墜同手感。成版布辦拎出嚟喇——十種布，摸吓質感，睇埋光澤、垂感同難度先揀。',
+ teach:'布辦有十種：真絲、織錦緞、棉、麻、羊毛呢、絲絨、蕾絲、雪紡、彈力緞、校服棉混紡。無彈性嘅布，鬆量同開衩更加重要；蕾絲雪紡要配內襯。',
+ options:()=>FABRIC_DEFS.map(d=>({...d,apply:s=>{s.fabric=d.v;Object.assign(s,FABRIC_PROPS[d.v]);
+   if(d.v==='lace'||d.v==='chiffon')s.lining=true;}}))},
 {id:'color',phase:'第三步 · 選布',pose:'think',q:'想要咩顏色？',en:'Choose the colour',
  say:a=>a.occasion==='school'?'布揀好，睇顏色。校服傳統係粉藍，不過師傅成版色辦都拎出嚟——慢慢揀，拎埋去塊面隔籬比吓。':
   a.occasion==='wedding'?'布揀好，睇顏色。喜慶紅同香檳金係師傅推介，不過成版色辦喺度，你慢慢揀。':
@@ -341,13 +501,9 @@ const STEPS=[
  say:()=>'版打好、粉線畫好。剪刀交畀你——沿粉線一刀過，唔好停，停頓會留剪口。',
  teach:'剪裁要留縫份，轉角慢、直線順。剪歪咗唔緊要，師傅會教你點補救，但手要定。'},
 {id:'collar',phase:'第五步 · 打版剪裁',pose:'cut',q:'揀邊種領型？',en:'Collar style?',
- say:()=>'版打好，定領型。立領係長衫旗袍嘅靈魂——領形襯唔襯面型，好關鍵。',
- teach:'標準立領經典；圓領柔和，校服常見；元寶領兩端翹起，隆重有氣勢；水滴領喺領口開一滴，透氣清爽。',
- options:a=>{
-  const mk=(v,label,en,desc)=>({v,label,en,desc,icon:'collar',apply:s=>{s.collar=v;}});
-  if(a.occasion==='school')return[mk('drop','水滴領','Drop Collar','領口一滴，校服常見'),mk('round','圓領','Round Collar','柔和圓潤，親切'),mk('standard','標準立領','Standard Collar','經典企領，精神')];
-  if(a.occasion==='wedding')return[mk('yuanbao','元寶領','Yuanbao Collar','兩端微翹，隆重'),mk('high','高領','High Collar','修長高貴'),mk('standard','標準立領','Standard Collar','經典穩陣')];
-  return[mk('standard','標準立領','Standard Collar','經典企領，精神'),mk('round','圓領','Round Collar','柔和圓潤，親切'),mk('yuanbao','元寶領','Yuanbao Collar','兩端微翹，有氣勢')];}},
+ say:()=>'版打好，定領型。領係長衫旗袍嘅靈魂——九種領型全部拎出嚟，逐款睇領口形狀，襯面型最關鍵。',
+ teach:'立領系有標準、高、低、元寶、水滴；開領系有圓、方、V、無領。每款有領高參考，之後上領嗰步仲可以微調高度（V領同無領就唔使）。',
+ options:()=>COLLAR_DEFS.map(d=>({...d,apply:s=>{s.collar=d.v;s.collarH=d.h;}}))},
 {id:'sleeve',phase:'第五步 · 打版剪裁',pose:'cut',q:'袖長點揀？',en:'Sleeve length?',
  say:()=>'領定咗，睇袖。袖長跟季節同場合走，短袖俐落，七分袖優雅。',
  teach:'十字袖係傳統連袖剪裁，活動自如；短袖清爽；七分袖露手腕，配手鐲好睇。',
@@ -372,13 +528,10 @@ const STEPS=[
   {v:'hiddenFrog',label:'隱藏花鈕',en:'Hidden Frogs',desc:'扣喺內側，外表乾淨',icon:'plain',apply:s=>{s.closure='hiddenFrog';s.frogPos='waist';s.pipingRows=0;}},
   {v:'metal',label:'金屬暗扣',en:'Metal Snaps + Zip',desc:'暗扣加隱形拉鏈，方便',icon:'sparkle',apply:s=>{s.closure='metal';s.frogPos='placket';s.pipingRows=0;}}]},
 {id:'frogStyle',phase:'第六步 · 襟與扣',pose:'sew',q:'花鈕想要邊款盤結？',en:'Frog button style?',
- when:a=>a.closure==='frog',
- say:()=>'揀花鈕款式。盤扣係用布繩手工盤出嚟，每粒都要對稱，急唔嚟。',
- teach:'一字扣簡潔；如意結寓意吉祥；盤長結線條連綿，手工最考功夫。',
- options:()=>[
-  {v:'bar',label:'一字扣',en:'Bar Frog',desc:'簡潔大方，最經典',icon:'frog',apply:s=>{s.frogStyle='bar';}},
-  {v:'ruyi',label:'如意結',en:'Ruyi Knot',desc:'如意吉祥，婚嫁常用',icon:'cloud',apply:s=>{s.frogStyle='ruyi';}},
-  {v:'endless',label:'盤長結',en:'Endless Knot',desc:'連綿不斷，手工精細',icon:'flower',apply:s=>{s.frogStyle='endless';}}]},
+ say:a=>a.closure==='frog'?'揀花鈕款式。十款盤結全部拎出嚟——盤扣係用布繩手工盤出嚟，每粒都要對稱，急唔嚟。':
+  '你揀咗暗扣，不過頸喉位照樣要一粒手工花鈕，係成件衫嘅手工記號。十款盤結，揀一粒嚟盤。',
+ teach:'一字扣簡潔、如意結吉祥、盤長結連綿、回紋方正，仲有枝葉、葫蘆、蝴蝶、梅花、壽字、雙喜。每款有圈數同難度，之後親手盤嗰陣會跟返款式盤圈。',
+ options:()=>FROG_DEFS.map(d=>({...d,apply:s=>{s.frogStyle=d.v;}}))},
 {id:'stFrog',station:'frog',phase:'第六步 · 盤花鈕手作',pose:'sew',q:'落手盤花鈕：盤出每個圈',en:'Knot the frog button',
  say:()=>'扣合定咗。花鈕唔係買返嚟釘上去——係用布繩一圈一圈盤出嚟。你親手盤，師傅喺隔籬睇。',
  teach:'盤扣講對稱同均勻：每圈大小一致，收緊時兩邊均勻用力。線下花鈕工作坊就係練呢個手感。'},
@@ -407,6 +560,7 @@ const STEPS=[
  say:()=>'熨斗交畀你。熱、濕、力道三樣配合，將皺紋熨平、布身拔出弧度。記住：唔好停喺一處。',
  teach:'歸拔：歸係縮攏、拔係拉長，熨完攤凍定型。熨斗停太耐會燙燶，行慢唔好停。'},
 {id:'collarH',phase:'第九步 · 立體領口',pose:'sew',q:'立領要幾高？',en:'Collar height?',
+ when:a=>!['v','none'].includes(a.collar),
  say:()=>'上領喇。立體領口要逐點對位——前中心、後中心、左右肩點，剪口、翻領、定型，一步都唔可以急。領高幾多好？',
  teach:'領太高頂下巴，太低就塌。標準約 4–5 cm，貼頸不勒、唔外翻唔塌，先係好領。',
  options:()=>[
@@ -508,6 +662,7 @@ function render(){
  $('#progressFill').style.width=(stepIdx/steps.length*100)+'%';
  const opts=st.options(answers);
  if(st.id==='color'){renderColorStep(st,opts);return;}
+ if(PICKERS[st.id]){renderPickerStep(st,opts);return;}
  stage.innerHTML=`<div class="fadeIn">
   <div class="masterBox">${masterSVG(st.pose)}<div class="masterName">陳師傅 · MASTER CHAN</div></div>
   <div class="speech">${esc(st.say(answers))}</div>
@@ -628,9 +783,74 @@ function renderColorStep(st,opts){
   document.querySelector('.progressWrap').scrollIntoView({behavior:reduced?'auto':'smooth',block:'start'});};
 }
 
+function renderPickerStep(st,opts){
+ const stage=$('#stage'),cfg=PICKERS[st.id];
+ const rec=cfg.rec[answers.occasion]||cfg.rec.daily;
+ const byV={};opts.forEach(o=>byV[o.v]=o);
+ let selected=answers[st.id]&&byV[answers[st.id]]?answers[st.id]:null;
+ const color=(answers.color&&/^#[0-9a-f]{6}$/i.test(answers.color))?answers.color.toLowerCase():'#7a1f2b';
+ const pip=contrastPiping(color);
+ const visual=o=>{
+  if(st.id==='fabric')return `<span class="texSwatch" style="background-color:${color};${texCSS(o.tex)}"></span>`;
+  if(st.id==='collar')return `<span class="diagramBox">${collarSVG(o.v,color,pip)}</span>`;
+  return `<span class="diagramBox">${frogSVG(o.v,color,pip)}</span>`;};
+ const card=o=>`<button type="button" class="opt pickOpt${selected===o.v?' selected':''}" data-v="${o.v}" aria-pressed="${selected===o.v}">
+   ${rec.includes(o.v)?'<span class="recBadge">師傅推介</span>':''}
+   ${visual(o)}
+   <strong>${esc(o.label)}</strong><span class="optEn">${esc(o.en)}</span>
+   <span class="optDesc">${esc(o.desc)}</span></button>`;
+ stage.innerHTML=`<div class="fadeIn">
+  <div class="masterBox">${masterSVG(st.pose)}<div class="masterName">陳師傅 · MASTER CHAN</div></div>
+  <div class="speech" id="pickSpeech">${esc(st.say(answers))}</div>
+  <div class="phase">${esc(st.phase)}</div>
+  <h2 class="question">${esc(st.q)}</h2>
+  <div class="questionEn">${esc(st.en)}</div>
+  <p class="teach">${esc(st.teach)}</p>
+  <div class="colorWrap">
+   <div class="colorPreview" aria-live="polite">
+    <div class="previewDiagram" id="pickPreview"></div>
+    <div class="colorPreviewInfo">
+     <div class="cpName" id="pickName"></div>
+     <div class="cpHex" id="pickEn"></div>
+     <div class="cpComment" id="pickComment"></div>
+     <div class="propLine" id="pickProps"></div>
+    </div>
+   </div>
+   <div class="colorGroupTitle">師傅推介<small>Master's Picks for Your Occasion</small></div>
+   <div class="colorGrid" role="group" aria-label="師傅推介">${rec.map(v=>card(byV[v])).join('')}</div>
+   ${cfg.groups.map(g=>`<div class="colorGroupTitle">${esc(g.label)}<small>${esc(g.en)}</small></div>
+   <div class="colorGrid" role="group" aria-label="${esc(g.label)}">${g.values.map(v=>card(byV[v])).join('')}</div>`).join('')}
+   <button type="button" class="wsBtn primary colorNext" id="pickNext" ${selected?'':'disabled'}>${cfg.confirm}</button>
+  </div></div>`;
+ function show(v,commit){
+  const o=byV[v];if(!o)return;
+  $('#pickPreview').innerHTML=st.id==='fabric'
+   ?`<div class="fabricPreview" style="background-color:${color};${texCSS(o.tex)}"><div class="fabricSheen"></div></div>`
+   :st.id==='collar'?collarSVG(o.v,color,pip):frogSVG(o.v,color,pip);
+  $('#pickName').textContent=o.label;
+  $('#pickEn').textContent=o.en;
+  $('#pickComment').textContent=o.comment||o.desc;
+  $('#pickProps').textContent=st.id==='fabric'?`${o.props} · ${o.meta}`
+   :st.id==='collar'?o.props:`盤 ${o.loops} 個圈 · ${o.diff}`;
+  if(commit){
+   selected=v;answers[st.id]=v;save();
+   stage.querySelectorAll('.pickOpt').forEach(b=>{
+    const on=b.dataset.v===v;b.classList.toggle('selected',on);b.setAttribute('aria-pressed',on);});
+   $('#pickNext').disabled=false;
+   $('#pickSpeech').textContent=`${o.label}，好選擇。${o.comment||''}揀定就撳「${cfg.confirm.replace(' →','')}」，想再睇其他款隨便撳，唔會即刻跳步。`;
+  }
+ }
+ show(selected||rec[0],false);
+ if(selected)show(selected,true);
+ stage.querySelectorAll('.pickOpt').forEach(btn=>btn.onclick=()=>show(btn.dataset.v,true));
+ $('#pickNext').onclick=()=>{if(!selected)return;stepIdx++;save();render();
+  document.querySelector('.progressWrap').scrollIntoView({behavior:reduced?'auto':'smooth',block:'start'});};
+}
+
+
 function summaryRows(s){
  const L={type:{changshan:'長衫',cheongsam:'旗袍'},fit:{tight:'貼身',regular:'合身',loose:'寬鬆'},
-  fabric:{silk:'真絲',brocade:'織錦緞',cotton:'棉',linen:'麻',velvet:'絲絨',school:'校服棉混紡',stretch:'彈力緞',wool:'羊毛呢'},
+  fabric:{silk:'真絲',brocade:'織錦緞',cotton:'棉',linen:'麻',velvet:'絲絨',school:'校服棉混紡',stretch:'彈力緞',wool:'羊毛呢',lace:'蕾絲',chiffon:'雪紡'},
   collar:{standard:'標準立領',round:'圓領',yuanbao:'元寶領',high:'高領',drop:'水滴領',square:'方領',low:'低領',v:'V領',none:'無領'},
   sleeve:{short:'短袖',cross:'十字袖',threequarter:'七分袖',long:'長袖',cap:'蓋袖',sleeveless:'無袖',flare:'喇叭袖',puff:'泡泡袖'},
   placket:{slant:'斜襟',square:'方襟',round:'圓襟',double:'雙襟',straight:'直襟',pipa:'琵琶襟',ruyi:'如意襟',none:'無襟'},
@@ -646,8 +866,8 @@ function summaryRows(s){
   ['合身',`${L.fit[s.fit]}（鬆量約 ${s.ease} cm）`],
   ['布料',`${L.fabric[s.fabric]||s.fabric} · ${colorName(s.baseColor)} ${s.baseColor} · ${s.patternName}`],
   ['衣長',`${s.length} cm`],
-  ['領袖襟',`${L.collar[s.collar]} ${s.collarH} cm · ${L.sleeve[s.sleeve]} · ${L.placket[s.placket]}`],
-  ['扣合',L.closure[s.closure]+(s.closure==='frog'?`（${L.frogStyle[s.frogStyle]} × ${s.frogCount}）`:'')],
+  ['領袖襟',`${L.collar[s.collar]}${['v','none'].includes(s.collar)?'':' '+s.collarH+' cm'} · ${L.sleeve[s.sleeve]} · ${L.placket[s.placket]}`],
+  ['扣合',L.closure[s.closure]+(s.closure==='frog'?`（${L.frogStyle[s.frogStyle]} × ${s.frogCount}）`:`（頸喉花鈕：${L.frogStyle[s.frogStyle]}）`)],
   ['開衩',`${slitSide} · 衩長 ${s.slit} cm · 弧形撇衩 · 衩頭加固`],
   ['裝飾',deco],
   ['內搭與鞋',`${L.underwear[s.underwear]} · ${L.shoe[s.shoe]}`]];
@@ -1237,10 +1457,20 @@ function makeFrog(s,api){
  let ends=null,tighten=0,firstScore=null,doneAll=false;
  function setup(r){
   const per=r===1?12:8;
-  const centers=style==='ruyi'?[{x:400,y:196},{x:306,y:300},{x:494,y:300}]
-   :style==='endless'?[{x:400,y:182},{x:292,y:280},{x:508,y:280},{x:400,y:378}]
-   :[{x:302,y:280},{x:498,y:280}];
-  loops=centers.map(c=>({c,r:style==='bar'?58:50}));
+  const LAYOUTS={
+   bar:[{x:302,y:280,r:58},{x:498,y:280,r:58}],
+   gourd:[{x:400,y:196,r:46},{x:400,y:348,r:62}],
+   ruyi:[{x:400,y:196},{x:306,y:300},{x:494,y:300}],
+   shou:[{x:400,y:190},{x:306,y:320},{x:494,y:320}],
+   endless:[{x:400,y:182},{x:292,y:280},{x:508,y:280},{x:400,y:378}],
+   huiwen:[{x:306,y:200},{x:494,y:200},{x:306,y:360},{x:494,y:360}],
+   leaf:[{x:292,y:340},{x:356,y:244},{x:444,y:244},{x:508,y:340}],
+   butterfly:[{x:300,y:212},{x:500,y:212},{x:316,y:348},{x:484,y:348}],
+   doublejoy:[{x:300,y:212},{x:500,y:212},{x:300,y:348},{x:500,y:348}],
+   plum:[0,72,144,216,288].map(a=>{const r=(a-90)*Math.PI/180;
+    return{x:400+Math.cos(r)*104,y:280+Math.sin(r)*96};})};
+  const centers=LAYOUTS[style]||LAYOUTS.bar;
+  loops=centers.map(c=>({c:{x:c.x,y:c.y},r:c.r||(centers.length>=5?44:50)}));
   const pts=[{x:400,y:280}];
   loops.forEach(L=>{for(let i=0;i<=per;i++){const a=-Math.PI/2+i/per*Math.PI*2;
     pts.push({x:L.c.x+Math.cos(a)*L.r,y:L.c.y+Math.sin(a)*L.r});}
@@ -1287,7 +1517,7 @@ function makeFrog(s,api){
    }},
   up(){dragging=false;if(ends)ends.forEach(e=>e.grab=false);},
   draw(ctx,t){
-   workbench(ctx,`盤花鈕 · ${{bar:'一字扣',ruyi:'如意結',endless:'盤長結'}[style]}${round===2?'（第二粒）':''}`);
+   workbench(ctx,`盤花鈕 · ${(FROG_DEFS.find(d=>d.v===style)||{}).label||'一字扣'}${round===2?'（第二粒）':''}`);
    /* padded work board with garment front + placket */
    ctx.save();ctx.shadowColor='rgba(0,0,0,.55)';ctx.shadowBlur=22;ctx.shadowOffsetY=10;
    ctx.fillStyle='#3a2a1a';ctx.beginPath();ctx.roundRect(138,96,524,372,16);ctx.fill();ctx.restore();
@@ -1784,10 +2014,11 @@ const STATION_FACTORIES={measure:makeMeasure,cut:makeCut,paste:makePaste,frog:ma
 function stationChips(s){
  const bits=[];
  if(answers.type)bits.push(answers.type==='changshan'?'長衫':'旗袍');
- if(answers.fabric)bits.push({silk:'真絲',brocade:'織錦緞',cotton:'棉',linen:'麻',velvet:'絲絨',school:'校服棉'}[answers.fabric]||answers.fabric);
+ if(answers.fabric)bits.push((FABRIC_DEFS.find(d=>d.v===answers.fabric)||{}).label||answers.fabric);
  if(answers.color)bits.push(colorName(answers.color));
  if(answers.pattern&&answers.pattern!=='plain')bits.push(PATTERN_NAMES[answers.pattern]);
- if(answers.collar)bits.push({standard:'標準立領',round:'圓領',yuanbao:'元寶領',high:'高領',drop:'水滴領'}[answers.collar]||answers.collar);
+ if(answers.collar)bits.push((COLLAR_DEFS.find(d=>d.v===answers.collar)||{}).label||answers.collar);
+ if(answers.frogStyle)bits.push((FROG_DEFS.find(d=>d.v===answers.frogStyle)||{}).label||answers.frogStyle);
  if(answers.sleeve)bits.push({short:'短袖',cross:'十字袖',threequarter:'七分袖'}[answers.sleeve]||answers.sleeve);
  if(answers.closure)bits.push({frog:'傳統花鈕',hiddenFrog:'隱藏花鈕',metal:'金屬暗扣'}[answers.closure]);
  return bits.join(' · ');

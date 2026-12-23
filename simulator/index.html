@@ -7,10 +7,23 @@
 <meta property="og:title" content="設計模擬器 Simulator｜長衫旗袍博物館">
 <meta property="og:description" content="長衫旗袍 3D 設計模擬器：三圍自動曲線、立領袖襟盤扣開衩客製、花紋工作室、Gemini AI 花紋、NeDO 布料模擬與爆衩模擬。">
 <meta property="og:type" content="website">
+<link rel="canonical" href="https://www.cheongsam.eduspace.space/simulator/">
+<meta property="og:url" content="https://www.cheongsam.eduspace.space/simulator/">
+<meta property="og:image" content="https://www.cheongsam.eduspace.space/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="長衫旗袍博物館 Changshan &amp; Qipao Museum">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#171310">
+<link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
 <meta name="description" content="長衫／旗袍 3D 設計模擬器：三圍自動曲線、立領、袖、襟、盤扣、開衩、花紋工作室、Gemini AI 生成花紋、NeDO 布料模擬，以及長衫旗袍製作與優雅坐姿教學。">
 <style>
 :root{--bg:#171310;--panel:#221c17;--panel2:#2b231c;--ink:#f3e9dc;--muted:#c9b8a3;--gold:#c9a45c;--red:#a63d40;--line:#4a3b2c;--accent:#7fb3a3}
-*{box-sizing:border-box}html{scroll-behavior:smooth}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scrollbar-gutter:stable}
+/* Scroll-flashing fix: the sticky museum nav sits over the sticky WebGL
+   canvas; backdrop-filter blur forced a full repaint of the blurred
+   strip on every scroll frame. Opaque nav, no blur. */
+body .mnav{backdrop-filter:none;-webkit-backdrop-filter:none;background:#1a1410}
 body{margin:0;font-family:"Noto Serif TC","Songti TC","PMingLiU",serif;background:radial-gradient(1200px 600px at 80% -10%,#3a2a1e,var(--bg));color:var(--ink);line-height:1.65}
 header{padding:2.2rem 1.2rem 1rem;text-align:center}
 header h1{margin:.2rem 0;font-size:clamp(1.8rem,4.5vw,3rem);letter-spacing:.12em;color:var(--gold)}
@@ -25,8 +38,8 @@ main{max-width:1440px;margin:0 auto;padding:0 1rem 3rem}
 .card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:1rem;box-shadow:0 10px 30px rgba(0,0,0,.35)}
 #viewWrap{position:sticky;top:.6rem}
 @media(max-width:900px){#viewWrap{position:static}}
-#gl{width:100%;height:640px;display:block;border-radius:12px;background:linear-gradient(180deg,#2e2620,#191410);touch-action:none;transition:opacity .18s ease,transform .28s ease}
-#gl.poseFade{opacity:.12;transform:scale(.992)}
+#gl{width:100%;height:640px;display:block;border-radius:12px;background:#241c16;touch-action:none;transition:opacity .18s ease,transform .28s ease;transform:translateZ(0);will-change:transform;contain:paint}
+#gl.poseFade{opacity:.12;transform:scale(.992) translateZ(0)}
 @media(prefers-reduced-motion:reduce){#gl{transition:none}}
 @media(max-width:600px){#gl{height:480px}}
 .toolbar{display:flex;flex-wrap:wrap;gap:.45rem;margin:.6rem 0}
@@ -835,12 +848,12 @@ $('#btnGemini').onclick=async()=>{const key=$('#geminiKey').value.trim(),model=$
 
 /* ---------- Three.js scene ---------- */
 const canvas=$('#gl');
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true,alpha:true});
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true,alpha:false});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.setClearColor(0x000000,0); /* CSS stage gradient shows through */
+renderer.setClearColor(0x241c16,1); /* opaque stage: transparent canvas flashed while scrolling */
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
-const scene=new THREE.Scene();scene.fog=new THREE.Fog(0x2b2119,7.5,15);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x241c16);scene.fog=new THREE.Fog(0x2b2119,7.5,15);
 const camera=new THREE.PerspectiveCamera(38,1,.1,50);camera.position.set(1.18,1.18,2.62);
 const controls=new OrbitControls(camera,canvas);controls.target.set(0,.88,0);
 controls.enableDamping=true;controls.dampingFactor=.08;
@@ -6012,11 +6025,32 @@ function burstTick(dt){
  if(burst.frame%10===0)updateBurstUI();}
 
 /* ---------- loop / resize / init ---------- */
-function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;
- renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+/* Scroll-flashing fix: ResizeObserver can fire during scroll (scrollbar
+   toggling, mobile browser chrome showing/hiding); the old handler called
+   setSize unconditionally, and assigning canvas.width/height clears the
+   drawing buffer even at the same size, so the stage flashed blank until
+   the next animation frame. Only resize on a real size/DPR change, and
+   render synchronously so a cleared buffer is never composited. */
+let lastSizeW=0,lastSizeH=0,lastDpr=0;
+function resize(){const w=canvas.clientWidth,h=canvas.clientHeight,
+  dpr=Math.min(devicePixelRatio||1,2);
+ if(!w||!h)return;
+ if(Math.abs(w-lastSizeW)<1&&Math.abs(h-lastSizeH)<1&&dpr===lastDpr)return;
+ lastSizeW=w;lastSizeH=h;lastDpr=dpr;
+ renderer.setPixelRatio(dpr);renderer.setSize(w,h,false);
+ camera.aspect=w/h;camera.updateProjectionMatrix();
+ renderer.render(scene,camera);}
 new ResizeObserver(resize).observe(canvas);resize();
+/* Pause the render loop while the sticky canvas is scrolled out of view:
+   a full shadow-mapped render every frame competed with scroll compositing
+   for the rest of the page. prev is refreshed each skipped frame so walk /
+   burst timing does not jump on return. */
+let viewVisible=true;
+new IntersectionObserver(es=>{viewVisible=es[0].isIntersecting;},
+ {threshold:0}).observe(canvas);
 let prev=performance.now(),walkFrame=0;
 renderer.setAnimationLoop(now=>{const rawDt=(now-prev)/1000,dt=Math.min(.05,rawDt);prev=now;
+ if(!viewVisible)return;
  stepCamera(now);
  if(S.pose==='walk'){const adt=Math.min(.25,rawDt);walkAmp+=clamp(walkAmpTarget-walkAmp,-adt/.65,adt/.85);
   walkT+=dt*(.25+.75*walkAmp); /* phase never jumps; stride eases in/out */

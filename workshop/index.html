@@ -18,6 +18,7 @@
 <meta name="theme-color" content="#171310">
 <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
 <link rel="stylesheet" href="../assets/museum.css">
+<link rel="stylesheet" href="../assets/pattern-editor.css">
 <style>
 body .mnav{backdrop-filter:none;-webkit-backdrop-filter:none;background:#1a1410}
 .ws{max-width:880px;margin:0 auto;padding:0 1rem 3rem;text-align:center}
@@ -146,8 +147,9 @@ body .mnav{backdrop-filter:none;-webkit-backdrop-filter:none;background:#1a1410}
 <p class="resumeNote" id="resumeNote"></p>
 </main>
 
-<footer><p>長衫旗袍博物館 · EdU Space<br><a href="../">博物館首頁</a> · <a href="../changshan/">長衫</a> · <a href="../qipao/">旗袍</a> · <a href="../school-uniform/">校服</a> · <a href="../workshop/">工作坊</a> · <a href="../simulator/">設計模擬器</a><br>本館為教學與設計工具，尺寸與風險指標僅供參考，訂製前請與裁縫師傅確認。</p></footer>
+<footer><p>長衫旗袍博物館 · EdU Space<br><a href="../">博物館首頁</a> · <a href="../changshan/">長衫</a> · <a href="../qipao/">旗袍</a> · <a href="../school-uniform/">校服</a> · <a href="../workshop/">工作坊</a> · <a href="../simulator/">設計模擬器</a><br>花紋編輯器整合自 Master Create 4.2。本館為教學與設計工具，尺寸與風險指標僅供參考，訂製前請與裁縫師傅確認。</p></footer>
 
+<script src="../assets/pattern-editor.js"></script>
 <script>
 'use strict';
 const $=s=>document.querySelector(s);
@@ -220,7 +222,7 @@ const FABRIC_PROPS={silk:{sheen:70,stiffness:25,elasticity:5},brocade:{sheen:60,
  velvet:{sheen:85,stiffness:40,elasticity:12},school:{sheen:12,stiffness:50,elasticity:6},
  stretch:{sheen:65,stiffness:30,elasticity:65},wool:{sheen:20,stiffness:70,elasticity:15},
  lace:{sheen:30,stiffness:30,elasticity:20},chiffon:{sheen:40,stiffness:12,elasticity:10}};
-const PATTERN_NAMES={plain:'素色 Plain',peony:'牡丹 Peony',cloud:'雲紋 Clouds',bamboo:'竹葉 Bamboo',damask:'素色暗紋 Damask',huiwen:'回紋幾何 Huiwen'};
+const PATTERN_NAMES={plain:'素色 Plain',peony:'牡丹 Peony',cloud:'雲紋 Clouds',bamboo:'竹葉 Bamboo',damask:'素色暗紋 Damask',huiwen:'回紋幾何 Huiwen',custom:'自繪花紋 Custom (Master Create)'};
 function bodyMeasures(a){
  const h=a.height||160,d=h-163;
  const base={slim:{bust:80,waist:62,hip:86,shoulder:36,neck:32},
@@ -476,11 +478,12 @@ const STEPS=[
  options:()=>allColorOptions()},
 {id:'pattern',phase:'第三步 · 選布',pose:'think',q:'布面要花紋嗎？',en:'Pattern or plain?',
  say:()=>'顏色定咗。素色耐看，花紋有性格——你想要邊種感覺？',
- teach:'花紋大小要跟身形同衣長比例；素色就靠剪裁同緄邊出效果。之後喺模擬器仲可以上傳自己嘅花紋。',
+ teach:'花紋大小要跟身形同衣長比例；素色就靠剪裁同緄邊出效果。想獨一無二，可以用 Master Create 花紋編輯器親手繪製——筆刷、圖層、色輪齊備，畫出邊界自動無縫繞邊。',
  options:a=>{
   const mk=(v,label,en,desc,icon)=>({v,label,en,desc,icon,apply:s=>{s.pattern=v;s.patternName=PATTERN_NAMES[v];}});
-  if(a.occasion==='school')return[mk('plain','素色','Plain','校服傳統，乾淨企理','plain'),mk('damask','素色暗紋','Damask','低調暗花，近睇先見','cloud'),mk('bamboo','竹葉','Bamboo','清雅竹葉，書卷氣','flower')];
-  return[mk('plain','素色','Plain','乾淨耐看，靠剪裁說話','plain'),mk('peony','牡丹','Peony','富貴大方，經典中式','flower'),mk('cloud','雲紋','Clouds','祥雲流動，含蓄雅緻','cloud')];}},
+  const custom=mk('custom','自己繪製花紋','Draw Your Own · Master Create','開編輯器親手畫，獨一無二','sparkle');
+  if(a.occasion==='school')return[mk('plain','素色','Plain','校服傳統，乾淨企理','plain'),mk('damask','素色暗紋','Damask','低調暗花，近睇先見','cloud'),mk('bamboo','竹葉','Bamboo','清雅竹葉，書卷氣','flower'),custom];
+  return[mk('plain','素色','Plain','乾淨耐看，靠剪裁說話','plain'),mk('peony','牡丹','Peony','富貴大方，經典中式','flower'),mk('cloud','雲紋','Clouds','祥雲流動，含蓄雅緻','cloud'),custom];}},
 {id:'sizing',phase:'第四步 · 刮漿',pose:'iron',q:'領襯點定型？傳統刮漿定現代襯布？',en:'Paste sizing or modern interfacing?',
  say:()=>'裁之前要處理領襯。傳統做法係刮漿——將漿糊薄薄刮喺領襯上，乾透先裁，領先企得起又貼頸。',
  teach:'刮漿係香港長衫傳統工序，挺而不硬；現代黏合襯布快捷穩定；軟領就最舒服但領形較塌。絲、雪紡要先試布。',
@@ -676,8 +679,32 @@ function render(){
     <strong>${esc(o.label)}</strong><span class="optEn">${esc(o.en)}</span>
     ${o.desc?`<span class="optDesc">${esc(o.desc)}</span>`:''}</button>`).join('')}
   </div></div>`;
+ if(st.id==='pattern'&&answers.pattern==='custom'&&answers.patternImage){
+  const box=document.createElement('div');
+  box.innerHTML=`<img alt="自繪花紋預覽" src="${answers.patternImage}" style="width:180px;height:180px;object-fit:cover;border:2px solid var(--gold);border-radius:16px;margin-top:1.2rem;background:${esc(answers.color||'#7a1f2b')}">
+   <p class="teach">呢幅係你親手繪製嘅花紋。撳「自己繪製花紋」可以再入編輯器修改，撳其他選項就換款。</p>
+   <div class="wsNav"><button type="button" class="wsBtn primary" id="patternCustomNext">用自繪花紋，下一步 →</button></div>`;
+  stage.firstElementChild.appendChild(box);
+  box.querySelector('#patternCustomNext').onclick=()=>{stepIdx++;save();render();
+   document.querySelector('.progressWrap').scrollIntoView({behavior:reduced?'auto':'smooth',block:'start'});};}
  stage.querySelectorAll('.opt').forEach(btn=>btn.onclick=()=>{
   const o=opts[+btn.dataset.i];
+  if(st.id==='pattern'&&o.v==='custom'){
+   if(!window.CheongsamPatternEditor)return;
+   const base=(answers.color&&/^#[0-9a-f]{6}$/i.test(answers.color))?answers.color:'#7a1f2b';
+   window.CheongsamPatternEditor.open({baseColor:base,
+    initialImage:answers.patternImage||null,
+    onApply:url=>{const img=new Image();
+     img.onload=()=>{let out=url;
+      if(url.length>350000){const c=document.createElement('canvas');
+       c.width=c.height=512;c.getContext('2d').drawImage(img,0,0);
+       const webp=c.toDataURL('image/webp',.9);
+       if(webp.length<url.length)out=webp;}
+      answers.pattern='custom';answers.patternImage=out;save();render();
+      document.querySelector('.progressWrap').scrollIntoView({behavior:reduced?'auto':'smooth',block:'start'});};
+     img.src=url;},
+    onCancel:()=>{}});
+   return;}
   answers[st.id]=o.v;save();
   stage.querySelectorAll('.opt').forEach(b=>b.classList.remove('selected'));
   btn.classList.add('selected');
@@ -876,11 +903,18 @@ function designObject(name){
  const s=buildState();const pat=s.pattern||'plain';delete s.pattern;
  return{id:'d'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),
   name:name||'工作坊作品',createdAt:Date.now(),updatedAt:Date.now(),state:s,
-  pattern:{preset:pat,image:null,patternName:PATTERN_NAMES[pat]||s.patternName},
+  pattern:pat==='custom'&&answers.patternImage
+   ?{preset:null,image:answers.patternImage,patternName:PATTERN_NAMES.custom}
+   :{preset:pat,image:null,patternName:PATTERN_NAMES[pat]||s.patternName},
   brush:{color:'#c9a45c',size:8,mirror:false}};
 }
 function encodeDesign(d){
- const json=JSON.stringify({state:d.state,pattern:d.pattern});
+ let pattern=d.pattern;
+ if(pattern&&pattern.image&&pattern.image.length>5000){
+  try{localStorage.setItem('cheongsamPatternHandoff',pattern.image);
+   pattern={preset:null,image:null,handoff:true,patternName:pattern.patternName};}
+  catch(e){}}
+ const json=JSON.stringify({state:d.state,pattern});
  const b64=btoa(unescape(encodeURIComponent(json)));
  return b64.replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 }

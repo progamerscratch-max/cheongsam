@@ -1,0 +1,80 @@
+/* Master Create pattern editor — museum dark/gold, vanilla CSS.
+   Shared by simulator + workshop. No Tailwind / icon-font dependency. */
+.mcpe{position:fixed;inset:0;z-index:200;background:#14100c;color:#f3e9dc;
+ font-family:"Noto Serif TC","Songti TC","PMingLiU",serif;display:flex;flex-direction:column}
+.mcpe[hidden]{display:none}
+.mcpe *{box-sizing:border-box}
+.mcpe button{font:inherit;cursor:pointer;color:#f3e9dc;background:#3a2d21;
+ border:1px solid #4a3b2c;border-radius:10px;padding:.42rem .7rem;font-size:.92rem}
+.mcpe button:hover,.mcpe button:focus-visible{border-color:#c9a45c;outline:none}
+.mcpe button.on{background:#a63d40;border-color:#c9a45c;color:#fff}
+.mcpe button:disabled{opacity:.4;cursor:default}
+.mcpe input,.mcpe select{font:inherit;color:#f3e9dc;background:#171310;
+ border:1px solid #4a3b2c;border-radius:8px;padding:.35rem .5rem}
+.mcpe input[type=range]{width:100%;padding:0;accent-color:#c9a45c}
+.mcpe label{font-size:.88rem;color:#c9b8a3;display:block}
+.mcpeTop{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;
+ padding:.55rem .8rem;background:#1a1410;border-bottom:1px solid #c9a45c}
+.mcpeTitle{color:#c9a45c;font-weight:700;letter-spacing:.1em;font-size:1.05rem;margin-right:auto}
+.mcpeTitle small{display:block;color:#c9b8a3;font-weight:400;letter-spacing:.04em;font-size:.75rem}
+.mcpeApply{background:#a63d40!important;border-color:#c9a45c!important;color:#fff;font-weight:700}
+.mcpeBody{flex:1;display:flex;min-height:0}
+.mcpeTools{display:flex;flex-direction:column;gap:.45rem;padding:.7rem .5rem;
+ background:#1e1712;border-right:1px solid #4a3b2c;overflow-y:auto}
+.mcpeTools button{width:58px;padding:.55rem .1rem;font-size:.85rem;line-height:1.25}
+.mcpeTools button small{display:block;font-size:.62rem;letter-spacing:.08em;text-transform:uppercase;opacity:.75}
+.mcpeStageWrap{flex:1;position:relative;min-width:0;background:
+ radial-gradient(700px 420px at 50% 0%,#33261a,#171310)}
+.mcpeStage{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.mcpeStage.hand{cursor:grab}.mcpeStage.hand:active{cursor:grabbing}
+.mcpeHint{position:absolute;left:50%;bottom:.6rem;transform:translateX(-50%);
+ background:rgba(20,16,12,.88);border:1px solid #4a3b2c;border-radius:999px;
+ padding:.3rem 1rem;font-size:.88rem;color:#e8cf9f;pointer-events:none;
+ max-width:94%;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mcpeSide{width:300px;flex:none;background:#1e1712;border-left:1px solid #4a3b2c;
+ overflow-y:auto;padding:.8rem}
+.mcpeSide h3{color:#c9a45c;margin:.9rem 0 .45rem;font-size:1rem;letter-spacing:.1em}
+.mcpeSide h3:first-child{margin-top:0}
+.mcpeBrushGrid{display:grid;grid-template-columns:1fr 1fr;gap:.45rem}
+.mcpeBrushGrid button{text-align:left;padding:.5rem .6rem}
+.mcpeBrushGrid button small{display:block;color:#c9b8a3;font-size:.72rem}
+.mcpeBrushGrid button.on small{color:#f3e9dc}
+.mcpeRow{display:flex;gap:.45rem;flex-wrap:wrap;align-items:center;margin:.45rem 0}
+.mcpeRow>*{flex:1}
+.mcpeSwatches{display:flex;gap:.35rem;flex-wrap:wrap;margin:.4rem 0}
+.mcpeSw{width:30px;height:30px;border-radius:50%;border:2px solid rgba(243,233,220,.55);
+ padding:0;flex:none}
+.mcpeWheel{display:block;margin:.3rem auto;touch-action:none;cursor:pointer}
+.mcpeLayer{display:flex;gap:.4rem;align-items:center;border:1px solid #4a3b2c;
+ border-radius:10px;padding:.45rem .55rem;margin:.4rem 0;background:#2b231c}
+.mcpeLayer.on{border-color:#c9a45c;background:#3a2a1a}
+.mcpeLayer .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.mcpeLayer button{padding:.2rem .45rem;font-size:.85rem;flex:none}
+.mcpeLayerCtl{border:1px dashed #4a3b2c;border-radius:10px;padding:.55rem;margin:.4rem 0}
+.mcpePreviews{display:flex;gap:.6rem;align-items:flex-start;flex-wrap:wrap}
+.mcpePreviews figure{margin:0;text-align:center;color:#c9b8a3;font-size:.8rem}
+.mcpePreviews canvas{border:1px solid #4a3b2c;border-radius:10px;background:#241c16;max-width:100%;height:auto}
+.mcpePreviews figure:first-child canvas{width:158px}
+.mcpePreviews figure:last-child canvas{width:112px}
+.mcpeTabs{display:none}
+.mcpeCredit{color:#c9b8a3;font-size:.8rem;border-top:1px solid #4a3b2c;
+ margin-top:1rem;padding-top:.6rem;line-height:1.6}
+.mcpeCheck{display:flex;gap:.45rem;align-items:center;color:#f3e9dc;font-size:.92rem}
+.mcpeCheck input{width:auto}
+@media(max-width:820px){
+ .mcpeBody{flex-direction:column}
+ .mcpeTools{flex-direction:row;order:2;border-right:none;border-top:1px solid #4a3b2c;
+  overflow-x:auto;overflow-y:hidden;padding:.45rem}
+ .mcpeTools button{width:auto;flex:none;padding:.45rem .7rem}
+ .mcpeStageWrap{order:1;flex:1;min-height:0}
+ .mcpeSide{order:3;width:auto;border-left:none;border-top:1px solid #c9a45c;
+  max-height:38vh;padding:.6rem .8rem}
+ .mcpeTabs{display:flex;gap:.4rem;margin-bottom:.5rem}
+ .mcpeTabs button{flex:1}
+ .mcpePanel{display:none}.mcpePanel.on{display:block}
+ .mcpeTitle{font-size:.95rem;flex-basis:100%}
+ .mcpeTitle small{display:none}
+ .mcpeTop{padding:.45rem .6rem;gap:.35rem}
+ .mcpeTop button{padding:.34rem .55rem;font-size:.86rem}
+}
+@media(min-width:821px){.mcpePanel{display:block!important}}

@@ -143,6 +143,7 @@ footer a{color:var(--gold)}
 }
 </style>
 <link rel="stylesheet" href="../assets/museum.css">
+<link rel="stylesheet" href="../assets/pattern-editor.css">
 <script type="importmap">
 {"imports":{
 "three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
@@ -409,18 +410,15 @@ footer a{color:var(--gold)}
 </div>
 <div class="drop" id="dropZone">拖放圖片到這裡，或 <label class="btn" for="uploadImg" style="display:inline-block">上傳圖片製成花紋</label>
 <input type="file" id="uploadImg" accept="image/*" hidden></div>
-<h3 style="color:#e8cf9f">繪製／修改花紋 Draw</h3>
-<canvas id="draw" width="512" height="512" aria-label="花紋繪圖畫布"></canvas>
-<div class="toolbar" role="group" aria-label="繪圖工具">
-<button data-tool="brush" class="on">畫筆 Brush</button><button data-tool="eraser">橡皮擦 Eraser</button><button data-tool="line">直線 Line</button>
-<button data-tool="rect">矩形 Rect</button><button data-tool="circle">圓形 Circle</button><button id="toolFill">填滿背景 Fill</button>
-<button id="toolUndo">復原 Undo</button><button id="toolClear">清除 Clear</button>
-</div>
-<div class="grid">
-<label>筆色 Brush colour<input type="color" id="brushColor" value="#c9a45c"></label>
-<label>筆寬 Brush width <span class="val" id="brushSizeVal">8</span><input type="range" id="brushSize" min="1" max="60" value="8"></label>
-<label class="check"><input type="checkbox" id="mirror">鏡像對稱 Mirror</label>
-</div>
+<h3 style="color:#e8cf9f">繪製／修改花紋 Draw · Master Create</h3>
+<p class="note">全屏花紋編輯器（整合 Master Create 4.2）：筆刷庫、圖層、色輪、塗抹、三種橡皮擦、壓感筆觸，畫出邊界自動繞邊做無縫平鋪，附 3×3 重複與上身預覽。現有花紋（預設／上傳／Gemini／自繪）會載入編輯器畀你修改。</p>
+<canvas id="draw" width="512" height="512" aria-label="目前花紋預覽 Current pattern preview" style="pointer-events:none"></canvas>
+<div class="toolbar"><button id="btnMasterCreate" type="button" style="background:var(--red);border-color:var(--gold);color:#fff;font-weight:700;padding:.7rem 1.4rem;font-size:1.05rem">開啟 Master Create 花紋編輯器</button>
+<button id="toolUndo" type="button">復原 Undo</button><button id="toolClear" type="button">清除花紋 Clear</button></div>
+<input type="color" id="brushColor" value="#c9a45c" hidden>
+<input type="range" id="brushSize" min="1" max="60" value="8" hidden>
+<span id="brushSizeVal" hidden>8</span>
+<input type="checkbox" id="mirror" hidden>
 <div class="toolbar"><button id="btnPatternPng">下載花紋 PNG Pattern</button></div>
 <p class="note" id="patternStatus" role="status"></p>
 
@@ -470,8 +468,9 @@ footer a{color:var(--gold)}
 
 
 </main>
-<footer><p>長衫旗袍博物館 · EdU Space<br><a href="../">博物館首頁</a> · <a href="../changshan/">長衫</a> · <a href="../qipao/">旗袍</a> · <a href="../school-uniform/">校服</a> · <a href="../workshop/">工作坊</a> · <a href="../simulator/">設計模擬器</a><br>布料物理模擬由 <a href="https://github.com/scottstts/NeDO-Web-Sim" target="_blank" rel="noopener">NeDO-Web-Sim</a>（Apache-2.0）提供；3D 由 Three.js 渲染。花紋 AI 生成經使用者自備的 Gemini API key 直接呼叫 Google API。<br>本館為設計與教學工具，尺寸與風險指標僅供參考，訂製前請與裁縫師傅確認。</p></footer>
+<footer><p>長衫旗袍博物館 · EdU Space<br><a href="../">博物館首頁</a> · <a href="../changshan/">長衫</a> · <a href="../qipao/">旗袍</a> · <a href="../school-uniform/">校服</a> · <a href="../workshop/">工作坊</a> · <a href="../simulator/">設計模擬器</a><br>花紋編輯器整合自 Master Create 4.2（Mastery within Creation）。布料物理模擬由 <a href="https://github.com/scottstts/NeDO-Web-Sim" target="_blank" rel="noopener">NeDO-Web-Sim</a>（Apache-2.0）提供；3D 由 Three.js 渲染。花紋 AI 生成經使用者自備的 Gemini API key 直接呼叫 Google API。<br>本館為設計與教學工具，尺寸與風險指標僅供參考，訂製前請與裁縫師傅確認。</p></footer>
 
+<script src="../assets/pattern-editor.js"></script>
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -777,7 +776,7 @@ drawC.addEventListener('pointerup',e=>{if(drawing&&(tool==='line'||tool==='rect'
  drawing=false;refreshTexture();
  if(S.patternName!=='自繪 Custom'){S.patternName='自繪 Custom';updateSpec();}});
 drawC.addEventListener('pointercancel',()=>{drawing=false;refreshTexture();});
-$('#toolFill').onclick=()=>{pushUndo();dctx.fillStyle=$('#brushColor').value;dctx.fillRect(0,0,512,512);S.patternName='自繪 Custom';refreshTexture();};
+const _tf=$('#toolFill');if(_tf)_tf.onclick=()=>{pushUndo();dctx.fillStyle=$('#brushColor').value;dctx.fillRect(0,0,512,512);S.patternName='自繪 Custom';refreshTexture();};
 $('#toolClear').onclick=()=>{pushUndo();dctx.clearRect(0,0,512,512);S.patternName='自繪 Custom';refreshTexture();};
 $('#toolUndo').onclick=()=>{const prev=undoStack.pop();if(!prev)return;const img=new Image();
  img.onload=()=>{dctx.clearRect(0,0,512,512);dctx.drawImage(img,0,0);refreshTexture();};img.src=prev;};
@@ -807,6 +806,21 @@ dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('over');}
 dz.addEventListener('dragleave',()=>dz.classList.remove('over'));
 dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('over');loadPatternImage(e.dataTransfer.files[0]);});
 $$('#patternPresets button').forEach(b=>b.onclick=()=>presetPattern(b.dataset.pattern));
+/* Master Create pattern editor (shared asset) */
+const _mcBtn=$('#btnMasterCreate');
+if(_mcBtn)_mcBtn.onclick=()=>{
+ if(!window.CheongsamPatternEditor){patternStatus('花紋編輯器載入失敗，請重新整理頁面。',true);return;}
+ const blank=S.patternName==='素色 Plain';
+ window.CheongsamPatternEditor.open({
+  baseColor:S.baseColor,patternName:S.patternName,
+  initialImage:blank?null:drawC.toDataURL('image/png'),
+  onApply:url=>{const img=new Image();
+   img.onload=()=>{pushUndo();dctx.clearRect(0,0,512,512);
+    dctx.drawImage(img,0,0,512,512);
+    S.patternName='自繪花紋 Custom (Master Create)';
+    refreshTexture();patternStatus('已套用自繪花紋到布料。Custom pattern applied.');};
+   img.src=url;},
+  onCancel:()=>patternStatus('已取消，花紋未有改變。')});};
 /* Gemini */
 const keyStore={get(){try{return localStorage.getItem('cheongsamGeminiKey');}catch{return null;}},
  set(v){try{v?localStorage.setItem('cheongsamGeminiKey',v)
@@ -6109,6 +6123,9 @@ try{const _d=new URLSearchParams(location.search).get('design');
 if(_d&&_d.length<20000){
  const _json=decodeURIComponent(escape(atob(_d.replace(/-/g,'+').replace(/_/g,'/'))));
  const _raw=JSON.parse(_json);
+ if(_raw.pattern&&_raw.pattern.handoff){try{
+  const _img=localStorage.getItem('cheongsamPatternHandoff');
+  if(_img)_raw.pattern.image=_img;}catch(e){}}
  const _design=cleanDesign({name:'工作坊作品',state:_raw.state,pattern:_raw.pattern});
  if(_design){const _st=_design.state;
   const _enums={type:['changshan','cheongsam'],fit:['loose','regular','tight'],

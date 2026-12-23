@@ -304,7 +304,7 @@ footer a{color:var(--gold)}
 <label>花鈕顏色 Frog colour<input type="color" data-k="frogColor" value="#c9a45c"></label>
 <label>花鈕材質 Frog material<select data-k="frogMaterial"><option value="cord">布繩盤結</option><option value="satin">緞面繩</option><option value="metal">金屬</option><option value="jade">玉石珠</option><option value="pearl">珍珠</option></select></label>
 <label>花鈕位置 Frog position<select data-k="frogPos"><option value="placket">領口＋襟</option><option value="collar">只領口</option><option value="waist">腰側</option><option value="slit">衩口</option><option value="all">領口＋襟＋衩口</option></select></label>
-<label>花鈕側 Frog side<select data-k="frogSide"><option value="right">右側 Right</option><option value="left">左側 Left</option></select></label>
+<label>花鈕側（穿著者左／右）Frog side (wearer's left/right)<select data-k="frogSide"><option value="right">右側（穿著者右）Right (wearer's right)</option><option value="left">左側（穿著者左）Left (wearer's left)</option></select></label>
 </div><p class="note" id="closureNote"></p></div></details>
 
 <details><summary>其他客製化 Extras</summary><div class="sec"><div class="grid">
@@ -509,7 +509,7 @@ closure:{frog:'傳統花鈕（盤扣）',hiddenFrog:'隱藏花鈕',metal:'金屬
 frogStyle:{bar:'一字扣',leaf:'枝葉型',endless:'盤長結',huiwen:'回紋／方形',ruyi:'如意結',gourd:'葫蘆',butterfly:'蝴蝶',plum:'梅花',shou:'壽字',doublejoy:'雙喜'},
 frogMaterial:{cord:'布繩盤結',satin:'緞面繩',metal:'金屬',jade:'玉石珠',pearl:'珍珠'},
 frogPos:{placket:'領口＋襟',collar:'只領口',waist:'腰側',slit:'衩口',all:'領口＋襟＋衩口'},
- frogSide:{right:'右側',left:'左側'},
+ frogSide:{right:'右側（穿著者右）',left:'左側（穿著者左）'},
 embroideryPos:{chest:'胸前',hem:'下襬',collar:'領口',all:'全身散點'},
 backHem:{sweep:'掃裙（後襬壓在大腿與椅面之間）',nosweep:'不掃裙（後襬垂椅後）'},
 shoe:{none:'無鞋',low:'低跟鞋',high:'高跟鞋'},face:{face:'有臉',none:'無臉（人台）'},
@@ -4280,7 +4280,11 @@ function pipingRuns(pts,radius,mat,closed=false,keepMask=null,keepAll=false){
   else{if(cur.length>=2)runs.push(cur);cur=[];if(closed&&i>=n)break;}}
  if(cur.length>=2&&cur.length<=n)runs.push(cur);
  return runs.flatMap(r=>makeTube(r,false));}
-function frogSideSign(){return S.frogSide==='left'?-1:1;}
+/* Frog side is the WEARER's left/right, not the observer's view.
+   Front is theta=0 facing +Z toward the observer, so theta>0 (+X)
+   is the observer's right but the wearer's LEFT; wearer's right
+   is theta<0. Hence 'right' maps to sign -1. */
+function frogSideSign(){return S.frogSide==='left'?1:-1;}
 function placketPath(){const yy=Y(),n=yy.neck-.048,b=yy.bust,w=yy.waist,h=yy.hip,sg=frogSideSign();
  const base=(()=>{switch(S.placket){
  case 'slant':return[[0,n],[.24,n-.025],[.52,b+.07],[.82,b],[1.12,w+.05],[1.38,w-.10]];
@@ -5109,7 +5113,7 @@ function rebuild(){S.safetyShorts=S.underwear==='safety';const fab=FABRICS[S.fab
   hiddenFrog:'隱藏花鈕縫製在領口或襟體內側的暗折、滾邊或雙層布料之間，正面只見緄邊線條。',
   metal:'領口及斜襟內部以暗金屬子母扣扣合（正面只見乾淨斜襟線，無外露鈕），腰側另設隱形拉鏈（細齒＋小拉牌），穿脫方便。',
   backZip:'正面無扣無襟線，背部隱形拉鏈開合。',
-  backButtons:'正面無扣，背部以連衣裙鈕扣逐粒扣合。'}[S.closure]+(S.closure==='backZip'||S.closure==='backButtons'?'':' 花鈕／襟線位於'+(S.frogSide==='left'?'左側':'右側')+'。');
+  backButtons:'正面無扣，背部以連衣裙鈕扣逐粒扣合。'}[S.closure]+(S.closure==='backZip'||S.closure==='backButtons'?'':' 花鈕／襟線位於穿著者'+(S.frogSide==='left'?'左側':'右側')+'。');
  if(nedo.on){clearTimeout(nedo.timer);nedo.timer=setTimeout(()=>startNedo(true),900);}}
 /* UI binding */
 const MEASURE_KEYS=['height','bust','waist','hip','shoulder','neck'];

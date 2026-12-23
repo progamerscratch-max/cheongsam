@@ -1,13 +1,13 @@
 # 長衫旗袍博物館 Changshan & Qipao Museum (EdU Space)
 
-> A Traditional Chinese online museum for changshan （長衫） and qipao/cheongsam （旗袍）, with three exhibition halls and a 3D design simulator. Live: https://progamerscratch-max.github.io/cheongsam/
+> A Traditional Chinese online museum for changshan （長衫） and qipao/cheongsam （旗袍）, with three exhibition halls and a 3D design simulator. Live: https://www.cheongsam.eduspace.space/
 
 ## Site structure
-- Museum home: https://progamerscratch-max.github.io/cheongsam/ — hall entrances, 長衫 vs 旗袍 comparison, highlights, timeline. Old single-page anchors redirect to the new pages.
-- 長衫 Changshan hall: https://progamerscratch-max.github.io/cheongsam/changshan/ — characteristics/history, making methods, collar workflow 量身、刮漿、熨拔定型到立體領口縫製 (#collarWorkflow), elegant sitting (#sitting), care.
-- 旗袍 Qipao hall: https://progamerscratch-max.github.io/cheongsam/qipao/ — characteristics/Shanghai history, fabrics & patterns, slit/撇衩 & sitting, 爆衩/走光 risk (#risk).
-- 校服 School uniform hall: https://progamerscratch-max.github.io/cheongsam/school-uniform/ — Hong Kong school changshan, white underskirt/safety shorts, slit wear, school sitting, simulator school preset deep link.
-- 設計模擬器 Design simulator: https://progamerscratch-max.github.io/cheongsam/simulator/ — the full 3D simulator (details below); deep links ?preset=school|shanghai|wedding|modern|summer.
+- Museum home: https://www.cheongsam.eduspace.space/ — hall entrances, 長衫 vs 旗袍 comparison, highlights, timeline. Old single-page anchors redirect to the new pages.
+- 長衫 Changshan hall: https://www.cheongsam.eduspace.space/changshan/ — characteristics/history, making methods, collar workflow 量身、刮漿、熨拔定型到立體領口縫製 (#collarWorkflow), elegant sitting (#sitting), care.
+- 旗袍 Qipao hall: https://www.cheongsam.eduspace.space/qipao/ — characteristics/Shanghai history, fabrics & patterns, slit/撇衩 & sitting, 爆衩/走光 risk (#risk).
+- 校服 School uniform hall: https://www.cheongsam.eduspace.space/school-uniform/ — Hong Kong school changshan, white underskirt/safety shorts, slit wear, school sitting, simulator school preset deep link.
+- 設計模擬器 Design simulator: https://www.cheongsam.eduspace.space/simulator/ — the full 3D simulator (details below); deep links ?preset=school|shanghai|wedding|modern|summer.
 
 ---
 
@@ -34,5 +34,5 @@
 - 爆衩/走光 risk factors qualitatively: slit height vs hip-flexion tension point, garment length, fabric elasticity, ease, reinforcement, posture.
 
 ## Deployment
-Single self-contained index.html (CDN libraries), ready for GitHub Pages. See README.md for deployment, Gemini key safety, and NeDO notes.
+Static GitHub Pages site, canonical https://www.cheongsam.eduspace.space/ (cheongsam.eduspace.space redirects there; both Cloudflare CNAMEs DNS-only to progamerscratch-max.github.io, CNAME file in repo root). See README.md for deployment, Gemini key safety, and NeDO notes.
 爆衩模擬：9 種動作（橫向開合、一字碼、張開腿坐開、高抬腿、深蹲、上樓梯、盤腿、側弓步、踢腿），可設定頻率、幅度、力度、次數、下壓程度／張開角度／抬腿高度、衩口相對大腿最粗處位置、大腿粗度、布料強度與衩頭縫法；啟發式應變模型輸出每下及累計爆衩概率（模擬估算，非統計概率），含熱力圖、損傷階段與不同布料撕裂動畫。

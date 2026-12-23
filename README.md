@@ -1,6 +1,6 @@
 # 長衫旗袍博物館 Changshan & Qipao Museum
 
-EdU Space 的長衫旗袍博物館（GitHub Pages 靜態站，無需 build step），原設計模擬器單頁已分拆為博物館首頁與子頁：
+EdU Space 的長衫旗袍博物館（GitHub Pages 靜態站，無需 build step），正式網址 https://www.cheongsam.eduspace.space/（cheongsam.eduspace.space 亦可，自動轉往 www；兩者 Cloudflare CNAME 均為 DNS only 灰雲，指向 progamerscratch-max.github.io），原設計模擬器單頁已分拆為博物館首頁與子頁：
 
 - `/`（`index.html`）— 博物館首頁：展廳入口、長衫 vs 旗袍對照、館藏亮點、簡史；舊單頁錨點（`#about`、`#making`、`#collarWorkflow`、`#sitting`、`#risk`、`#studio`、`#pattern`、`#burstSim`）自動轉往新頁。
 - `/changshan/` — 長衫展廳：特點與歷史、製作方法、「量身、刮漿、熨拔定型到立體領口縫製」、優雅坐姿、保養。
@@ -37,7 +37,7 @@ EdU Space 的長衫／旗袍 3D 設計模擬器：單一 `index.html`，無需 b
 
 1. 將本資料夾內容（`index.html`、`README.md`、`llms.txt`）上傳到 GitHub repo 根目錄（或子目錄）。
 2. Repo → Settings → Pages → Deploy from a branch，選 `main` / root。
-3. 如用自訂網域（例如 `cheongsam.eduspace.space`），在 repo 根目錄加 `CNAME` 檔案並於 Cloudflare 加 CNAME 記錄指向 `<user>.github.io`；兩層子網域（如 `www.cheongsam`）須用 DNS only（灰雲），避免 Cloudflare 免費 Universal SSL 不涵蓋兩層主機名而破壞 HTTPS（與書架仔 Book Shalf 相同經驗）。
+3. 自訂網域已設定：repo 根目錄 `CNAME` 為 `www.cheongsam.eduspace.space`（canonical），Cloudflare `cheongsam` 與 `www.cheongsam` 兩條 CNAME 均指向 `progamerscratch-max.github.io` 且須保持 DNS only（灰雲），避免 Cloudflare 免費 Universal SSL 不涵蓋兩層主機名而破壞 HTTPS（與書架仔 Book Shalf 相同經驗）；GitHub Pages 簽發證書，cheongsam.eduspace.space 自動轉往 www。
 4. 頁面經 CDN 載入 Three.js 與 NeDO，訪客需連網；本機測試可用 `python3 -m http.server` 後開啟 `http://localhost:8000`（importmap 與 module 需要 http(s)，不能用 `file://`）。
 
 ## Gemini API Key

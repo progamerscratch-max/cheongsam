@@ -2041,6 +2041,24 @@ function surf(theta,y,off=0,plain=false){const[rx,rz]=radiiAt(y);
     resolve against legs/chair, just without slit-edge anchoring. */
  if(isSitting())return resolveChair(resolveLegs(p,theta,plain),theta,plain);
  return p;}
+/* True V-neck: the opening is CUT into the garment body (triangles
+   above the diagonal edges omitted with boundary subdivision, like
+   the slit), not a scoop dip in the yoke inner ring. The old V only
+   lowered the yoke inner edge while the garment top edge stayed
+   horizontal, so cloth filled the opening and it read as a shallow
+   trapezoid with collar-band wings beside the neck.
+   Edge: straight diagonals in (theta,y) from the V point at centre
+   front up to corners at neck-side width; yEdge compensates surf()'s
+   front top-edge lowering so the RENDERED edge is straight. */
+const V_TH=.48; /* corner half-angle: corner x = neck-side width */
+function vPointY(){return Y().neck-.178*(H()/1.63);}
+function vCornerY(){return Y().neck-.052*(H()/1.63);}
+function vEdgeY(th){const yy=Y(),a=Math.min(Math.abs(th),V_TH);
+ const y=vPointY()+(vCornerY()-vPointY())*(a/V_TH);
+ return y+.040*smooth(yy.shoulder-.11,yy.shoulder+.015,y)
+  *Math.pow(Math.abs(Math.cos(th)),2.5);}
+function wrapTh(th){return Math.atan2(Math.sin(th),Math.cos(th));}
+function insideV(th,y){return S.collar==='v'&&Math.abs(wrapTh(th))<V_TH&&y>vEdgeY(wrapTh(th));}
 function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY();
  /* Finer mesh when sitting so cloth wrapping the seat edge/legs and the
     under-seat contact contour are smooth curves, not a coarse torn
@@ -2141,6 +2159,7 @@ function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY();
     straddle the slit boundary are subdivided parametrically to
     ~1mm leaves, so the edge is the smooth slitHalfAt curve. */
  const insideSlit=(th,y)=>{
+  if(insideV(th,y))return true; /* V-neck opening cut, same subdivision */
   if(!(slitEff()>0&&S.slitSides!=='none'&&y<slitTop))return false;
   const depth=clamp((slitTop-y)/Math.max(.01,slitEff()/100),0,1);
   return sideEnabled(th).dist<slitHalfAt(depth);};
@@ -2157,7 +2176,7 @@ function buildGarmentGeometry(){const yy=Y(),top=yy.shoulder+.015,bot=hemY();
   slitTri([ca,bc,c],depth+1);slitTri([ab,bc,ca],depth+1);};
  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
   const a=r*(cols+1)+c,b=a+1,d=a+cols+1,e=d+1;
-  if(slitEff()>0&&S.slitSides!=='none'){
+  if((slitEff()>0&&S.slitSides!=='none')||S.collar==='v'){
    const corners=[a,b,d,e].map(i=>insideSlit(thOf[i],yOf[i]));
    if(corners.every(v=>v))continue;
    if(corners.some(v=>v)){slitTri([a,d,b],0);slitTri([b,d,e],0);continue;}}
@@ -4272,7 +4291,15 @@ function placketPath(){const yy=Y(),n=yy.neck-.048,b=yy.bust,w=yy.waist,h=yy.hip
  case 'pipa':return[[0,n],[.36,n-.045],[.66,b+.04],[.78,b-.06],[.70,b-.16],[1.02,w+.01],[1.34,w-.09]];
  case 'ruyi':return[[0,n],[.26,n-.015],[.50,b+.065],[.38,b+.005],[.52,b-.075],[.88,w+.03],[1.32,w-.08]];
  default:return[];}})();
+ /* V-neck: clip the path onto cloth just below the diagonal edge,
+    so placket piping/frogs emerge from the V point instead of
+    crossing the opening. */
+ if(S.collar==='v')for(const p of base)
+  if(Math.abs(p[0])<V_TH)p[1]=Math.min(p[1],vEdgeY(p[0])-.012);
  return base.map(([t,y])=>[sg*t,y]);}
+/* Collar-frog height: at the neck base normally, just below the
+   V point for a V-neck (a frog floating in the opening otherwise). */
+function collarFrogY(dy=.048){return S.collar==='v'?vPointY()-.022:Y().neck-dy;}
 function frogMesh(){const g=new THREE.Group(),s=S.frogSize/100*.60; /* real 盤扣 ~4-5cm across; the old scale read as pretzels/rings on the chest */
  const mats={cord:new THREE.MeshStandardMaterial({color:S.frogColor,roughness:.75}),
   satin:new THREE.MeshStandardMaterial({color:S.frogColor,roughness:.3}),
@@ -4484,8 +4511,9 @@ function buildAccessories(){disposeGroup(accessories);const yy=Y();
   const innerPt=th=>{const front=Math.cos(th);
    let r=neckR*1.06+.006,y=yy.neck-.045;
    if(S.collar==='none'){r=neckR*1.16+.008;y=yy.neck-.052-.016*Math.pow(Math.max(0,front),2);}
-   else if(S.collar==='v'){const w=Math.pow(Math.max(0,front),2.6);
-    y-=.125*w;r*=1+.34*w;}
+   /* V: inner ring stays at the neck base; the V opening itself is
+      cut into the garment body (insideV) and the yoke becomes a
+      narrow facing band along the diagonal edges (below). */
    else if(S.collar==='drop'){const ad=Math.atan2(Math.sin(th),Math.cos(th));
     const w=Math.exp(-ad*ad/.022);y-=.048*w;r*=1+.20*w;}
    else if(S.collar==='low')y=yy.neck-.058;
@@ -4493,10 +4521,24 @@ function buildAccessories(){disposeGroup(accessories);const yy=Y();
    if(front<0)r*=.90; /* back ring hugs neck, no hollow opening */
    return[r*1.14*Math.sin(th),y,r*.9*Math.cos(th)];};
   const rowsY=7,posY=[],uvY=[],idxY=[];
+  /* V-neck yoke: in the front sector the yoke is only a facing band
+     hugging the diagonal edge (inner just below the edge on the
+     cloth, outer on the edge) so it cannot fill the opening;
+     outside the sector it blends back to the normal neck-ring ->
+     shoulder bridge over ~0.5 rad, keeping the shoulder slope
+     continuous with no pointed wings. */
+  const vBlend=th=>S.collar==='v'?smooth(V_TH,V_TH+.5,Math.abs(wrapTh(th))):1;
+  const yokeInn=th=>{const b=vBlend(th);if(b>=1)return innerPt(th);
+   const w=wrapTh(th),face=surf(th,vEdgeY(w)-.016,.0025),ring=innerPt(th);
+   return face.map((v,i)=>v+(ring[i]-v)*b);};
+  const yokeOut=th=>{const b=vBlend(th);
+   const top=surf(th,yy.shoulder-.015,.0035);if(b>=1)return top;
+   const edge=surf(th,vEdgeY(wrapTh(th)),.0035);
+   return edge.map((v,i)=>v+(top[i]-v)*b);};
   for(let rI=0;rI<=rowsY;rI++){const t=rI/rowsY;
    for(let c=0;c<=cols;c++){const th=c/cols*Math.PI*2;
-    const inn=innerPt(th),out=surf(th,yy.shoulder-.015,.0035);
-    const bulge=Math.sin(t*Math.PI)*.007;
+    const inn=yokeInn(th),out=yokeOut(th);
+    const bulge=Math.sin(t*Math.PI)*.007*vBlend(th);
     posY.push(inn[0]+(out[0]-inn[0])*t,
       inn[1]+(out[1]-inn[1])*t+bulge,
       inn[2]+(out[2]-inn[2])*t);
@@ -4526,7 +4568,16 @@ function buildAccessories(){disposeGroup(accessories);const yy=Y();
    accessories.add(inner);}
   /* Finished piping on intentional openings (none/V/drop/low). */
   if(S.collarPiping&&pipeOn&&['none','v','drop','low'].includes(S.collar)){
-   const pts=[];for(let c=0;c<cols;c++)pts.push(innerPt(c/cols*Math.PI*2));
+   const pts=[];
+   if(S.collar==='v'){/* piping ON the diagonal edges, blending to
+      the neck ring at the corners; dense samples + a repeated
+      point keep the V point clean instead of spline-rounded */
+    const N=180;
+    for(let c=0;c<N;c++){const th=c/N*Math.PI*2,w=wrapTh(th),b=vBlend(th);
+     const edge=surf(th,vEdgeY(w)+.001,.004),ring=innerPt(th);
+     pts.push(edge.map((v,i)=>v+(ring[i]-v)*b));
+     if(c===0){pts.push(pts[0].slice());pts.push(pts[0].slice());}}}
+   else for(let c=0;c<cols;c++)pts.push(innerPt(c/cols*Math.PI*2));
    const t=tube(pts,pipeR*.9,pipeMat,true);if(t)accessories.add(t);}}
  if(S.collar!=='none'){const cols=64,pos=[],idx=[],neckR=S.neck/100/(2*Math.PI);
   /* collarH is the real band height in cm (the old formula turned a
@@ -4537,16 +4588,18 @@ function buildAccessories(){disposeGroup(accessories);const yy=Y();
    if(S.collar==='round'){h*=.30+.70*Math.pow(Math.abs(Math.sin(th)),1.4);r*=1.04;}
    if(S.collar==='square'){r*=1+.24*Math.pow(Math.abs(Math.cos(2*th)),3);h*=.88+.12*Math.abs(Math.sin(th));}
    if(S.collar==='yuanbao')h*=.48+.82*Math.pow(Math.max(0,front),1.5);
-   /* V/drop: band tapers smoothly INTO the neckline edge at the
-      front instead of ending in tall vertical wings beside the neck. */
-   if(S.collar==='v')h*=.55*clamp(1-Math.pow(Math.max(0,front),1.4)*1.45,.02,1);
+   /* V: standing band only around the back/sides, tapering to
+      nothing before the front sector (columns there are omitted
+      below) — a band following the diagonals read as pointed
+      wings beside the neck. Height still follows collarH. */
+   if(S.collar==='v')h*=smooth(V_TH+.35,V_TH+1.35,Math.abs(wrapTh(th)));
+   /* Drop: band tapers smoothly INTO the neckline edge at the front. */
    if(S.collar==='drop'){const ad=Math.atan2(Math.sin(th),Math.cos(th));
     h*=clamp(1-Math.exp(-ad*ad/.014)*.97,.02,1);}
    if(S.collar==='low')r*=1.05;
    if(front<0)r*=.96;
    const x=r*1.14*Math.sin(th),z=r*.9*Math.cos(th);
    let baseY=yy.neck-.058;
-   if(S.collar==='v')baseY-=.118*Math.pow(Math.max(0,front),2.6);
    if(S.collar==='drop'){const ad=Math.atan2(Math.sin(th),Math.cos(th));
     baseY-=.042*Math.exp(-ad*ad/.022);}
    /* Three rows: base hugs neck, top edge flares a touch — a real
@@ -4554,14 +4607,22 @@ function buildAccessories(){disposeGroup(accessories);const yy=Y();
    const hh=Math.max(h,.0015);
    pos.push(x,baseY,z,x*1.012,baseY+hh*.55,z*1.012,x*1.032,baseY+hh,z*1.032);}
   for(let c=0;c<cols;c++){const a=c*3;
+   if(S.collar==='v'&&Math.min(Math.abs(wrapTh(c/cols*Math.PI*2)),
+    Math.abs(wrapTh((c+1)/cols*Math.PI*2)))<V_TH+.35)continue;
    idx.push(a,a+3,a+1,a+1,a+3,a+4,a+1,a+4,a+2,a+2,a+4,a+5);}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
   const uv=[],cu=(2*Math.PI*neckR)/(circAt(yy.bust)/100),cv=hBase/(S.length/100+.015);
   for(let c=0;c<=cols;c++)uv.push(c/cols*cu,0,c/cols*cu,cv*.55,c/cols*cu,cv);
   g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
   const collar=new THREE.Mesh(g,clothMat);collar.castShadow=true;collar.renderOrder=2;accessories.add(collar);
-  if(S.collarPiping&&pipeOn){const pts=[];for(let c=0;c<cols;c++){const i=c*3+2;pts.push([pos[i*3],pos[i*3+1],pos[i*3+2]]);}
-   const t=tube(pts,pipeR*.9,pipeMat,true);if(t)accessories.add(t);}}
+  if(S.collarPiping&&pipeOn){const pts=[];
+   if(S.collar==='v'){/* top piping only along the remaining band */
+    for(let c=0;c<=cols;c++){const th=c/cols*Math.PI*2;
+     if(Math.abs(wrapTh(th))<V_TH+.35)continue;
+     const i=c*3+2;pts.push([pos[i*3],pos[i*3+1],pos[i*3+2]]);}
+    const t=tube(pts,pipeR*.9,pipeMat,false);if(t)accessories.add(t);}
+   else{for(let c=0;c<cols;c++){const i=c*3+2;pts.push([pos[i*3],pos[i*3+1],pos[i*3+2]]);}
+    const t=tube(pts,pipeR*.9,pipeMat,true);if(t)accessories.add(t);}}}
  /* sleeves are persistent meshes (buildSleeves/poseSleeves), re-posed
     every frame with the arms; not rebuilt with accessories. */
  /* placket piping */
@@ -4699,7 +4760,7 @@ function buildAccessories(){disposeGroup(accessories);const yy=Y();
     /* 雙襟: one collar frog + PAIRED frogs seated across both curves
        at matching heights (frogs on one side only left the other
        curve bare and the pair read as a bib outline). */
-    placeFrog(0,yy.neck-.052,.008);
+    placeFrog(0,collarFrogY(.052),.008);
     const pairs=Math.max(2,Math.ceil((S.frogCount-1)/2)+1);
     for(const sgn of[1,-1]){
      const curve=new THREE.CatmullRomCurve3(path.map(([t,y])=>new THREE.Vector3(sgn*t,y,0)));
@@ -4713,13 +4774,13 @@ function buildAccessories(){disposeGroup(accessories);const yy=Y();
      /* Frog axis across the placket line, not random horizontal. */
      const ang=Math.atan2(tan.y,tan.x*.16)+Math.PI/2;
      placeFrog(p.x,p.y,.007,ang);}}
-   else if(S.placket!=='none')for(let i=0;i<S.frogCount;i++)placeFrog(0,yy.neck-.055-i*.09);
-   else placeFrog(0,yy.neck-.052,.008); /* 無襟： collar frog only, back closure */}
-  if(S.frogPos==='collar')placeFrog(0,yy.neck-.048,.010);
+   else if(S.placket!=='none')for(let i=0;i<S.frogCount;i++)placeFrog(0,collarFrogY(.055)-i*.09);
+   else placeFrog(0,collarFrogY(.052),.008); /* 無襟： collar frog only, back closure */}
+  if(S.frogPos==='collar')placeFrog(0,collarFrogY(.048),.010);
   if(S.frogPos==='waist'){/* 腰側： collar frog (as in HK school changshan photos)
      plus the remaining frogs down the chosen-side waist seam, so the
      full count shows and the clean front stays unbroken. */
-   placeFrog(0,yy.neck-.066,.013,0,1.45);
+   placeFrog(0,collarFrogY(.066),.013,0,1.45);
    const nw=Math.max(0,S.frogCount-1);
    for(let i=0;i<nw;i++){const f=nw===1?.5:i/(nw-1);
     placeFrog(frogSideSign()*(Math.PI/2-.38),yy.waist+.14-f*.30,.009,0,1.45);}}
@@ -4739,6 +4800,8 @@ function buildAccessories(){disposeGroup(accessories);const yy=Y();
   const metal=S.closure==='metal';
   const sg=frogSideSign();
    const pts=path.length?path:[[0,yy.neck-.048],[.24,yy.neck-.073],[.52,yy.bust+.07],[.82,yy.bust],[1.12,yy.waist+.05],[1.38,yy.waist-.10]].map(([t,y])=>[sg*t,y]);
+  if(S.collar==='v')for(const p of pts)
+   if(Math.abs(p[0])<V_TH)p[1]=Math.min(p[1],vEdgeY(p[0])-.012);
   const spline=new THREE.CatmullRomCurve3(pts.map(([t,y])=>new THREE.Vector3(t,y,0)));
   /* seam line: thin, fabric-toned (darker shade of base), hugging cloth */
   const seamMat=new THREE.MeshStandardMaterial({color:new THREE.Color(S.baseColor).multiplyScalar(.55),roughness:.8});
@@ -4830,7 +4893,9 @@ function buildAccessories(){disposeGroup(accessories);const yy=Y();
    for(const t of pipingRuns(pts,.0018,pocketMat,false,null,true))accessories.add(t);}}
  if(S.embroidery){const em=new THREE.MeshStandardMaterial({color:S.pipingColor,roughness:.4,metalness:.35});
   const spots=S.embroideryPos==='chest'?[[.40,yy.bust+.035]]:S.embroideryPos==='hem'?[[0,hemY()+.14],[.8,hemY()+.1],[-.8,hemY()+.1]]
-   :S.embroideryPos==='collar'?[[.3,yy.neck-.06],[-.3,yy.neck-.06]]
+   :S.embroideryPos==='collar'?(S.collar==='v'
+     ?[[.3,vEdgeY(.3)-.038],[-.3,vEdgeY(.3)-.038]]
+     :[[.3,yy.neck-.06],[-.3,yy.neck-.06]])
    :[[.5,yy.bust],[-.6,yy.waist+.1],[.3,yy.hip-.15],[-.4,hemY()+.2],[2.8,yy.bust]];
   /* Small plum-blossom motif (~2.6cm): the old 7cm torus + ball read
      as a giant gold ring/monocle on the chest. */
@@ -5017,7 +5082,8 @@ function rebuild(){S.safetyShorts=S.underwear==='safety';const fab=FABRICS[S.fab
     shape/pose/slit/shoe inputs rebuild geometry; accessories and
     sleeves still rebuild so piping/frogs follow every edit. */
  const geomKey=[S.type,S.fit,S.length,S.hem,S.ease,S.height,S.bust,S.waist,S.hip,
-  S.slit,S.slitSides,S.slitShape,S.pose,S.backHem,S.shoe].join('/');
+  S.slit,S.slitSides,S.slitShape,S.pose,S.backHem,S.shoe,
+  S.collar==='v'?'v':''].join('/'); /* V opening is cut into the body mesh */
  if(geomKey!==lastGeomKey||!garmentMesh.geometry.attributes.position){
   lastGeomKey=geomKey;
   const g=buildGarmentGeometry();

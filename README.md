@@ -1,4 +1,17 @@
-# 長衫旗袍設計模擬器 Cheongsam Maker
+# 長衫旗袍博物館 Changshan & Qipao Museum
+
+EdU Space 的長衫旗袍博物館（GitHub Pages 靜態站，無需 build step），原設計模擬器單頁已分拆為博物館首頁與子頁：
+
+- `/`（`index.html`）— 博物館首頁：展廳入口、長衫 vs 旗袍對照、館藏亮點、簡史；舊單頁錨點（`#about`、`#making`、`#collarWorkflow`、`#sitting`、`#risk`、`#studio`、`#pattern`、`#burstSim`）自動轉往新頁。
+- `/changshan/` — 長衫展廳：特點與歷史、製作方法、「量身、刮漿、熨拔定型到立體領口縫製」、優雅坐姿、保養。
+- `/qipao/` — 旗袍展廳：特點與海派歷史、布料花紋、開衩撇衩與坐姿、爆衩與走光風險。
+- `/school-uniform/` — 校服展廳：香港校服長衫歷史、底裙與安全褲、開衩穿著、校園坐姿、模擬器校服預設（深連結 `../simulator/?preset=school`）。
+- `/simulator/` — 設計模擬器：原模擬器完整遷移（客製化、花紋工作室、Gemini、NeDO、爆衩模擬、我的設計 localStorage key 不變），支援 `?preset=school|shanghai|wedding|modern|summer` 深連結。
+- 共用 `assets/museum.css` 博物館導覽與版式；附 `sitemap.xml`、`robots.txt`、`.nojekyll`。部署時上傳整個資料夾內容到 repo 根目錄。
+
+以下為設計模擬器功能說明（原 README 內容保留）。
+
+---
 
 EdU Space 的長衫／旗袍 3D 設計模擬器：單一 `index.html`，無需 build step，可直接部署到 GitHub Pages。
 

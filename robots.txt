@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://progamerscratch-max.github.io/cheongsam/sitemap.xml

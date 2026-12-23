@@ -1,6 +1,15 @@
-# 長衫旗袍設計模擬器 Cheongsam Maker (EdU Space)
+# 長衫旗袍博物館 Changshan & Qipao Museum (EdU Space)
 
-> A Traditional Chinese 3D design simulator for changshan （長衫， wider/straighter hem) and cheongsam/qipao （旗袍， clearly narrows below the hips), with detailed educational content on their characteristics, traditional making methods, and elegant sitting posture.
+> A Traditional Chinese online museum for changshan （長衫） and qipao/cheongsam （旗袍）, with three exhibition halls and a 3D design simulator. Live: https://progamerscratch-max.github.io/cheongsam/
+
+## Site structure
+- Museum home: https://progamerscratch-max.github.io/cheongsam/ — hall entrances, 長衫 vs 旗袍 comparison, highlights, timeline. Old single-page anchors redirect to the new pages.
+- 長衫 Changshan hall: https://progamerscratch-max.github.io/cheongsam/changshan/ — characteristics/history, making methods, collar workflow 量身、刮漿、熨拔定型到立體領口縫製 (#collarWorkflow), elegant sitting (#sitting), care.
+- 旗袍 Qipao hall: https://progamerscratch-max.github.io/cheongsam/qipao/ — characteristics/Shanghai history, fabrics & patterns, slit/撇衩 & sitting, 爆衩/走光 risk (#risk).
+- 校服 School uniform hall: https://progamerscratch-max.github.io/cheongsam/school-uniform/ — Hong Kong school changshan, white underskirt/safety shorts, slit wear, school sitting, simulator school preset deep link.
+- 設計模擬器 Design simulator: https://progamerscratch-max.github.io/cheongsam/simulator/ — the full 3D simulator (details below); deep links ?preset=school|shanghai|wedding|modern|summer.
+
+---
 
 ## What it does
 - Parametric Three.js 3D preview driven by bust/waist/hip measurements (cm/inch), garment type, fit, length, hem shape and ease, with a front/back depth split forming a natural S-curve profile (bust forward, back waist hollow, buttock back).

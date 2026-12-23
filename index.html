@@ -66,6 +66,21 @@ section.edu{margin-top:1.4rem}
 .edu th,.edu td{border:1px solid var(--line);padding:.45rem .6rem;text-align:left;vertical-align:top}
 .edu th{color:var(--gold);background:rgba(0,0,0,.25)}
 ol.steps li{margin:.5rem 0}
+
+.edu .wfFlow{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;margin:.8rem 0;font-weight:700;color:var(--gold)}
+.edu .wfFlow span{border:1px solid var(--line);border-radius:999px;padding:.3rem .8rem;background:rgba(0,0,0,.22)}
+.edu .wfFlow i{font-style:normal;color:var(--muted)}
+.edu .wfGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(460px,100%),1fr));gap:1rem}
+.edu .wfStep{border:1px solid var(--line);border-radius:12px;padding:.2rem 1rem .8rem;background:rgba(0,0,0,.16)}
+.edu .wfStep h3{margin-top:.8rem}
+.edu .wfStep .en{color:var(--muted);font-size:.82rem;letter-spacing:.08em;text-transform:uppercase}
+.edu .wfStep ul{margin:.4rem 0;padding-left:1.15rem}
+.edu .wfStep li{margin:.32rem 0}
+.edu .wfMistake{color:#e8b4b4}
+.edu .collarDiagram{margin:1rem 0;border:1px solid var(--line);border-radius:12px;padding:.8rem;background:rgba(0,0,0,.18)}
+.edu .collarDiagram svg{width:100%;height:auto;display:block}
+.edu .collarDiagram figcaption{color:var(--muted);font-size:.88rem;margin-top:.45rem}
+.edu a{color:var(--gold)}
 .callout{border-left:4px solid var(--gold);background:rgba(201,164,92,.08);padding:.7rem 1rem;border-radius:0 10px 10px 0;margin:1rem 0}
 .callout.red{border-color:var(--red);background:rgba(166,61,64,.12)}
 .myDesigns{border-top:1px solid var(--line);margin-top:.8rem;padding-top:.6rem}
@@ -126,7 +141,7 @@ footer a{color:var(--gold)}
 <p>製作長衫（下襬較寬、直身）與旗袍（臀部以下明顯收窄）：輸入三圍自動調整曲線，自由配搭立領、袖、襟、盤扣、開衩與布料；上傳或繪製花紋，或以 Gemini AI 生成；並可啟動 NeDO 布料物理模擬。下文附長衫旗袍的特點、製作方法與穿著時優雅坐姿的詳細介紹。</p>
 </header>
 <nav aria-label="頁面導覽">
-<a href="#studio">設計模擬器 Studio</a><a href="#pattern">花紋工作室 Pattern</a><a href="#about">特點與歷史 Characteristics</a><a href="#making">製作方法 Making</a><a href="#sitting">優雅坐姿 Sitting</a><a href="#risk">爆衩與走光風險 Risk</a><a href="#burstSim">爆衩模擬 Burst Sim</a>
+<a href="#studio">設計模擬器 Studio</a><a href="#pattern">花紋工作室 Pattern</a><a href="#about">特點與歷史 Characteristics</a><a href="#making">製作方法 Making</a><a href="#collarWorkflow">量身至立體領口 Collar Workflow</a><a href="#sitting">優雅坐姿 Sitting</a><a href="#risk">爆衩與走光風險 Risk</a><a href="#burstSim">爆衩模擬 Burst Sim</a>
 </nav>
 <main>
 <div class="studio" id="studio">
@@ -241,7 +256,7 @@ footer a{color:var(--gold)}
 <label>領高 Collar height <span class="val" data-val="collarH"></span><input type="range" data-k="collarH" min="1" max="9" step="0.5" value="4.5"></label>
 <label>領挺度 Stiffness <span class="val" data-val="collarStiff"></span><input type="range" data-k="collarStiff" min="0" max="100" value="70"></label>
 <label class="check"><input type="checkbox" data-k="collarPiping" checked>領邊緄邊 Collar piping</label>
-</div></div></details>
+</div><p class="note">領高與領挺度背後是量身、刮漿、熨拔定型與立體上領的連串工序，詳見<a href="#collarWorkflow">「量身、刮漿、熨拔定型到立體領口縫製」</a>。See the collar workflow below.</p></div></details>
 
 <details><summary>袖 Sleeves</summary><div class="sec"><div class="grid">
 <label>袖型 Sleeve type<select data-k="sleeve">
@@ -452,6 +467,95 @@ footer a{color:var(--gold)}
 <li><strong>內襯與試身</strong>：真絲、織錦、蕾絲等多加內襯，保護面料並防透。毛坯試身後修腰臀曲線、衩高與衣長，再作最後熨燙——注意切勿在開衩處來回死壓，以免燙平拔衩的立體弧度。</li>
 </ol>
 <div class="callout">現代機器成衣多直接沿直線裁剪包邊，缺乏歸拔工序，坐下或走動時衩口易外翻、無預期張開；傳統手工長衫經反覆濕水、歸拔、冷卻定型，衩口平整貼服。這正是本模擬器「弧形撇衩」選項所模擬的差別。</div>
+</section>
+
+
+<section class="edu card" id="collarWorkflow">
+<h2>量身、刮漿、熨拔定型到立體領口縫製 From Measuring to the Three-Dimensional Collar</h2>
+<p>立領不是一條圍住頸的直布帶。頸根前低後高、左右有肩斜，領片若只按一條直線裁剪，穿上身便會前領勒喉、後領離頸、領角外翻或領口起皺。傳統中式長衫的造領，是把前面的工序一環扣一環累積成立體形狀：先<strong>量身</strong>取得頸與肩的真實數據，再以<strong>刮漿</strong>給領襯與關鍵部位定型骨架，繼而<strong>熨拔定型（歸拔）</strong>把平面裁片塑成貼合身體的弧面，最後才<strong>立體領口縫製（造領、上領）</strong>，逐點對位把領裝到衣身上。香港中式長衫製作流程亦正是「量身 → 準備布料 → 打樣 → 對花 → 剪裁 → 熨燙和刮漿 → 裝帶條 → 縫合 → 造領 → 裝紐」的次序；以下把其中與領口最相關的四步展開。</p>
+<div class="wfFlow" aria-label="工序流程"><span>1 量身 Measuring</span><i>→</i><span>2 刮漿 Paste Sizing</span><i>→</i><span>3 熨拔定型 Iron Shaping</span><i>→</i><span>4 立體領口縫製 3D Collar</span></div>
+
+<div class="wfGrid">
+<div class="wfStep">
+<h3>第一步 · 量身 <span class="en">Measuring</span></h3>
+<p><strong>目的：</strong>領口合不合身，在落剪之前已經決定大半。量身不只量三圍，更要記錄頸與肩的形狀，讓領圍、領高與肩斜互相配合。</p>
+<ul>
+<li><strong>領圍（頸根圍）</strong>：軟尺貼頸根繞一圈——即立領實際坐落的位置，不是喉結或頸中段；尺要貼服但不勒，記錄淨圍，鬆量留待打版時按領高與布料加入。</li>
+<li><strong>領高與頸長</strong>：由頸根量至希望領口到達的高度，並留意頸的長短；頸短者領太高會頂下巴、顯得局促，頸長者領太低則失去立領的挺拔感。</li>
+<li><strong>肩寬與肩斜</strong>：量肩寬之餘，觀察肩是平肩、溜肩（斜肩）還是聳肩，左右是否對稱。肩斜決定領口弧線兩側的落點：斜肩若按平肩打版，領口兩側會起吊、領身被拉歪。</li>
+<li><strong>三圍與身長</strong>：胸圍、腰圍、臀圍、衣長、袖長照常量度；同時記錄體型特徵——挺胸、寒背（駝背）、胸高低、臀高低等。挺胸者前領口要預留更多長度，寒背者後領口與背寬要相應調整，否則領會被衣身扯離頸部。</li>
+<li><strong>姿勢與習慣</strong>：站姿是否自然、頭是否前傾、日常是否常低頭；試身時亦要轉頭、抬頭檢查，領口不能只在靜止正面好看。</li>
+</ul>
+<p class="wfMistake"><strong>常見錯誤：</strong>只量一個「頸圍」數字便照抄成領長，忽略領圍要加鬆量、領片下緣弧線與衣身領口弧線長度必須吻合；或量身時挺胸收腹「扮靚」，成品日常穿著便勒頸扯領。</p>
+</div>
+
+<div class="wfStep">
+<h3>第二步 · 刮漿 <span class="en">Paste Sizing</span></h3>
+<p><strong>目的：</strong>刮漿是傳統的定型骨架工藝：以刮刀把漿糊（傳統多為澱粉類漿料，配方與濃度各師傅、各布料有別）薄而均勻地刮在需要挺身的部位，待乾後布料變硬定型，有助後續剪裁定位、縫合與保持形狀——香港非遺流程中「熨燙和刮漿」正是這一步，工具就是漿糊與刮刀。</p>
+<ul>
+<li><strong>刮在哪裡</strong>：最關鍵是<strong>領襯</strong>——領片內層的襯布刮漿後變得挺括，立領才能站得起、不塌不軟；此外襟邊、袖口、衩邊等要「企身」的邊位，以及盤扣的扣條（布條刮漿後才盤得出均勻挺身的花鈕）亦常刮漿。</li>
+<li><strong>怎樣刮</strong>：漿要薄、勻，刮刀順布紋推刮，多餘的漿刮走；太厚會結塊、透面、乾後發硬發脆，太薄則定型不足。刮後平放晾乾（或按師傅習慣低溫熨乾），乾透才可剪裁縫合，否則尺寸會走樣。</li>
+<li><strong>按布料調整</strong>：真絲、雪紡、蕾絲等薄透布料，漿的濃度與位置要格外小心，先在邊角料試刮，確認不透漿、不變色、不留痕；厚重布料（織錦、呢絨）本身已挺，刮漿可輕手甚至只刮領襯。</li>
+<li><strong>與現代襯布的分別</strong>：現代做法多以熱熔黏合襯（燙襯）或縫入式襯布代替刮漿，方便快捷；但黏合襯受熱受潮可能起泡、剝離，挺度亦較「死」。傳統刮漿的領襯挺中帶韌、可隨熨拔再塑形，修補時亦可重新刮漿定型——代價是工序慢、怕水洗，成品護理要留意。</li>
+</ul>
+<p class="wfMistake"><strong>常見錯誤：</strong>漿刮得太厚太濕，乾後領襯硬如紙板、邊緣刮頸；或未乾透便上領，領口尺寸與弧線在縫合後才收縮變形。</p>
+</div>
+
+<div class="wfStep">
+<h3>第三步 · 熨拔定型（歸拔） <span class="en">Iron Shaping · Gui-Ba</span></h3>
+<p><strong>目的：</strong>平面布料要貼合立體身體，靠熨斗的<strong>熱、水分與壓力</strong>改變纖維的形狀並在冷卻後固定——這就是歸拔：「<strong>歸</strong>」是把多餘的布歸攏縮短，「<strong>拔</strong>」是把需要的邊緣拔長伸展，兩者配合，把裁片由平面塑成立體弧面。歸拔不同於把皺褶熨平，它是有意改變裁片的尺寸與形狀。</p>
+<ul>
+<li><strong>衣身歸拔</strong>：前片在胸部推出飽滿弧度、腰側拔開、臀部歸直；後片後腰歸縮、臀部凸勢歸攏、肩胛位推出背部弧度。傳統連身剪裁少用省道，胸、腰、臀的曲線很大程度就是這樣熨出來的。</li>
+<li><strong>領口弧線歸拔</strong>：領口不是正圓——前領口較深、後領口較淺，兩側連接肩斜。上領前先把衣身領口邊與領片下緣按弧線歸拔：該縮的縮、該伸的伸，令兩條弧線長度與曲率吻合，縫合後才不會一邊扯、一邊皺。</li>
+<li><strong>領片本身定型</strong>：刮了漿的領襯連同領面，放在燙架或弧形燙墊上邊熨邊彎，預先塑出圍頸的筒形弧度；領的上緣（領口邊）與下緣（裝領邊）弧度不同——上緣要略為收貼頸部，下緣要配合領口弧線，這正是立領「立體」的關鍵。</li>
+<li><strong>手法要點</strong>：少量多次、邊熨邊量，左右裁片疊放比較對稱；熨後要充分冷卻才移動，形狀才定得住。溫度、水分、力度按布料調整——羊毛、棉麻歸拔效果顯著；真絲怕高溫與水漬，須墊燙布、先試布；化纖與彈力布受熱反應不同，過熱會發亮、變形甚至熔損。</li>
+<li><strong>衩邊拔衩</strong>：同一原理用在開衩邊緣便是拔衩，衩邊拔長定型後靜止貼腿、行走散開（見上文「製作方法」）。</li>
+</ul>
+<p class="wfMistake"><strong>常見錯誤：</strong>一次過大力拉扯想一步到位，結果布紋扭曲、邊緣起波浪或熨出極光；或熨後未冷卻便摺疊堆放，剛塑好的弧度被壓回平面。</p>
+</div>
+
+<div class="wfStep">
+<h3>第四步 · 立體領口縫製（造領、上領） <span class="en">Constructing &amp; Setting the Collar</span></h3>
+<p><strong>目的：</strong>把已定型的領片準確裝到衣身領口上，令領身貼頸站立、前後左右弧線連貫，扣上盤扣後領口不勒、不豁、不外翻。</p>
+<ul>
+<li><strong>領片打版</strong>：領長按領圍淨圍加適當鬆量（呼吸與轉頭的餘地）再加前襟重疊位；領高按量身記錄與款式定（標準立領、圓領、方領、元寶領等分別在領角與上緣弧線變化）。領片下緣畫成配合領口的弧線而非直線，前端略為上收，令前領貼合鎖骨上方而不頂喉。</li>
+<li><strong>領襯與領面結合</strong>：刮漿領襯（或現代襯布）與領面、領裡三層按弧度疊合，先假縫（疏縫）固定再縫合；領角要剪去多餘縫份、翻出尖角後定型，圓領、元寶領則要把弧邊的縫份剪出細密剪口，翻出後弧線才圓順不打摺。</li>
+<li><strong>上領對位</strong>：領片與衣身領口都標好對位點——<strong>前中心、後中心、左右肩點</strong>（及斜襟起點）。由後中心開始，逐點對齊、邊縫邊「食」入微小餘量，把領口弧線的長度均勻分配；切忌由一端縫到另一端，誤差累積到最後前領便會歪斜或起皺。</li>
+<li><strong>縫份處理</strong>：領口弧邊的縫份按需要打剪口（剪口只剪縫份、不剪過縫線），令弧線翻折後平服；縫份倒向領裡或衣身內側，以暗針手縫收口，表面不露線。領口邊亦可加牽條穩定，防止穿著時領口被拉長變形。</li>
+<li><strong>緄邊與盤扣定位</strong>：領邊緄邊（滾邊）以斜裁緄條包裹，緄條略繃緊令領邊挺順；領口第一對盤扣（頸喉鈕）的位置要在試身時才最後定位——扣上後領口應貼頸而留一指左右的活動餘地，盤扣拉扯方向要與領口弧線一致，否則領角會被扯歪。</li>
+<li><strong>翻領定型與試身檢查</strong>：上領完成後把領身翻正，在燙架上輕熨定型（勿死壓領邊弧度）。試身逐項檢查：<strong>貼頸不勒</strong>（轉頭、抬頭、低頭都不頂不扯）、<strong>無皺褶</strong>（領口下無橫皺或斜扯紋）、<strong>不外翻不塌</strong>（領身上緣不向外豁開、領身不軟塌）、前領兩端對稱、盤扣扣合後襟線順直。有問題要拆領調整弧線或鬆量，不能靠熨燙硬壓掩蓋。</li>
+</ul>
+<p class="wfMistake"><strong>常見錯誤：</strong>領片下緣裁成直線、領長照抄頸圍不加鬆量、上領不對位一口氣縫完——成品不是勒喉，就是後領離頸、前領豁開，領口一圈皺褶。</p>
+</div>
+</div>
+
+<figure class="collarDiagram">
+<svg viewBox="0 0 720 240" role="img" aria-label="領片平面弧線與立體圍頸示意圖">
+<defs><marker id="wfArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c9a45c"/></marker></defs>
+<path d="M40 70 Q190 38 340 70 L340 150 Q190 118 40 150 Z" fill="rgba(201,164,92,.14)" stroke="#c9a45c" stroke-width="2"/>
+<path d="M40 150 Q190 118 340 150" fill="none" stroke="#7fb3a3" stroke-width="2.5"/>
+<path d="M40 70 Q190 38 340 70" fill="none" stroke="#f3e9dc" stroke-width="2"/>
+<line x1="190" y1="42" x2="190" y2="158" stroke="#c9b8a3" stroke-dasharray="5 5"/>
+<circle cx="40" cy="150" r="4" fill="#7fb3a3"/><circle cx="190" cy="134" r="4" fill="#7fb3a3"/><circle cx="340" cy="150" r="4" fill="#7fb3a3"/>
+<text x="40" y="182" fill="#f3e9dc" font-size="15" text-anchor="middle">前中心</text>
+<text x="190" y="182" fill="#f3e9dc" font-size="15" text-anchor="middle">後中心</text>
+<text x="340" y="182" fill="#f3e9dc" font-size="15" text-anchor="middle">前中心（襟口）</text>
+<text x="190" y="26" fill="#c9a45c" font-size="16" text-anchor="middle">平面領片：上下緣皆弧線</text>
+<text x="190" y="212" fill="#c9b8a3" font-size="14" text-anchor="middle">下緣弧線（綠）須與衣身領口弧線長度吻合</text>
+<path d="M392 120 L448 120" stroke="#c9a45c" stroke-width="2.5" marker-end="url(#wfArrow)"/>
+<text x="420" y="104" fill="#c9b8a3" font-size="14" text-anchor="middle">歸拔＋上領</text>
+<ellipse cx="575" cy="128" rx="92" ry="34" fill="none" stroke="#7fb3a3" stroke-width="2.5"/>
+<path d="M483 128 L483 72 Q575 44 667 72 L667 128" fill="rgba(201,164,92,.14)" stroke="#c9a45c" stroke-width="2"/>
+<path d="M483 72 Q575 44 667 72" fill="none" stroke="#f3e9dc" stroke-width="2"/>
+<path d="M545 128 Q575 142 605 128" fill="none" stroke="#c9b8a3" stroke-dasharray="5 5"/>
+<text x="575" y="26" fill="#c9a45c" font-size="16" text-anchor="middle">立體領身：圍頸筒形</text>
+<text x="575" y="196" fill="#f3e9dc" font-size="15" text-anchor="middle">貼頸不勒 · 不外翻 · 不塌</text>
+<text x="575" y="220" fill="#c9b8a3" font-size="14" text-anchor="middle">上緣收貼頸部，下緣接領口弧線</text>
+</svg>
+<figcaption>領片示意：平面裁剪時上下緣已是不同弧度的弧線，經刮漿領襯支撐與熨拔定型，圍上頸後成為貼頸的筒形領身；上領時前中心、後中心與左右肩點逐點對位。Collar pattern curves become a neck-hugging cylinder after paste-sized interfacing, iron shaping and point-by-point setting.</figcaption>
+</figure>
+
+<div class="callout"><strong>傳統與現代的取捨</strong>：刮漿＋歸拔＋手縫上領費時，但領身挺中帶韌、貼頸弧度可反覆微調，穿著多年仍企身；現代黏合襯＋機器上領快捷穩定，卻較難做出前後高低、左右肩斜的細微弧度，領口亦較易起皺或外翻。無論用哪種方法，次序不變——先量準頸與肩，再給領襯定型骨架，熨拔出弧面，最後逐點對位上領並試身檢查。本模擬器的領高、領挺度與領型選項，模擬的正是這四步的最終效果。</div>
 </section>
 
 <section class="edu card" id="sitting">

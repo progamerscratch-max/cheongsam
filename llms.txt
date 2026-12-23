@@ -20,6 +20,7 @@
 ## Educational content
 - Characteristics and history of 長衫 vs 旗袍， terminology (cheongsam from Cantonese 長衫）, Hong Kong school changshan.
 - Making methods: measurement, pattern cutting, 歸拔/拔衩/撇衩 (iron stretching of the slit edge), slit-top reinforcement （牽條襯、三角套結）, collar, piping 緄邊， frog buttons, lining and fitting.
+- Collar workflow 量身、刮漿、熨拔定型到立體領口縫製： measuring (neck circumference/height, shoulder slope, bust/waist/hip, posture) → 刮漿 paste sizing (traditional starch-paste stiffening of collar interfacing 領襯， placket edges and frog-button cord, vs modern fusible interfacing) → 熨拔定型/歸拔 iron shaping （歸 shrink / 拔 stretch with heat, moisture, pressure and cooling, shaping chest/waist/hip and the neckline curve) → 立體領口縫製 three-dimensional collar construction (collar pattern from neck measurement plus ease, interfacing, shaping the neckline arc, setting the collar point-by-point at centre front/back and shoulder notches, seam-allowance clipping, turning and setting, piping and frog-button placement, fitting checks: hugs the neck without choking, no wrinkles, no gaping or collapsing), with an inline SVG collar-curve diagram.
 - How to sit gently: gather the front panels （撥攏前片）, press the hem under the hips （壓穩下襬）, legs together or slanted 30–45°, sit on 1/2–2/3 of the chair, rising gracefully, avoid crossed legs.
 - 爆衩/走光 risk factors qualitatively: slit height vs hip-flexion tension point, garment length, fabric elasticity, ease, reinforcement, posture.
 

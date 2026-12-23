@@ -30,6 +30,7 @@ main{max-width:1440px;margin:0 auto;padding:0 1rem 3rem}
 @media(prefers-reduced-motion:reduce){#gl{transition:none}}
 @media(max-width:600px){#gl{height:480px}}
 .toolbar{display:flex;flex-wrap:wrap;gap:.45rem;margin:.6rem 0}
+.presetLabel{flex-basis:100%;color:var(--gold);font-size:.85rem;font-weight:600;margin-top:.2rem}
 button,.btn{background:#3a2d21;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:.45rem .8rem;cursor:pointer;font:inherit;font-size:.92rem}
 button:hover,.btn:hover{border-color:var(--gold)}
 button.on{background:var(--red);border-color:var(--gold)}
@@ -187,7 +188,13 @@ footer a{color:var(--gold)}
 <div class="card">
 <h2 style="color:var(--gold);margin-top:0">款式預設 Presets</h2>
 <div class="toolbar" id="presets">
+<span class="presetLabel">校服長衫 School uniforms</span>
 <button data-preset="school">真光長衫校服 True Light（粉藍）</button>
+<button data-preset="pooito-summer">培道長衫校服（夏季）Pooi To Summer</button>
+<button data-preset="pooito-winter">培道長衫校服（冬季）Pooi To Winter</button>
+<button data-preset="heepyunn">協恩長衫校服 Heep Yunn</button>
+<button data-preset="ststephens">聖士提反長衫校服 St. Stephen’s Girls’</button>
+<span class="presetLabel">時裝款式 Fashion</span>
 <button data-preset="shanghai">經典海派旗袍 Shanghai</button>
 <button data-preset="wedding">婚嫁紅織錦 Wedding</button>
 <button data-preset="modern">現代極簡暗扣款 Modern</button>
@@ -5349,17 +5356,81 @@ $('#slitPreset').onchange=e=>{if(e.target.value){S.slit=+e.target.value;syncInpu
 $('#unitCm').onclick=()=>{unit='cm';$('#unitCm').classList.add('on');$('#unitIn').classList.remove('on');syncInputs();};
 $('#unitIn').onclick=()=>{unit='in';$('#unitIn').classList.add('on');$('#unitCm').classList.remove('on');syncInputs();};
 const PRESETS={
- /* 真光長衫校服: user's uploaded True Light design, every field exact */
+ /* True Light: user's uploaded design, every field exact */
  school:{type:'cheongsam',fit:'regular',length:93,hem:'straight',ease:6,
   height:163,bust:86,waist:68,hip:92,shoulder:38,neck:34,
   slit:20,slitSides:'both',slitShape:'curved',slitReinforce:false,slitPiping:false,
-  fabric:'school',baseColor:'#8fc7f2',sheen:12,stiffness:50,elasticity:6,lining:true,liningColor:'#ffffff',
+  fabric:'school',baseColor:'#8d9ef2',sheen:12,stiffness:50,elasticity:6,lining:true,liningColor:'#ffffff',
   collar:'drop',collarH:5.5,collarStiff:70,collarPiping:true,
   sleeve:'short',sleeveLen:2,sleeveW:98,cuffPiping:false,
   placket:'slant',pipingRows:0,pipingW:6,pipingColor:'#ffffff',pipingEdge:'thin',laceTrim:false,embroidery:false,embroideryPos:'chest',
   closure:'hiddenFrog',frogStyle:'bar',frogCount:5,frogSize:100,frogColor:'#8fc7f2',frogMaterial:'cord',frogPos:'waist',frogSide:'right',
-  belt:false,beltColor:'#2b231c',pockets:true,safetyShorts:true,underwear:'safety',underwearColor:'#ffffff',underwearLace:false,underPreview:false,
-  shoe:'high',shoeColor:'#1c1a1a',face:'face',
+  belt:false,beltColor:'#2b231c',pockets:true,safetyShorts:false,underwear:'slip',underwearColor:'#ffffff',underwearLace:false,underPreview:false,
+  shoe:'high',shoeColor:'#1c1a1a',face:'none',
+  patScale:4,patRot:0,patOX:0,patOY:0,patOpacity:85,patBlend:'source-over',patMode:'tile',
+  pose:'stand',backHem:'sweep',
+  burstAction:'lateral',burstAmp:60,burstSpec:55,burstFreq:0.8,burstForce:55,burstReps:20,
+  burstSlitPos:0,burstThigh:100,burstStrength:100,burstStitch:'bartack',burstSpeed:1,
+  burstSeedMode:'seeded',burstSeed:7,pattern:'plain'},
+ /* Pooi To - Summer: user's uploaded design, every field exact */
+ 'pooito-summer':{type:'changshan',fit:'tight',length:84,hem:'straight',ease:14,
+  height:163,bust:86,waist:68,hip:92,shoulder:38,neck:34,
+  slit:20,slitSides:'both',slitShape:'curved',slitReinforce:false,slitPiping:false,
+  fabric:'school',baseColor:'#ffffff',sheen:12,stiffness:50,elasticity:6,lining:true,liningColor:'#ffffff',
+  collar:'drop',collarH:5.5,collarStiff:70,collarPiping:true,
+  sleeve:'short',sleeveLen:2,sleeveW:98,cuffPiping:false,
+  placket:'slant',pipingRows:0,pipingW:6,pipingColor:'#ffffff',pipingEdge:'thin',laceTrim:false,embroidery:false,embroideryPos:'chest',
+  closure:'hiddenFrog',frogStyle:'bar',frogCount:5,frogSize:100,frogColor:'#8fc7f2',frogMaterial:'cord',frogPos:'waist',frogSide:'right',
+  belt:false,beltColor:'#2b231c',pockets:true,safetyShorts:false,underwear:'braBriefs',underwearColor:'#ffffff',underwearLace:false,underPreview:false,
+  shoe:'high',shoeColor:'#1c1a1a',face:'none',
+  patScale:4,patRot:0,patOX:0,patOY:0,patOpacity:85,patBlend:'source-over',patMode:'tile',
+  pose:'stand',backHem:'sweep',
+  burstAction:'lateral',burstAmp:60,burstSpec:55,burstFreq:0.8,burstForce:55,burstReps:20,
+  burstSlitPos:0,burstThigh:100,burstStrength:100,burstStitch:'bartack',burstSpeed:1,
+  burstSeedMode:'seeded',burstSeed:7,pattern:'plain'},
+ /* Pooi To - Winter: user's uploaded design, every field exact */
+ 'pooito-winter':{type:'changshan',fit:'tight',length:86,hem:'straight',ease:14,
+  height:163,bust:86,waist:68,hip:92,shoulder:38,neck:34,
+  slit:22,slitSides:'both',slitShape:'curved',slitReinforce:false,slitPiping:false,
+  fabric:'school',baseColor:'#360d82',sheen:12,stiffness:50,elasticity:6,lining:true,liningColor:'#ffffff',
+  collar:'drop',collarH:5.5,collarStiff:70,collarPiping:true,
+  sleeve:'short',sleeveLen:2,sleeveW:98,cuffPiping:false,
+  placket:'slant',pipingRows:0,pipingW:6,pipingColor:'#ffffff',pipingEdge:'thin',laceTrim:false,embroidery:false,embroideryPos:'chest',
+  closure:'hiddenFrog',frogStyle:'bar',frogCount:5,frogSize:100,frogColor:'#8fc7f2',frogMaterial:'cord',frogPos:'waist',frogSide:'right',
+  belt:false,beltColor:'#2b231c',pockets:true,safetyShorts:false,underwear:'braBriefs',underwearColor:'#ffffff',underwearLace:false,underPreview:false,
+  shoe:'high',shoeColor:'#1c1a1a',face:'none',
+  patScale:4,patRot:0,patOX:0,patOY:0,patOpacity:85,patBlend:'source-over',patMode:'tile',
+  pose:'stand',backHem:'sweep',
+  burstAction:'lateral',burstAmp:60,burstSpec:55,burstFreq:0.8,burstForce:55,burstReps:20,
+  burstSlitPos:0,burstThigh:100,burstStrength:100,burstStitch:'bartack',burstSpeed:1,
+  burstSeedMode:'seeded',burstSeed:7,pattern:'plain'},
+ /* Heep Yunn: user's uploaded design, every field exact */
+ heepyunn:{type:'changshan',fit:'tight',length:84,hem:'straight',ease:14,
+  height:163,bust:86,waist:68,hip:92,shoulder:38,neck:34,
+  slit:20,slitSides:'both',slitShape:'curved',slitReinforce:false,slitPiping:false,
+  fabric:'school',baseColor:'#1b18b9',sheen:12,stiffness:50,elasticity:6,lining:true,liningColor:'#ffffff',
+  collar:'drop',collarH:5.5,collarStiff:70,collarPiping:true,
+  sleeve:'short',sleeveLen:2,sleeveW:98,cuffPiping:false,
+  placket:'slant',pipingRows:0,pipingW:6,pipingColor:'#ffffff',pipingEdge:'thin',laceTrim:false,embroidery:false,embroideryPos:'chest',
+  closure:'hiddenFrog',frogStyle:'bar',frogCount:5,frogSize:100,frogColor:'#8fc7f2',frogMaterial:'cord',frogPos:'waist',frogSide:'right',
+  belt:false,beltColor:'#2b231c',pockets:true,safetyShorts:false,underwear:'braBriefs',underwearColor:'#ffffff',underwearLace:false,underPreview:false,
+  shoe:'high',shoeColor:'#1c1a1a',face:'none',
+  patScale:4,patRot:0,patOX:0,patOY:0,patOpacity:85,patBlend:'source-over',patMode:'tile',
+  pose:'stand',backHem:'sweep',
+  burstAction:'lateral',burstAmp:60,burstSpec:55,burstFreq:0.8,burstForce:55,burstReps:20,
+  burstSlitPos:0,burstThigh:100,burstStrength:100,burstStitch:'bartack',burstSpeed:1,
+  burstSeedMode:'seeded',burstSeed:7,pattern:'plain'},
+ /* St. Stephen's Girls': user's uploaded design, every field exact */
+ ststephens:{type:'changshan',fit:'tight',length:84,hem:'straight',ease:14,
+  height:163,bust:86,waist:68,hip:92,shoulder:38,neck:34,
+  slit:20,slitSides:'both',slitShape:'curved',slitReinforce:false,slitPiping:false,
+  fabric:'school',baseColor:'#1b18b9',sheen:12,stiffness:50,elasticity:6,lining:true,liningColor:'#ffffff',
+  collar:'drop',collarH:5.5,collarStiff:70,collarPiping:true,
+  sleeve:'short',sleeveLen:2,sleeveW:98,cuffPiping:false,
+  placket:'slant',pipingRows:1,pipingW:6,pipingColor:'#181674',pipingEdge:'thick',laceTrim:false,embroidery:false,embroideryPos:'chest',
+  closure:'hiddenFrog',frogStyle:'bar',frogCount:5,frogSize:100,frogColor:'#8fc7f2',frogMaterial:'cord',frogPos:'waist',frogSide:'right',
+  belt:false,beltColor:'#2b231c',pockets:true,safetyShorts:false,underwear:'braBriefs',underwearColor:'#ffffff',underwearLace:false,underPreview:false,
+  shoe:'high',shoeColor:'#1c1a1a',face:'none',
   patScale:4,patRot:0,patOX:0,patOY:0,patOpacity:85,patBlend:'source-over',patMode:'tile',
   pose:'stand',backHem:'sweep',
   burstAction:'lateral',burstAmp:60,burstSpec:55,burstFreq:0.8,burstForce:55,burstReps:20,
@@ -5994,7 +6065,7 @@ window.__cheongsam={S,burst,burstModel,burstPlay,burstRepair,updateBurstUI,
   updateBurstOverlay();updateBurstUI();}};
 presetPattern('peony');syncInputs();buildBurstOverlay();rebuild();updateBurstUI();
 /* Museum deep link: ../simulator/?preset=school (真光長衫校服; alias truelight;
-   also shanghai/wedding/modern/summer) */
+   pooito-summer/pooito-winter/heepyunn/ststephens; shanghai/wedding/modern/summer) */
 try{let _p=new URLSearchParams(location.search).get('preset');
 if(_p==='truelight')_p='school';
 if(_p&&PRESETS[_p]){const _b=[...$$('#presets button')].find(b=>b.dataset.preset===_p);if(_b)_b.click();}}catch(e){}

@@ -389,12 +389,12 @@
 .schoolCard[hidden]{display:none}
 .tableWrap{overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none}
 .tableWrap::-webkit-scrollbar{display:none;width:0;height:0}
-.tableWrap table{min-width:1460px}
+.tableWrap table{min-width:1400px;table-layout:fixed}
 .tableWrap td[rowspan]{vertical-align:middle}
 .tableWrap tr.seasonWinter td{background:rgba(143,199,242,.05)}
-.tableWrap td.season{white-space:nowrap;font-weight:700;color:var(--gold)}
-.tableWrap th:nth-child(2){width:4.5em}.tableWrap th:nth-child(3){width:7em}.tableWrap th:nth-child(4){width:8.5em}.tableWrap th:nth-child(5){width:8em}.tableWrap th:nth-child(6){width:11em}
-.tableWrap th:first-child,.tableWrap td:first-child{width:16em;min-width:16em;word-break:keep-all;white-space:nowrap}
+.tableWrap td.season{width:5.5em;min-width:5.5em;max-width:5.5em;font-weight:700;color:var(--gold)}
+.tableWrap th:nth-child(2){width:5.5em}.tableWrap th:nth-child(3){width:90px}.tableWrap th:nth-child(4){width:110px}.tableWrap th:nth-child(5){width:105px}.tableWrap th:nth-child(6){width:140px}.tableWrap th:nth-child(7){width:120px}.tableWrap th:nth-child(8){width:170px}.tableWrap th:nth-child(9){width:165px}.tableWrap th:nth-child(10){width:168px}
+.tableWrap th:first-child{width:250px}.tableWrap td[rowspan]:first-child,.tableWrap tr>td:first-child:not(.season){word-break:keep-all;white-space:nowrap}
 </style>
 <script>
 (function(){

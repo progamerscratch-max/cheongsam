@@ -363,8 +363,10 @@
 .schoolBody .note{color:var(--muted)}
 .schoolBody .src{font-size:.86rem;color:var(--muted)}
 .schoolCard[hidden]{display:none}
-.tableWrap{overflow-x:auto}
-.tableWrap table{min-width:760px}
+.tableWrap{overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none}
+.tableWrap::-webkit-scrollbar{display:none;width:0;height:0}
+.tableWrap table{min-width:820px}
+.tableWrap th:first-child,.tableWrap td:first-child{width:9.5em;min-width:9.5em;word-break:keep-all}
 </style>
 <script>
 (function(){

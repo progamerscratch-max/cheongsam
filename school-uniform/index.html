@@ -387,14 +387,16 @@
 .schoolBody .note{color:var(--muted)}
 .schoolBody .src{font-size:.86rem;color:var(--muted)}
 .schoolCard[hidden]{display:none}
-.tableWrap{overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none}
-.tableWrap::-webkit-scrollbar{display:none;width:0;height:0}
-.tableWrap table{min-width:1400px;table-layout:fixed}
+.tableWrap{overflow-x:scroll;scrollbar-width:thin;scrollbar-color:var(--gold) rgba(0,0,0,.35);-ms-overflow-style:auto;padding-bottom:2px}
+.tableWrap::-webkit-scrollbar{display:block;width:10px;height:10px}
+.tableWrap::-webkit-scrollbar-track{background:rgba(0,0,0,.35);border-radius:5px}
+.tableWrap::-webkit-scrollbar-thumb{background:var(--gold);border-radius:5px}
+.tableWrap table{min-width:1334px;table-layout:fixed}
 .tableWrap td[rowspan]{vertical-align:middle}
 .tableWrap tr.seasonWinter td{background:rgba(143,199,242,.05)}
 .tableWrap td.season{width:5.5em;min-width:5.5em;max-width:5.5em;font-weight:700;color:var(--gold);white-space:nowrap}.tableWrap td.season .seasonYear{white-space:nowrap}
 .tableWrap th:nth-child(2){width:5.5em}.tableWrap th:nth-child(3){width:90px}.tableWrap th:nth-child(4){width:110px}.tableWrap th:nth-child(5){width:105px}.tableWrap th:nth-child(6){width:140px}.tableWrap th:nth-child(7){width:120px}.tableWrap th:nth-child(8){width:170px}.tableWrap th:nth-child(9){width:165px}.tableWrap th:nth-child(10){width:168px}
-.tableWrap th:first-child{width:250px}.tableWrap td[rowspan]:first-child,.tableWrap tr>td:first-child:not(.season){word-break:keep-all;white-space:nowrap}
+.tableWrap th:first-child{width:11.5em}.tableWrap td[rowspan]:first-child,.tableWrap tr>td:first-child:not(.season){word-break:keep-all}
 </style>
 <script>
 (function(){
@@ -414,6 +416,17 @@ document.querySelectorAll('.schoolFilters button').forEach(function(b){b.addEven
  b.classList.add('on');filter=b.dataset.filter;apply();
 })});
 apply();
+var tw=document.querySelector('.tableWrap');
+if(tw){tw.addEventListener('wheel',function(e){
+ if(e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;
+ var max=tw.scrollWidth-tw.clientWidth;
+ if(max<=0)return;
+ var next=tw.scrollLeft+e.deltaY;
+ if((e.deltaY>0&&tw.scrollLeft<max)||(e.deltaY<0&&tw.scrollLeft>0)){
+  e.preventDefault();
+  tw.scrollLeft=Math.max(0,Math.min(max,next));
+ }
+},{passive:false});}
 })();
 </script>
 

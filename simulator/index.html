@@ -19,7 +19,10 @@
 <meta name="description" content="長衫／旗袍 3D 設計模擬器：三圍自動曲線、立領、袖、襟、盤扣、開衩、花紋工作室、Gemini AI 生成花紋、NeDO 布料模擬，以及長衫旗袍製作與優雅坐姿教學。">
 <style>
 :root{--bg:#171310;--panel:#221c17;--panel2:#2b231c;--ink:#f3e9dc;--muted:#c9b8a3;--gold:#c9a45c;--red:#a63d40;--line:#4a3b2c;--accent:#7fb3a3}
-*{box-sizing:border-box}html{scroll-behavior:smooth;scrollbar-gutter:stable}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+/* Hidden scroll bars, still scrollable (wheel/touch/keyboard) */
+html,body,*{scrollbar-width:none;-ms-overflow-style:none}
+*::-webkit-scrollbar{display:none;width:0;height:0}
 /* Scroll-flashing fix: the sticky museum nav sits over the sticky WebGL
    canvas; backdrop-filter blur forced a full repaint of the blurred
    strip on every scroll frame. Opaque nav, no blur. */

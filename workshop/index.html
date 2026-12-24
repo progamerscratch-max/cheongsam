@@ -20,6 +20,9 @@
 <link rel="stylesheet" href="../assets/museum.css">
 <link rel="stylesheet" href="../assets/pattern-editor.css">
 <style>
+/* Hidden scroll bars, still scrollable (wheel/touch/keyboard) */
+html,body,*{scrollbar-width:none;-ms-overflow-style:none}
+*::-webkit-scrollbar{display:none;width:0;height:0}
 body .mnav{backdrop-filter:none;-webkit-backdrop-filter:none;background:#1a1410}
 .ws{max-width:880px;margin:0 auto;padding:0 1rem 3rem;text-align:center}
 .wsHero{padding:1.1rem 0 .2rem}
@@ -580,16 +583,25 @@ const STEPS=[
   {v:'cuff',label:'袖口緄邊',en:'Cuff Piping',desc:'袖口包邊，與襟呼應',icon:'sleeve',apply:s=>{s.cuffPiping=true;}},
   {v:'waist',label:'收腰貼身',en:'Shaped Waist',desc:'腰線再收，曲線出晒嚟',icon:'cheongsam',apply:s=>{s.ease=Math.max(1.5,(s.ease||5)-1.5);s.cuffPiping=false;}},
   {v:'ease',label:'活動鬆量',en:'Movement Ease',desc:'舉手坐低都自在',icon:'changshan',apply:s=>{s.ease=(s.ease||5)+2;s.cuffPiping=false;}}]},
+{id:'stEase',station:'ease',phase:'第十步 · 上袖歸縫手作',pose:'sew',q:'落手歸縫：將袖山餘量均勻歸入袖窿',en:'Ease the sleeve cap by hand',
+ say:()=>'上袖最考功夫嘅係歸縫：袖山比袖窿長少少，嗰啲餘量要均勻分佈，唔可以起摺。拖住啲珠針，沿袖窿重新分配。',
+ teach:'歸縫（easing）係將較長嘅一邊均勻「歸」入較短嘅縫：袖山、領口、腰省都用得。分佈均勻就順滑，堆埋一處就會起泡起摺。'},
 {id:'reinforce',phase:'第十一步 · 衩頭加固',pose:'sew',q:'衩頭點加固？',en:'Slit-top reinforcement?',
  say:()=>'最後手工：衩頭加固。衩頂係成件衫受力最勁嘅位，坐低起身都扯住佢，加固做得好，先唔會爆衩。',
- teach:'三角套結最牢固；牽條襯加倒針係傳統做法；暗線最隱形。衩邊再做拔衩，行路時自然撇開、企定就貼腿。',
+ teach:'三角套結最牢固；牽條襯加倒針係傳統做法；暗線最隱形。加固之前先做拔衩——用熨斗熱力將衩邊拔長少少，行路時自然撇開、企定就貼腿。',
  options:()=>[
   {v:'triangle',label:'三角套結',en:'Triangle Bar-tack',desc:'最牢固，晚裝高衩首選',icon:'slit',apply:s=>{s.slitReinforce=true;s.burstStitch='triangle';s.slitPiping=true;}},
   {v:'bartack',label:'牽條襯＋倒針',en:'Stay Tape + Backstitch',desc:'傳統做法，穩陣耐用',icon:'tape',apply:s=>{s.slitReinforce=true;s.burstStitch='bartack';s.slitPiping=true;}},
   {v:'invisible',label:'暗線加固',en:'Invisible Stitch',desc:'外表睇唔出，低調',icon:'plain',apply:s=>{s.slitReinforce=true;s.burstStitch='invisible';s.slitPiping=false;}}]},
-{id:'stSew',station:'sew',phase:'第十一步 · 縫製手作',pose:'sew',q:'落手縫製：緄邊上衩頭套結',en:'Stitch piping & bartack',
- say:()=>'針交畀你。由下襬緄邊縫上衩頭，再做三角套結——衩頭受力最勁，呢幾針最重要。',
- teach:'緄邊用斜裁布條包邊定型；衩頭套結將受力分散，坐低起身唔爆衩，全靠呢度。'},
+{id:'stSlitIron',station:'slitIron',phase:'第十一步 · 拔衩手作',pose:'iron',q:'落手拔衩：熨住衩邊輕輕拔長',en:'Stretch-shape the slit edge',
+ say:()=>'加固之前先拔衩。熨斗熱住衩邊，一路熨一路輕輕向外拔——拔長半厘米至一厘米，衩先會自然撇開，唔會扯住大腿。',
+ teach:'拔衩係歸拔嘅一種：熱、濕加張力令衩邊纖維伸長 0.5–1 cm，冷卻定型後成弧形撇衩。拔得太過會荷葉邊，唔夠就扯腿。'},
+{id:'stSew',station:'sew',phase:'第十一步 · 縫製手作',pose:'sew',q:'落手縫製：緄邊包衩邊',en:'Stitch the piping',
+ say:()=>'針交畀你。由下襬沿衩邊緄邊縫上去——斜裁布條包住衩邊，針步要勻。',
+ teach:'緄邊用斜裁布條包邊定型，保護衩邊唔散口；縫到衩頭停低，跟住就做衩頭加固。'},
+{id:'stBartack',station:'bartack',phase:'第十一步 · 衩頭加固手作',pose:'sew',q:'落手加固衩頭：貼襯布、密針套結',en:'Reinforce the slit top',
+ say:()=>'而家專心做衩頭加固。先將襯布貼正衩頂，再用密針做三角套結——坐低起身扯住嘅力，全部靠呢度分散。',
+ teach:'衩頭加固三寶：襯布（牽條襯）墊底、倒針回縫、三角套結密針。做完師傅會拉一拉試力，唔爆先算合格。'},
 {id:'underwear',phase:'第十二步 · 內搭',pose:'fit',q:'入面襯咩打底？',en:'Underlayer?',
  say:()=>'衫差唔多完成，諗埋打底。開衩嘅衫，打底揀得好，坐低行路都安心。',
  teach:'開衩襯裙全身吊帶，衩跟外裙走，防走光又順滑；安全褲最安心；連身襯裙無衩，保暖貼身。',
@@ -986,7 +998,7 @@ $('#btnBack').onclick=()=>{if(stepIdx>0){stepIdx--;save();render();}};
 $('#btnRestart').onclick=restart;
 
 /* ---------- 手作 stations: real hands-on making (Canvas 2D pointer/touch) ---------- */
-const STATION_NAMES={measure:'量身',cut:'剪裁',paste:'刮漿',frog:'盤花鈕',iron:'熨拔定型',collar:'上領',sew:'縫製緄邊',fit:'試身'};
+const STATION_NAMES={measure:'量身',cut:'剪裁',paste:'刮漿',frog:'盤花鈕',iron:'熨拔定型',collar:'上領',ease:'歸縫',slitIron:'拔衩',sew:'縫製緄邊',bartack:'衩頭加固',fit:'試身'};
 let stationCleanup=null,currentStation=null,soundOn=false,audioCtx=null;
 function buzz(ms){try{if(navigator.vibrate)navigator.vibrate(ms);}catch(e){}}
 function tone(f,d,type,g){if(!soundOn)return;try{audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();
@@ -1843,9 +1855,7 @@ function makeSew(s,api){
  /* piping curve hem -> slit top, then bartack zigzag */
  const curve=[];for(let i=0;i<=26;i++){const t=i/26;
   curve.push({x:520-Math.sin(t*Math.PI*.62)*58,y:472-t*282});}
- const top=curve[curve.length-1],zig=[];
- for(let i=0;i<=8;i++)zig.push({x:top.x-26+(i%2)*52,y:top.y-6-i*9});
- const pts=[...curve,...zig.slice(1)];
+ const pts=curve;
  const tr=tracer(pts,50);
  let pointer={x:pts[0].x,y:pts[0].y},dragging=false,stage=0;
  api.hint('拖針沿衩邊緄邊，由下襬縫上衩頭——針步要勻，緄邊會跟住捲上邊。');
@@ -1855,12 +1865,10 @@ function makeSew(s,api){
   move(p){pointer=p;if(!dragging||tr.done)return;
    if(tr.feed(p)){tone(1500,.025,'square',.012);
     api.progress(tr.progress(),tr.score());
-    if(stage===0&&tr.idx>26){stage=1;buzz(15);
-     api.hint('到衩頭喇——而家做三角套結加固，左右穿針，呢度最受力。');}
-    if(tr.done)api.complete(tr.score(),'縫好喇：緄邊貼服、衩頭套結牢固。爆衩就係靠呢幾針頂住。');}},
+    if(tr.done)api.complete(tr.score(),'緄邊縫好喇：包邊貼服順滑。跟住做衩頭加固，嗰度先係受力位。');}},
   up(){dragging=false;},
   draw(ctx,t){
-   workbench(ctx,'縫製 · 緄邊與衩頭套結');
+   workbench(ctx,'縫製 · 緄邊包衩邊');
    /* garment lower side panel with curved slit edge */
    const panel=()=>{ctx.beginPath();
     ctx.moveTo(238,92);ctx.quadraticCurveTo(356,74,450,104);
@@ -1911,7 +1919,7 @@ function makeSew(s,api){
    for(let y=-22;y<28;y+=9){ctx.beginPath();ctx.moveTo(-21,y);ctx.lineTo(21,y+5);ctx.stroke();}
    ctx.restore();
    if(!tr.done){
-    ghostRing(ctx,pts[Math.min(tr.idx,pts.length-1)],22,t,tr.idx>26?'套結':'縫到呢度');
+    ghostRing(ctx,pts[Math.min(tr.idx,pts.length-1)],22,t,'縫到呢度');
     const last=pts[Math.max(0,tr.idx-1)];
     ctx.save();ctx.strokeStyle='rgba(255,243,214,.9)';ctx.lineWidth=2.2;
     ctx.beginPath();ctx.moveTo(last.x,last.y);
@@ -1928,7 +1936,343 @@ function makeSew(s,api){
     ctx.fillStyle='rgba(30,20,12,.85)';ctx.fill();
     ctx.restore();
     handleDot(ctx,pointer,13,'#c9a45c','針');
-   }else pill(ctx,400,532,'緄邊貼服 · 衩頭牢固');
+   }else pill(ctx,400,532,'緄邊貼服 · 下一步衩頭加固');
+  }};
+}
+function makeEase(s,api){
+ /* 歸縫: ease sleeve-cap fullness evenly into the armhole seam.
+    Drag the pins along the seam until the gathers are evenly spread. */
+ const seamPt=t=>({x:392+74*Math.sin(t*Math.PI),y:118+t*336});
+ const targets=[.08,.25,.42,.58,.75,.92];
+ const pins=[.03,.08,.13,.62,.68,.97].map(t=>({t}));
+ let grab=null,dragging=false,finished=false;
+ const avgDev=()=>pins.reduce((a,p,i)=>a+Math.abs(p.t-targets[i]),0)/pins.length;
+ const score=()=>clamp(Math.round(100-avgDev()*260),55,100);
+ function check(){
+  api.progress(clamp(1-avgDev()/.17,0,1),score());
+  api.canFinish(avgDev()<.09);
+  if(!finished&&avgDev()<.034){finished=true;buzz(30);
+   api.complete(score(),'歸縫靚晒：餘量均勻分佈，袖山順滑無摺，舉手都唔卡。呢個就係歸縫功夫。');}
+ }
+ api.hint('袖山比袖窿長，餘量堆埋一處就會起摺。拖珠針沿袖窿重新分配，對準金圈，令每段餘量均勻。');
+ return{
+  guide:()=>pins.map((p,i)=>[seamPt(p.t),seamPt(targets[i])]),
+  down(p){dragging=true;let bd=1e9;grab=null;
+   pins.forEach((pin,i)=>{const d=dist(p,seamPt(pin.t));if(d<bd){bd=d;grab=i;}});
+   if(bd>84)grab=null;if(grab!==null)this.move(p);},
+  move(p){if(!dragging||grab===null||finished)return;
+   let bt=pins[grab].t,bd=1e9;
+   for(let t=.02;t<=.98;t+=.005){const d=dist(p,seamPt(t));if(d<bd){bd=d;bt=t;}}
+   const lo=grab===0?.02:pins[grab-1].t+.045,hi=grab===pins.length-1?.98:pins[grab+1].t-.045;
+   pins[grab].t=clamp(bt,lo,hi);check();},
+  up(){dragging=false;grab=null;},
+  finish(){if(finished)return;finished=true;
+   api.complete(score(),avgDev()<.07?'歸縫完成：餘量分佈均勻，袖山順滑。':'歸縫完成，仲有少少摺——下次記住慢慢分，唔好堆埋一處。');},
+  draw(ctx,t){
+   workbench(ctx,'歸縫 · 袖山歸入袖窿');
+   /* bodice panel (left of seam) */
+   const bodice=()=>{ctx.beginPath();
+    ctx.moveTo(150,104);ctx.quadraticCurveTo(300,84,392,118);
+    for(let i=1;i<=20;i++){const pt=seamPt(i/20);ctx.lineTo(pt.x,pt.y);}
+    ctx.quadraticCurveTo(300,486,168,478);
+    ctx.quadraticCurveTo(138,300,150,104);ctx.closePath();};
+   ctx.save();ctx.shadowColor='rgba(0,0,0,.55)';ctx.shadowBlur=20;ctx.shadowOffsetY=9;
+   bodice();ctx.fillStyle='#111';ctx.fill();ctx.restore();
+   fabricFill(ctx,bodice,s);
+   ctx.save();bodice();ctx.clip();
+   for(let i=0;i<4;i++){ctx.strokeStyle=i%2?'rgba(255,255,255,.06)':'rgba(0,0,0,.13)';
+    ctx.lineWidth=15;ctx.beginPath();ctx.moveTo(196+i*52,96);
+    ctx.quadraticCurveTo(188+i*54,300,202+i*52,482);ctx.stroke();}
+   /* 斜襟 hint on bodice */
+   ctx.strokeStyle=s.pipingColor||'#c9a45c';ctx.lineWidth=3;ctx.lineCap='round';
+   ctx.beginPath();ctx.moveTo(300,96);ctx.quadraticCurveTo(286,190,214,300);ctx.stroke();
+   ctx.restore();
+   bodice();ctx.strokeStyle='rgba(0,0,0,.45)';ctx.lineWidth=2.2;ctx.stroke();
+   /* sleeve with gather scallops along the seam */
+   const segAmp=i=>{const a=i===0?.02:pins[i-1].t,b=i===pins.length?.98:pins[i].t;
+    return clamp(Math.abs((b-a)-.16)*260,3,24);};
+   const sleeve=()=>{ctx.beginPath();
+    const top=seamPt(.02);ctx.moveTo(top.x,top.y);
+    for(let i=1;i<=40;i++){const tt=.02+i/40*.96,pt=seamPt(tt);
+     const seg=Math.min(pins.length,Math.floor(tt/.16));
+     const ph=(tt/.16)%1,amp=segAmp(seg)*Math.sin(ph*Math.PI);
+     ctx.lineTo(pt.x+amp,pt.y);}
+    ctx.quadraticCurveTo(660,470,668,392);
+    ctx.quadraticCurveTo(676,240,606,150);
+    ctx.quadraticCurveTo(520,92,top.x,top.y);ctx.closePath();};
+   ctx.save();ctx.beginPath();
+   for(let i=0;i<=24;i++){const pt=seamPt(.02+i/24*.96);
+    i?ctx.lineTo(pt.x+30,pt.y):ctx.moveTo(pt.x+30,pt.y);}
+   for(let i=24;i>=0;i--){const pt=seamPt(.02+i/24*.96);ctx.lineTo(pt.x-6,pt.y);}
+   ctx.closePath();ctx.fillStyle=shade(s.baseColor,-.18);ctx.fill();ctx.restore();
+   ctx.save();ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=18;ctx.shadowOffsetY=8;
+   sleeve();ctx.fillStyle='#111';ctx.fill();ctx.restore();
+   fabricFill(ctx,sleeve,s,.92);
+   ctx.save();sleeve();ctx.clip();
+   ctx.fillStyle='rgba(255,255,255,.08)';ctx.fillRect(392,80,300,420);
+   for(let i=0;i<4;i++){ctx.strokeStyle=i%2?'rgba(255,255,255,.07)':'rgba(0,0,0,.12)';
+    ctx.lineWidth=14;ctx.beginPath();ctx.moveTo(500+i*44,110);
+    ctx.quadraticCurveTo(540+i*40,280,520+i*42,470);ctx.stroke();}
+   /* gather fold lines from seam */
+   ctx.strokeStyle='rgba(20,12,8,.35)';ctx.lineWidth=2.2;
+   for(let i=0;i<=pins.length;i++){const a=i===0?.02:pins[i-1].t,b=i===pins.length?.98:pins[i].t;
+    const mid=seamPt((a+b)/2),amp=segAmp(i);
+    if(amp>7){ctx.beginPath();ctx.moveTo(mid.x+amp*.7,mid.y);
+     ctx.quadraticCurveTo(mid.x+amp+34,mid.y-8,mid.x+amp+62,mid.y+2);ctx.stroke();}}
+   ctx.restore();
+   sleeve();ctx.strokeStyle='rgba(0,0,0,.45)';ctx.lineWidth=2.2;ctx.stroke();
+   /* cuff piping */
+   ctx.strokeStyle=s.pipingColor||'#c9a45c';ctx.lineWidth=3.4;ctx.lineCap='round';
+   ctx.beginPath();ctx.moveTo(664,388);ctx.quadraticCurveTo(592,438,482,446);ctx.stroke();
+   /* seam stitch line */
+   ctx.save();ctx.strokeStyle='rgba(255,243,214,.85)';ctx.lineWidth=2.4;ctx.setLineDash([7,6]);
+   ctx.beginPath();for(let i=0;i<=24;i++){const pt=seamPt(.02+i/24*.96);
+    i?ctx.lineTo(pt.x-7,pt.y):ctx.moveTo(pt.x-7,pt.y);}ctx.stroke();ctx.restore();
+   pill(ctx,238,140,'衫身 · 袖窿');leader(ctx,300,148,384,168);
+   pill(ctx,588,128,'袖山 · 多出嘅餘量');leader(ctx,548,140,478,190);
+   if(!finished){
+    targets.forEach((tt,i)=>{if(Math.abs(pins[i].t-tt)>.034)ghostRing(ctx,seamPt(tt),17,t,'');});
+    pill(ctx,400,524,avgDev()<.09?'差唔多均勻喇，可以完成，或者對準晒金圈':'拖珠針，令每段餘量均勻');
+   }else pill(ctx,400,524,'餘量均勻 · 袖山順滑無摺');
+   /* pins */
+   pins.forEach((pin,i)=>{const pt=seamPt(pin.t);
+    ctx.save();ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=5;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(pt.x,pt.y+3);ctx.lineTo(pt.x+24,pt.y-21);ctx.stroke();
+    ctx.strokeStyle='#e8e8e8';ctx.lineWidth=3.4;
+    ctx.beginPath();ctx.moveTo(pt.x,pt.y);ctx.lineTo(pt.x+24,pt.y-24);ctx.stroke();ctx.restore();
+    handleDot(ctx,pt,16,finished||Math.abs(pin.t-targets[i])<.034?'#7ec98a':'#e05252','針');});
+  }};
+}
+function makeSlitIron(s,api){
+ /* 拔衩: iron-heat the slit edge while pulling it outward 0.5-1 cm */
+ const N=9,segs=[];
+ for(let i=0;i<N;i++)segs.push({y:158+i*39,heat:0,stretch:0});
+ const baseX=y=>462-Math.sin((y-158)/312*Math.PI*.62)*52;
+ const edgeX=seg=>baseX(seg.y)+seg.stretch*36*(.35+.65*(seg.y-158)/312);
+ let pointer={x:520,y:300},dragging=false,lastP=null,steam=[],finished=false,warned=false;
+ const avg=()=>segs.reduce((a,g)=>a+g.stretch,0)/N;
+ const std=()=>{const m=avg();return Math.sqrt(segs.reduce((a,g)=>a+(g.stretch-m)**2,0)/N);};
+ const heated=()=>segs.filter(g=>g.heat>.55).length/N;
+ const score=()=>clamp(Math.round(100-Math.abs(avg()-.75)*52-std()*46-(avg()>1.1?(avg()-1.1)*60:0)),55,100);
+ function check(){
+  api.progress(clamp(heated()*.45+clamp(avg()/.75,0,1)*.55,0,1),score());
+  api.canFinish(avg()>.35);
+  if(avg()>1.18&&!warned){warned=true;buzz(30);
+   api.hint('拔過龍喇——衩邊會荷葉邊。收力，目標只係半厘米至一厘米。');}
+  if(!finished&&avg()>=.5&&avg()<=1.05&&std()<.3&&heated()>.75){finished=true;buzz(30);
+   api.complete(score(),'拔衩完成：衩邊拔長約 '+avg().toFixed(1)+' cm，撇衩弧線出晒嚟，攤凍定型。行路自然撇開，企定貼腿。');}
+ }
+ api.hint('拖熨斗沿衩邊慢慢行熱佢，同時向外輕輕拉——拔長半厘米至一厘米就夠，唔好貪多。');
+ return{
+  guide:()=>{const pts=[];for(let i=0;i<N;i++){const g=segs[i];
+    pts.push({x:edgeX(g)+16,y:g.y},{x:edgeX(g)+58,y:g.y});}return[pts];},
+  down(p){dragging=true;pointer=p;lastP=p;},
+  move(p){pointer=p;if(!dragging||finished)return;
+   const dx=lastP?p.x-lastP.x:0,sp=lastP?dist(p,lastP):0;lastP=p;
+   segs.forEach(g=>{const c={x:edgeX(g),y:g.y},d=dist(p,c);
+    if(d<92){const f=1-d/92;g.heat=Math.min(1,g.heat+.07*f);
+     if(dx>0)g.stretch=Math.min(1.7,g.stretch+dx*.006*g.heat*f);}});
+   if(!reduced&&sp>2&&steam.length<60)
+    steam.push({x:p.x+(Math.random()-.5)*46,y:p.y-20,r:5+Math.random()*6,a:.26});
+   check();},
+  up(){dragging=false;lastP=null;},
+  finish(){if(finished)return;finished=true;
+   api.complete(score(),avg()>.4?'拔衩完成：衩邊弧線定型。':'拔衩完成，拔得少少——衩會貼啲腿，行路記得順襬。');},
+  draw(ctx,t){
+   workbench(ctx,'拔衩 · 熨住衩邊拔長');
+   /* garment side panel, slit edge morphs outward as it stretches */
+   const panel=()=>{ctx.beginPath();
+    ctx.moveTo(212,92);ctx.quadraticCurveTo(340,74,438,100);
+    ctx.quadraticCurveTo(452,126,baseX(158),158);
+    segs.forEach(g=>ctx.lineTo(edgeX(g),g.y));
+    ctx.quadraticCurveTo(452,492,366,502);
+    ctx.quadraticCurveTo(262,506,226,494);
+    ctx.quadraticCurveTo(204,300,212,92);ctx.closePath();};
+   ctx.save();ctx.shadowColor='rgba(0,0,0,.55)';ctx.shadowBlur=20;ctx.shadowOffsetY=9;
+   panel();ctx.fillStyle='#111';ctx.fill();ctx.restore();
+   fabricFill(ctx,panel,s);
+   /* dark opening + lining band beyond edge */
+   ctx.fillStyle='rgba(16,10,7,.72)';ctx.beginPath();
+   ctx.moveTo(edgeX(segs[N-1]),470);
+   for(let i=N-1;i>=0;i--)ctx.lineTo(edgeX(segs[i])+8,segs[i].y);
+   ctx.lineTo(548,176);ctx.quadraticCurveTo(552,330,584,492);
+   ctx.closePath();ctx.fill();
+   ctx.strokeStyle='rgba(245,234,214,.9)';ctx.lineWidth=9;ctx.lineCap='round';
+   ctx.beginPath();segs.forEach((g,i)=>i?ctx.lineTo(edgeX(g)+9,g.y):ctx.moveTo(edgeX(g)+9,g.y));ctx.stroke();
+   ctx.save();panel();ctx.clip();
+   for(let i=0;i<4;i++){ctx.strokeStyle=i%2?'rgba(255,255,255,.06)':'rgba(0,0,0,.13)';
+    ctx.lineWidth=15;ctx.beginPath();ctx.moveTo(254+i*52,90);
+    ctx.quadraticCurveTo(246+i*54,300,260+i*52,494);ctx.stroke();}
+   /* heat glow near edge */
+   segs.forEach(g=>{if(g.heat>.05){ctx.beginPath();ctx.arc(edgeX(g)-16,g.y,22,0,7);
+    ctx.fillStyle=`rgba(255,150,60,${g.heat*.07})`;ctx.fill();}});
+   ctx.restore();
+   panel();ctx.strokeStyle='rgba(0,0,0,.45)';ctx.lineWidth=2.2;ctx.stroke();
+   /* original edge ghost + stretch ticks */
+   ctx.save();ctx.setLineDash([5,6]);ctx.strokeStyle='rgba(255,243,214,.55)';ctx.lineWidth=2.2;
+   ctx.beginPath();segs.forEach((g,i)=>i?ctx.lineTo(baseX(g.y),g.y):ctx.moveTo(baseX(g.y),g.y));
+   ctx.stroke();ctx.setLineDash([]);
+   segs.forEach(g=>{const ex=edgeX(g);
+    ctx.strokeStyle=g.stretch>1.1?'#e05252':g.stretch>=.5?'#7ec98a':'rgba(232,201,106,.9)';
+    ctx.lineWidth=3.4;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(baseX(g.y),g.y);ctx.lineTo(ex,g.y);ctx.stroke();
+    ctx.beginPath();ctx.arc(ex,g.y,4.4,0,7);ctx.fillStyle='#fff3d6';ctx.fill();});
+   ctx.restore();
+   pill(ctx,320,120,'衩頭');leader(ctx,354,128,428,160);
+   pill(ctx,660,300,'開衩');leader(ctx,630,300,556,300);
+   pill(ctx,400,532,'已拔 '+avg().toFixed(1)+' cm · 目標 0.5–1 cm'+(avg()>1.1?' · 太多喇！':''));
+   /* steam */
+   steam=steam.filter(pt=>pt.a>0.02);
+   steam.forEach(pt=>{pt.y-=1.5;pt.r+=.35;pt.a-=.012;
+    ctx.beginPath();ctx.arc(pt.x,pt.y,pt.r,0,7);
+    ctx.fillStyle=`rgba(240,244,248,${pt.a})`;ctx.fill();});
+   /* iron */
+   ctx.save();ctx.translate(pointer.x,pointer.y);ctx.scale(.86,.86);
+   ctx.strokeStyle='rgba(30,24,20,.85)';ctx.lineWidth=4.4;ctx.lineCap='round';
+   ctx.beginPath();ctx.moveTo(-44,-30);ctx.quadraticCurveTo(-110,-64,-150,-16);
+   ctx.quadraticCurveTo(-178,16,-150,44);ctx.stroke();
+   ctx.shadowColor='rgba(0,0,0,.55)';ctx.shadowBlur=12;ctx.shadowOffsetY=7;
+   const ig=ctx.createLinearGradient(0,-34,0,34);
+   ig.addColorStop(0,'#c7ccd4');ig.addColorStop(.55,'#8f96a1');ig.addColorStop(1,'#646b76');
+   ctx.fillStyle=ig;ctx.beginPath();
+   ctx.moveTo(-60,24);ctx.quadraticCurveTo(-58,-8,-30,-20);
+   ctx.quadraticCurveTo(24,-34,58,-2);ctx.quadraticCurveTo(68,10,66,24);
+   ctx.closePath();ctx.fill();
+   ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+   ctx.strokeStyle='rgba(40,44,52,.7)';ctx.lineWidth=2;ctx.stroke();
+   ctx.fillStyle='#4c525b';ctx.beginPath();ctx.roundRect(-63,24,132,10,4);ctx.fill();
+   ctx.strokeStyle='#33383f';ctx.lineWidth=10;ctx.lineCap='round';
+   ctx.beginPath();ctx.moveTo(-36,-16);ctx.quadraticCurveTo(-2,-50,38,-12);ctx.stroke();
+   ctx.beginPath();ctx.arc(6,-16,10,0,7);ctx.fillStyle='#3c4046';ctx.fill();
+   ctx.fillStyle=avg()>1.1?'#e05252':'#7ec98a';
+   ctx.beginPath();ctx.arc(44,12,6,0,7);ctx.fill();
+   ctx.restore();
+   if(!dragging&&avg()<.05)ghostRing(ctx,{x:edgeX(segs[4])+24,y:segs[4].y},32,t,'熨住向外拔');
+  }};
+}
+function makeBartack(s,api){
+ /* 衩頭加固: place interfacing patch, then dense triangle bartack + pull test */
+ const target={x:400,y:196};
+ const patch={x:400,y:472};
+ let phase=0,grab=false,dragging=false,finished=false,placeErr=0,pullT=0;
+ const zig=[];for(let i=0;i<=13;i++){const half=7+i*2.7;
+  zig.push({x:400+(i%2?half:-half),y:158+i*6.2});}
+ const tr=tracer(zig,48);
+ let pointer={x:zig[0].x,y:zig[0].y};
+ const placeScore=()=>clamp(Math.round(100-placeErr*1.6),55,100);
+ const score=()=>clamp(Math.round(tr.score()*.72+placeScore()*.28),55,100);
+ api.hint('先拖襯布貼正衩頂金圈——襯布墊底分散受力，係加固嘅第一步。');
+ return{
+  guide:()=>phase===0?[[{x:patch.x,y:patch.y},{x:target.x,y:target.y}]]
+    :[zig.slice(Math.max(0,tr.idx))],
+  down(p){dragging=true;pointer=p;
+   if(phase===0&&dist(p,patch)<96)grab=true;
+   this.move(p);},
+  move(p){pointer=p;if(!dragging||finished)return;
+   if(phase===0){if(!grab)return;
+    patch.x=clamp(p.x,120,680);patch.y=clamp(p.y,96,510);
+    api.progress(clamp(1-dist(patch,target)/300,0,1)*.3,placeScore());
+    if(dist(patch,target)<44){placeErr=dist(patch,target);
+     patch.x=target.x;patch.y=target.y;phase=1;grab=false;buzz(20);
+     api.hint('襯布貼正喇。而家拖針做三角套結：左右密針穿梭，愈密愈牢固。');
+     api.progress(.3,score());}
+    return;}
+   if(tr.feed(p)){tone(1500,.025,'square',.012);
+    api.progress(.3+tr.progress()*.7,score());
+    if(tr.done&&!finished){finished=true;pullT=performance.now();buzz(35);
+     api.complete(score(),'衩頭加固完成：襯布墊底、三角套結密針。師傅拉一拉——紋絲不動，唔會爆衩。');}}},
+  up(){dragging=false;grab=false;},
+  draw(ctx,t){
+   workbench(ctx,'衩頭加固 · 襯布＋三角套結');
+   /* zoomed slit top: two panels meeting at apex */
+   const leftPanel=()=>{ctx.beginPath();
+    ctx.moveTo(168,88);ctx.quadraticCurveTo(300,72,400,96);
+    ctx.lineTo(400,252);ctx.quadraticCurveTo(368,360,330,492);
+    ctx.quadraticCurveTo(240,502,182,492);
+    ctx.quadraticCurveTo(158,300,168,88);ctx.closePath();};
+   const rightPanel=()=>{ctx.beginPath();
+    ctx.moveTo(632,88);ctx.quadraticCurveTo(500,72,400,96);
+    ctx.lineTo(400,252);ctx.quadraticCurveTo(432,360,470,492);
+    ctx.quadraticCurveTo(560,502,618,492);
+    ctx.quadraticCurveTo(642,300,632,88);ctx.closePath();};
+   const pull=finished&&!reduced?Math.sin(Math.min(1,(performance.now()-pullT)/900)*Math.PI)*14:0;
+   ctx.save();ctx.translate(-pull,0);
+   ctx.save();ctx.shadowColor='rgba(0,0,0,.55)';ctx.shadowBlur=20;ctx.shadowOffsetY=9;
+   leftPanel();ctx.fillStyle='#111';ctx.fill();ctx.restore();
+   fabricFill(ctx,leftPanel,s);ctx.restore();
+   ctx.save();ctx.translate(pull,0);
+   ctx.save();ctx.shadowColor='rgba(0,0,0,.55)';ctx.shadowBlur=20;ctx.shadowOffsetY=9;
+   rightPanel();ctx.fillStyle='#111';ctx.fill();ctx.restore();
+   fabricFill(ctx,rightPanel,s);ctx.restore();
+   /* opening below apex + lining bands */
+   ctx.fillStyle='rgba(16,10,7,.78)';ctx.beginPath();
+   ctx.moveTo(400,252);ctx.lineTo(470-pull*0,492);ctx.lineTo(330,492);ctx.closePath();ctx.fill();
+   ctx.strokeStyle='rgba(245,234,214,.9)';ctx.lineWidth=9;ctx.lineCap='round';
+   ctx.beginPath();ctx.moveTo(392,258);ctx.quadraticCurveTo(362,370,334,488);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(408,258);ctx.quadraticCurveTo(438,370,466,488);ctx.stroke();
+   /* piping along slit edges */
+   ctx.strokeStyle=s.pipingColor||'#c9a45c';ctx.lineWidth=4;
+   ctx.beginPath();ctx.moveTo(400,252);ctx.quadraticCurveTo(368,360,330,492);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(400,252);ctx.quadraticCurveTo(432,360,470,492);ctx.stroke();
+   /* centre seam above apex */
+   ctx.save();ctx.strokeStyle='rgba(255,243,214,.8)';ctx.lineWidth=2.4;ctx.setLineDash([7,6]);
+   ctx.beginPath();ctx.moveTo(400,100);ctx.lineTo(400,252);ctx.stroke();ctx.restore();
+   pill(ctx,238,128,'前片');leader(ctx,272,136,340,180);
+   pill(ctx,562,128,'後片');leader(ctx,528,136,462,180);
+   pill(ctx,400,532,finished?'拉力測試通過 · 紋絲不動':phase===0?'拖襯布貼正衩頂':'密針三角套結，左右穿梭');
+   if(finished){ /* pull-test arrows */
+    [[-1,300],[1,300]].forEach(([sd,y])=>{
+     ctx.save();ctx.strokeStyle='#e8c96a';ctx.lineWidth=5;ctx.lineCap='round';
+     ctx.beginPath();ctx.moveTo(400+sd*150,y);ctx.lineTo(400+sd*216,y);ctx.stroke();
+     ctx.beginPath();ctx.moveTo(400+sd*216,y);
+     ctx.lineTo(400+sd*192,y-13);ctx.moveTo(400+sd*216,y);
+     ctx.lineTo(400+sd*192,y+13);ctx.stroke();ctx.restore();});
+    pill(ctx,178,300,'拉');pill(ctx,622,300,'拉');
+   }
+   /* interfacing patch */
+   if(phase===0)ghostRing(ctx,target,52,t,'貼呢度');
+   ctx.save();ctx.translate(patch.x,patch.y);
+   ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=12;ctx.shadowOffsetY=6;
+   ctx.fillStyle='rgba(245,234,214,.94)';ctx.beginPath();
+   ctx.roundRect(-54,-34,108,68,10);ctx.fill();
+   ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+   ctx.strokeStyle='rgba(150,116,70,.8)';ctx.lineWidth=2;ctx.setLineDash([6,5]);
+   ctx.beginPath();ctx.roundRect(-45,-25,90,50,8);ctx.stroke();ctx.setLineDash([]);
+   ctx.strokeStyle='rgba(150,116,70,.35)';ctx.lineWidth=1.6;
+   for(let x=-38;x<=38;x+=13){ctx.beginPath();ctx.moveTo(x,-29);ctx.lineTo(x+9,29);ctx.stroke();}
+   ctx.fillStyle='#6d4c2a';ctx.font='700 19px sans-serif';
+   ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='700 16px sans-serif';ctx.fillText('襯布',0,22);
+   ctx.restore();
+   if(phase===0&&!grab)handleDot(ctx,patch,17,'#c9a45c','拖');
+   /* bartack guide + stitches */
+   if(phase===1){
+    zig.forEach((pt,i)=>{ctx.beginPath();ctx.arc(pt.x,pt.y,i<tr.idx?4:5.5,0,7);
+     ctx.fillStyle=i<tr.idx?'#8a3b2e':'#c9a45c';ctx.fill();
+     ctx.strokeStyle='rgba(90,50,20,.8)';ctx.lineWidth=1.4;ctx.stroke();});
+    ctx.save();ctx.strokeStyle='#8a3b2e';ctx.lineWidth=4;ctx.lineCap='round';
+    for(let i=1;i<tr.idx;i++){ctx.beginPath();
+     ctx.moveTo(zig[i-1].x,zig[i-1].y);ctx.lineTo(zig[i].x,zig[i].y);ctx.stroke();}
+    ctx.restore();
+    if(!finished){
+     ghostRing(ctx,zig[Math.min(tr.idx,zig.length-1)],21,t,'');
+     const last=zig[Math.max(0,tr.idx-1)];
+     ctx.save();ctx.strokeStyle='rgba(255,243,214,.9)';ctx.lineWidth=2.2;
+     ctx.beginPath();ctx.moveTo(last.x,last.y);
+     ctx.quadraticCurveTo((last.x+pointer.x)/2,Math.min(last.y,pointer.y)-36,pointer.x,pointer.y);ctx.stroke();
+     ctx.translate(pointer.x,pointer.y);ctx.rotate(-.7);
+     ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=7;ctx.shadowOffsetY=4;
+     const ng=ctx.createLinearGradient(-4,0,4,0);
+     ng.addColorStop(0,'#f4f4f4');ng.addColorStop(.5,'#aab0b9');ng.addColorStop(1,'#767d88');
+     ctx.fillStyle=ng;ctx.beginPath();
+     ctx.moveTo(0,4);ctx.quadraticCurveTo(-4.4,-30,-2.6,-62);
+     ctx.quadraticCurveTo(0,-70,2.6,-62);ctx.quadraticCurveTo(4.4,-30,0,4);ctx.closePath();ctx.fill();
+     ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+     ctx.beginPath();ctx.ellipse(0,-52,2.2,7.5,0,0,7);
+     ctx.fillStyle='rgba(30,20,12,.85)';ctx.fill();
+     ctx.restore();
+     handleDot(ctx,pointer,13,'#c9a45c','針');
+    }
+   }
   }};
 }
 function makeFit(s,api){
@@ -2043,7 +2387,8 @@ function makeFit(s,api){
   }};
 }
 const STATION_FACTORIES={measure:makeMeasure,cut:makeCut,paste:makePaste,frog:makeFrog,
- iron:makeIron,collar:makeCollar,sew:makeSew,fit:makeFit};
+ iron:makeIron,collar:makeCollar,ease:makeEase,slitIron:makeSlitIron,sew:makeSew,
+ bartack:makeBartack,fit:makeFit};
 
 function stationChips(s){
  const bits=[];

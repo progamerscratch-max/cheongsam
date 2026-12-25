@@ -1,4 +1,4 @@
-# 長衫旗袍博物館 Changshan & Qipao Museum
+# 長衫旗袍博物館 Cheongsam & Qipao Museum
 
 EdU Space 的長衫旗袍博物館（GitHub Pages 靜態站，無需 build step），正式網址 https://www.cheongsam.eduspace.space/（cheongsam.eduspace.space 亦可，301 轉往 www；www.cheongsam CNAME 為 DNS only 灰雲指向 progamerscratch-max.github.io，cheongsam 則經 Cloudflare 代理＋Redirect Rule 轉址，因 GitHub Pages 證書只涵蓋 canonical 主機名，而一層子網域在 Cloudflare Universal SSL 涵蓋範圍內），原設計模擬器單頁已分拆為博物館首頁與子頁：
 

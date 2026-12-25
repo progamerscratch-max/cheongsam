@@ -13,7 +13,7 @@
 <meta property="og:image" content="https://www.cheongsam.eduspace.space/assets/og-cover.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="長衫旗袍博物館 Changshan &amp; Qipao Museum">
+<meta property="og:image:alt" content="長衫旗袍博物館 Cheongsam &amp; Qipao Museum">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#171310">
 <link rel="manifest" href="../manifest.json">
@@ -131,7 +131,7 @@ body .mnav{backdrop-filter:none;-webkit-backdrop-filter:none;background:#1a1410}
 </style>
 </head>
 <body>
-<nav class="mnav" aria-label="博物館導覽 Museum"><a class="brand" href="../">長衫旗袍博物館<small>Changshan &amp; Qipao Museum · EdU Space</small></a><a class="pill" href="../">博物館首頁</a><a class="pill" href="../changshan/">長衫</a><a class="pill" href="../qipao/">旗袍</a><a class="pill" href="../school-uniform/">校服</a><a class="pill" href="../workshop/" aria-current="page">工作坊</a><a class="pill" href="../simulator/">設計模擬器</a></nav>
+<nav class="mnav" aria-label="博物館導覽 Museum"><a class="brand" href="../">長衫旗袍博物館<small>Cheongsam &amp; Qipao Museum · EdU Space</small></a><a class="pill" href="../">博物館首頁</a><a class="pill" href="../changshan/">長衫</a><a class="pill" href="../qipao/">旗袍</a><a class="pill" href="../school-uniform/">校服</a><a class="pill" href="../workshop/" aria-current="page">工作坊</a><a class="pill" href="../simulator/">設計模擬器</a></nav>
 
 <main class="ws">
 <div class="wsHero">
@@ -432,11 +432,11 @@ const PICKERS={
 
 
 const STEPS=[
-{id:'type',phase:'第一步 · 揀款',pose:'welcome',q:'你想做長衫，定旗袍？',en:'Changshan or Qipao?',
+{id:'type',phase:'第一步 · 揀款',pose:'welcome',q:'你想做長衫，定旗袍？',en:'Cheongsam or Qipao?',
  say:()=>'歡迎嚟到工作坊，我係陳師傅。唔使急，我哋一步一步嚟。先揀款：長衫下襬較寬、直身舒服；旗袍臀下收窄、曲線分明。',
  teach:'兩者同源，最大分別在下襬同腰身。揀邊款，之後嘅版型、鬆量同開衩我都會跟住調整。',
  options:()=>[
-  {v:'changshan',label:'長衫',en:'Changshan',desc:'下襬較寬、直身，日常校園都啱',icon:'changshan',apply:s=>{s.type='changshan';}},
+  {v:'changshan',label:'長衫',en:'Cheongsam',desc:'下襬較寬、直身，日常校園都啱',icon:'changshan',apply:s=>{s.type='changshan';}},
   {v:'cheongsam',label:'旗袍',en:'Qipao',desc:'臀下收窄、貼合曲線，靠開衩行路',icon:'cheongsam',apply:s=>{s.type='cheongsam';}}]},
 {id:'occasion',phase:'第一步 · 揀款',pose:'think',q:'呢件衫主要喺咩場合著？',en:'What occasion?',
  say:a=>`好，${a.type==='changshan'?'長衫':'旗袍'}。場合決定布料同裝飾嘅方向——你打算點著佢？`,

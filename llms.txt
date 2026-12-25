@@ -47,3 +47,6 @@
 Static GitHub Pages site, canonical https://www.cheongsam.eduspace.space/ (cheongsam.eduspace.space 301-redirects there via a Cloudflare Redirect Rule on the proxied bare host; www.cheongsam CNAME is DNS-only to progamerscratch-max.github.io, CNAME file in repo root). See README.md for deployment, Gemini key safety, and NeDO notes.
 爆衩模擬：9 種動作（橫向開合、一字碼、張開腿坐開、高抬腿、深蹲、上樓梯、盤腿、側弓步、踢腿），可設定頻率、幅度、力度、次數、下壓程度／張開角度／抬腿高度、衩口相對大腿最粗處位置、大腿粗度、布料強度與衩頭縫法；啟發式應變模型輸出每下及累計爆衩概率（模擬估算，非統計概率），含熱力圖、損傷階段與不同布料撕裂動畫。
 - Site files: manifest.json (PWA manifest, zh-Hant, standalone), robots.txt (allow all + sitemap), sitemap.xml (6 canonical www pages, lastmod 2026-12-24), llms.txt (this file).
+
+## Disclaimer 免責聲明
+School atlas information is compiled best-effort from public sources, school handbooks and historical records; accuracy is not guaranteed and specifications may change — refer to each school's official announcements. Corrections welcome. Photographs are reproduced for historical/educational documentation only and may not have the consent of the people pictured or rights holders; faces are blurred where shown. Rights holders or pictured persons may contact us for removal. Full text: https://www.cheongsam.eduspace.space/school-uniform/#disclaimer

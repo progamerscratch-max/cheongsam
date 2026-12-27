@@ -588,5 +588,24 @@ if(tw){tw.addEventListener('wheel',function(e){
 </section>
 </main>
 <footer><p>長衫旗袍博物館 · EdU Space<br><a href="../">博物館首頁</a> · <a href="../changshan/">長衫</a> · <a href="../qipao/">旗袍</a> · <a href="../school-uniform/">校服</a> · <a href="../workshop/">工作坊</a> · <a href="../simulator/">設計模擬器</a><br>本館為教學與設計工具，尺寸與風險指標僅供參考，訂製前請與裁縫師傅確認。</p></footer>
+<!-- display room card links -->
+<script>
+(function(){
+ var slugs=['bps','clementi','pooito','spcc','hktlc','tlms','ktls','tlgc','yingwa','heepyunn','ssgc','stmark','leehengkwei','laukamlung','kauyan','fanlingkauyan','maryknoll','ymca','tsk'];
+ document.querySelectorAll('.schoolCard').forEach(function(card,i){
+  var slug=slugs[i];if(!slug)return;
+  card.style.cursor='pointer';card.title='點擊進入陳列室';
+  var btn=document.createElement('button');btn.type='button';btn.textContent='進入陳列室 Display Room →';
+  btn.style.cssText='margin:.7rem auto 0;display:block;border:1px solid var(--gold);background:var(--red);color:#fff;border-radius:999px;padding:.45rem 1.1rem;cursor:pointer;font-family:inherit';
+  btn.addEventListener('click',function(e){e.stopPropagation();location.href='display-room.html?school='+slug;});
+  var body=card.querySelector('.schoolBody');if(body)body.appendChild(btn);
+  card.addEventListener('click',function(e){
+   if(e.target.closest('a,button,input,select,textarea'))return;
+   if(String(getSelection()))return;
+   location.href='display-room.html?school='+slug;
+  });
+ });
+})();
+</script>
 </body>
 </html>

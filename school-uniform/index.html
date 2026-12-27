@@ -24,6 +24,39 @@
 <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
 <link rel="stylesheet" href="../assets/museum.css">
 <style>
+.schoolTools{text-align:center;margin:1rem 0}
+.schoolTools input{width:min(520px,100%);padding:.7rem 1rem;border-radius:999px;border:1px solid var(--line);background:rgba(0,0,0,.3);color:var(--ink);font-size:1.05rem;text-align:center}
+.schoolFilters{display:flex;flex-wrap:wrap;gap:.45rem;justify-content:center;margin:.7rem 0}
+.schoolFilters button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:.4rem 1rem;font-size:.98rem;cursor:pointer;font-family:inherit}
+.schoolFilters button.on{background:var(--red);border-color:var(--gold);color:#fff}
+#schoolCount{color:var(--muted);margin:.2rem}
+.schoolGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:1rem}
+.schoolCard{border:1px solid var(--line);border-radius:14px;background:rgba(0,0,0,.18);padding:1rem;display:flex;flex-direction:column;}
+.schoolArt{text-align:center}
+.schoolArt svg{height:190px;max-width:170px;width:100%}
+.swatches{display:flex;flex-direction:column;gap:.35rem;align-items:center;justify-content:center;flex-wrap:wrap;color:var(--muted);font-size:.88rem}
+.swatches i{display:inline-block;width:14px;height:14px;border-radius:4px;border:1px solid var(--line);vertical-align:-2px;margin-right:.3rem}
+.schoolBody h3{margin:.6rem 0 0;font-size:1.3rem;text-align:center}
+.schoolBody .en{color:var(--muted);text-align:center;font-size:.82rem;letter-spacing:.06em}
+.schoolBody .meta{text-align:center;color:var(--muted);margin:.35rem 0}.schoolBody .oldName{text-align:center;color:var(--muted);margin:.35rem 0 0}.schoolBody .oldName strong{color:var(--text)}
+.schoolBody .spec{background:rgba(0,0,0,.22);border-radius:10px;padding:.55rem .8rem}
+.schoolBody ul{padding-left:1.15rem;margin:.5rem 0}
+.schoolBody li{margin:.35rem 0}
+.schoolBody .note{color:var(--muted)}
+.schoolBody .src{font-size:.86rem;color:var(--muted)}
+.schoolCard[hidden]{display:none}
+.tableWrap{overflow-x:scroll;scrollbar-width:thin;scrollbar-color:var(--gold) rgba(0,0,0,.35);-ms-overflow-style:auto;padding-bottom:2px}
+.tableWrap::-webkit-scrollbar{display:block;width:10px;height:10px}
+.tableWrap::-webkit-scrollbar-track{background:rgba(0,0,0,.35);border-radius:5px}
+.tableWrap::-webkit-scrollbar-thumb{background:var(--gold);border-radius:5px}
+.tableWrap table{min-width:1364px;table-layout:fixed}
+.tableWrap td[rowspan]{vertical-align:middle}
+.tableWrap tr.seasonWinter td{background:rgba(143,199,242,.05)}
+.tableWrap td.season{width:5.5em;min-width:5.5em;max-width:5.5em;font-weight:700;color:var(--gold);white-space:nowrap}.tableWrap td.season .seasonYear{white-space:nowrap}
+.tableWrap th:nth-child(2){width:5.5em}.tableWrap th:nth-child(3){width:90px}.tableWrap th:nth-child(4){width:125px}.tableWrap th:nth-child(5){width:120px}.tableWrap th:nth-child(6){width:140px}.tableWrap th:nth-child(7){width:120px}.tableWrap th:nth-child(8){width:170px}.tableWrap th:nth-child(9){width:165px}.tableWrap th:nth-child(10){width:168px}
+.tableWrap th:first-child{width:11.5em}.tableWrap td[rowspan]:first-child,.tableWrap tr>td:first-child:not(.season){word-break:keep-all}
+</style>
+<style>
 .schoolGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:1rem}
 .schoolCard{border:1px solid var(--line);border-radius:14px;background:rgba(0,0,0,.18);padding:1rem;display:flex;flex-direction:column;min-width:0}
 .schoolCard figure{min-width:0}
@@ -163,7 +196,7 @@
 <input id="schoolSearch" type="search" placeholder="搜尋學校／地區／顏色 Search…" aria-label="搜尋學校">
 <div class="schoolFilters" role="group" aria-label="篩選">
 <button data-filter="all" class="on">全部 19</button><button data-filter="current">現行</button><button data-filter="old">舊校服</button><button data-filter="light">淺藍／粉藍</button><button data-filter="dark">深藍</button><button data-filter="white">白色</button><button data-filter="piping">滾邊特色</button>
-</div><p id="schoolCount" aria-live="polite"></p></div>
+</div><p id="schoolCount" aria-live="polite">顯示 19 / 19 校</p></div>
 <div class="schoolGrid">
 <article id="bps" class="schoolCard" data-status="old" data-tags="old piping" data-search="庇理羅士女子中學 Belilios Public School BPS 東區北角（舊址中環） 淺啡色長衫 深啡色綑邊 其他皆無滾邊 花鈕 小白菜 綠色長衫 BPS三角校徽 左胸 企領方襟 短袖近蓋袖 1950年代長袖版本 體育服 穿著長衫帶體育服於體育堂更換">
 <div class="schoolArt"><svg viewBox="0 0 160 190" role="img" aria-label="長衫示意圖">
@@ -496,39 +529,7 @@
 </table></div>
 <p class="note">布料名稱按各校家長手冊／招標規格原文記錄；同一布料唔同年代叫法可以唔同，例如的確涼今日多寫滌綸。</p>
 </section>
-<style>
-.schoolTools{text-align:center;margin:1rem 0}
-.schoolTools input{width:min(520px,100%);padding:.7rem 1rem;border-radius:999px;border:1px solid var(--line);background:rgba(0,0,0,.3);color:var(--ink);font-size:1.05rem;text-align:center}
-.schoolFilters{display:flex;flex-wrap:wrap;gap:.45rem;justify-content:center;margin:.7rem 0}
-.schoolFilters button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:.4rem 1rem;font-size:.98rem;cursor:pointer;font-family:inherit}
-.schoolFilters button.on{background:var(--red);border-color:var(--gold);color:#fff}
-#schoolCount{color:var(--muted);margin:.2rem}
-.schoolGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:1rem}
-.schoolCard{border:1px solid var(--line);border-radius:14px;background:rgba(0,0,0,.18);padding:1rem;display:flex;flex-direction:column;}
-.schoolArt{text-align:center}
-.schoolArt svg{height:190px;max-width:170px;width:100%}
-.swatches{display:flex;flex-direction:column;gap:.35rem;align-items:center;justify-content:center;flex-wrap:wrap;color:var(--muted);font-size:.88rem}
-.swatches i{display:inline-block;width:14px;height:14px;border-radius:4px;border:1px solid var(--line);vertical-align:-2px;margin-right:.3rem}
-.schoolBody h3{margin:.6rem 0 0;font-size:1.3rem;text-align:center}
-.schoolBody .en{color:var(--muted);text-align:center;font-size:.82rem;letter-spacing:.06em}
-.schoolBody .meta{text-align:center;color:var(--muted);margin:.35rem 0}.schoolBody .oldName{text-align:center;color:var(--muted);margin:.35rem 0 0}.schoolBody .oldName strong{color:var(--text)}
-.schoolBody .spec{background:rgba(0,0,0,.22);border-radius:10px;padding:.55rem .8rem}
-.schoolBody ul{padding-left:1.15rem;margin:.5rem 0}
-.schoolBody li{margin:.35rem 0}
-.schoolBody .note{color:var(--muted)}
-.schoolBody .src{font-size:.86rem;color:var(--muted)}
-.schoolCard[hidden]{display:none}
-.tableWrap{overflow-x:scroll;scrollbar-width:thin;scrollbar-color:var(--gold) rgba(0,0,0,.35);-ms-overflow-style:auto;padding-bottom:2px}
-.tableWrap::-webkit-scrollbar{display:block;width:10px;height:10px}
-.tableWrap::-webkit-scrollbar-track{background:rgba(0,0,0,.35);border-radius:5px}
-.tableWrap::-webkit-scrollbar-thumb{background:var(--gold);border-radius:5px}
-.tableWrap table{min-width:1364px;table-layout:fixed}
-.tableWrap td[rowspan]{vertical-align:middle}
-.tableWrap tr.seasonWinter td{background:rgba(143,199,242,.05)}
-.tableWrap td.season{width:5.5em;min-width:5.5em;max-width:5.5em;font-weight:700;color:var(--gold);white-space:nowrap}.tableWrap td.season .seasonYear{white-space:nowrap}
-.tableWrap th:nth-child(2){width:5.5em}.tableWrap th:nth-child(3){width:90px}.tableWrap th:nth-child(4){width:125px}.tableWrap th:nth-child(5){width:120px}.tableWrap th:nth-child(6){width:140px}.tableWrap th:nth-child(7){width:120px}.tableWrap th:nth-child(8){width:170px}.tableWrap th:nth-child(9){width:165px}.tableWrap th:nth-child(10){width:168px}
-.tableWrap th:first-child{width:11.5em}.tableWrap td[rowspan]:first-child,.tableWrap tr>td:first-child:not(.season){word-break:keep-all}
-</style>
+
 <script>
 (function(){
 var q=document.getElementById('schoolSearch'),cards=[].slice.call(document.querySelectorAll('.schoolCard')),count=document.getElementById('schoolCount'),filter='all';

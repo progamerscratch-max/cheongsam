@@ -2050,8 +2050,56 @@ function boardTexture(v){
   if(photo){
    // scale so photo height == board height (crop sides only if wider)
    const sc=H/photo.height,dw=photo.width*sc;
+   /* Adaptive tone for garment photos, judged by the 75th-percentile
+      luminance (median is the black backdrop even for white summer
+      uniforms). Dark photos (e.g. Pooi To winter navy on black) get a
+      gamma shadow lift with a small black-point subtraction so the
+      backdrop stays dark. Bright photos (e.g. Pooi To white summer,
+      p75 ~218) get highlight compression instead: room lighting pushes
+      near-white cloth to blown-out white, so a gamma>1 curve blended
+      in above the shadows pulls highlights down (~218 -> ~196) while
+      keeping fold contrast, and leaves the dark backdrop untouched. */
+   const probe=document.createElement('canvas');probe.width=48;probe.height=64;
+   const pg=probe.getContext('2d',{willReadFrequently:true});
+   pg.drawImage(photo,0,0,48,64);
+   const pd=pg.getImageData(0,0,48,64).data,lums=[];
+   for(let i=0;i<pd.length;i+=4)
+    lums.push(.2126*pd[i]+.7152*pd[i+1]+.0722*pd[i+2]);
+   lums.sort((a,b)=>a-b);
+   const p75=lums[Math.floor(lums.length*.75)]||255;
+   const strength=Math.max(0,Math.min(1,(95-p75)/95));
+   const bright=Math.max(0,Math.min(1,(p75-165)/55));
    g.save();g.beginPath();g.rect(0,0,pw,H);g.clip();
-   g.drawImage(photo,(pw-dw)/2,0,dw,H);g.restore();
+   if(strength<.08&&bright<.08){
+    g.drawImage(photo,(pw-dw)/2,0,dw,H);
+   }else{
+    const sat=strength>=.08?1+.18*strength:1+.08*bright;
+    const off=document.createElement('canvas');off.width=pw;off.height=H;
+    const og=off.getContext('2d',{willReadFrequently:true});
+    og.fillStyle=v.color;og.fillRect(0,0,pw,H);
+    og.drawImage(photo,(pw-dw)/2,0,dw,H);
+    const id=og.getImageData(0,0,pw,H),px=id.data,lut=new Uint8ClampedArray(256);
+    if(strength>=.08){
+     const gamma=1-.57*strength;
+     for(let i=0;i<256;i++)
+      lut[i]=255*Math.pow(Math.max(0,(i-4)/251),gamma);
+    }else{
+     const gamma=1+.7*bright;
+     for(let i=0;i<256;i++){
+      const comp=255*Math.pow(i/255,gamma);
+      const t=Math.max(0,Math.min(1,(i-90)/90)),w=t*t*(3-2*t);
+      lut[i]=i+(comp-i)*w;
+     }
+    }
+    for(let i=0;i<px.length;i+=4){
+     const r=lut[px[i]],gg=lut[px[i+1]],b=lut[px[i+2]];
+     const lum=.2126*r+.7152*gg+.0722*b;
+     px[i]=lum+(r-lum)*sat;px[i+1]=lum+(gg-lum)*sat;px[i+2]=lum+(b-lum)*sat;
+    }
+    og.putImageData(id,0,0);
+    g.drawImage(off,0,0);
+   }
+   g.restore();
   }else{
    g.fillStyle='rgba(36,26,18,.72)';g.font='44px "Noto Serif TC",serif';g.textAlign='center';
    g.fillText('校方未公開相片',pw/2,H/2);

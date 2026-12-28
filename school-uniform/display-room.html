@@ -50,9 +50,11 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .hint{position:fixed;right:.9rem;bottom:.9rem;z-index:5;color:var(--muted);background:#1d1712c9;border:1px solid var(--line);border-radius:999px;padding:.4rem .9rem;font-size:.86rem}
 .overlay{position:fixed;inset:0;z-index:9;display:none;align-items:center;justify-content:center;background:#0d0a08b8;padding:1rem}
 .overlay.open{display:flex}
-.book{width:min(920px,96vw);max-height:92vh;background:linear-gradient(90deg,#e9dcc3,#f6ecd8 48%,#e2d2b2 50%,#f6ecd8 52%,#e9dcc3);color:#33261a;border-radius:10px;box-shadow:0 24px 70px #000c, inset 0 0 0 1px #b89b6a;padding:1.1rem 1.3rem;overflow:auto}
+.book{width:min(920px,96vw);max-height:92vh;background:linear-gradient(90deg,#e3d3b4,#f6ecd8 34%,#efe0c2 46%,#c9ae83 49.6%,#a98a5f 50%,#c9ae83 50.4%,#efe0c2 54%,#f6ecd8 66%,#e3d3b4);color:#33261a;border-radius:10px;box-shadow:0 24px 70px #000c, inset 0 0 0 1px #b89b6a, inset 46px 0 46px -34px #8a6d4633, inset -46px 0 46px -34px #8a6d4633;padding:1.1rem 1.3rem;overflow:auto}
 .book h2{margin:.1rem 0 .6rem;text-align:center;letter-spacing:.12em;color:#6d4c22}
-.spread{display:grid;grid-template-columns:1fr 1fr;gap:1.4rem;min-height:340px}
+.spread{display:grid;grid-template-columns:1fr 1fr;gap:2.6rem;min-height:340px;perspective:1500px}
+.spread .page:first-child{transform-origin:100% 50%;transform:rotateY(1.6deg)}
+.spread .page:last-child{transform-origin:0 50%;transform:rotateY(-1.6deg)}
 .page{line-height:1.75;font-size:1rem;white-space:pre-line}
 .page img{width:100%;max-height:58vh;object-fit:contain;border-radius:6px;background:#2a211a}
 .page figcaption{text-align:center;color:#6d5a43;margin-top:.45rem}
@@ -74,7 +76,6 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
   <a href="./#atlas">← 圖鑑 Atlas</a>
   <div class="title"><h1 id="roomTitle">陳列室</h1><small id="roomSub">Display Room</small></div>
   <div class="spacer"></div>
-  <span id="seasonBtns"></span>
   <button id="btnAO" class="on" aria-pressed="true" title="環境光遮蔽 Ambient Occlusion（高／中／關）">AO 高</button>
   <div class="dd" id="hdriDD" title="HDRI 室內環境光（Poly Haven CC0）"></div>
   <label class="envCtl" title="環境光強度">環境光<input id="envRange" type="range" min="0" max="1.5" step="0.05" value="0.55"></label>
@@ -231,7 +232,7 @@ function proceduralInteriorEnv(){
    new THREE.MeshBasicMaterial({color:new THREE.Color(.5,.42,.32)}));
   bar.position.set(-5.85,2.9,-.1+i*.85);bar.rotation.y=Math.PI/2;s.add(bar);}
  // warm linear LED bars (match the room fixtures)
- for(const x of[-2.6,0,2.6]){const lamp=new THREE.Mesh(new THREE.BoxGeometry(.22,.1,2.4),
+ for(const x of[-2.6,2.6]){const lamp=new THREE.Mesh(new THREE.BoxGeometry(.22,.1,2.4),
    new THREE.MeshBasicMaterial({color:new THREE.Color(3.4,2.2,1.1)}));
   lamp.position.set(x,4.5,-.6);s.add(lamp);}
  // soft bounce card behind camera + dark wood wall behind subject
@@ -570,14 +571,14 @@ const room=new THREE.Group();scene.add(room);
  const left=box(.18,4.4,8,M.wall,-4.6,2.2,0);left.castShadow=false;room.add(left);
  const right=box(.18,4.4,8,M.wall,4.6,2.2,0);right.castShadow=false;room.add(right);
  // ceiling beams + suspended linear LED bars (reference: black housing,
- // white diffuser underside, thin suspension cables) — one over each model,
- // running front-to-back so the three bars never overlap
+ // white diffuser underside, thin suspension cables) — a balanced pair over
+ // the side models (middle bar removed at user request), front-to-back
  for(const z of[-1.8,.2,2.2])room.add(box(9.4,.16,.22,M.oak,0,4.05,z));
  const ledHousing=new THREE.MeshStandardMaterial({color:0x17181a,roughnessMap:metalMaps.roughnessMap,normalMap:metalMaps.normalMap,normalScale:new THREE.Vector2(.2,.2),roughness:.42,metalness:.65});
  const ledDiffuser=new THREE.MeshBasicMaterial({color:new THREE.Color(2.5,2.15,1.65)});
  const ledGlowMat=new THREE.MeshBasicMaterial({color:0xffe9c4,transparent:true,opacity:.16,blending:THREE.AdditiveBlending,depthWrite:false});
  const LED_Y=3.28; // raised toward the ceiling beams (was 3.02)
- for(const x of[-2.2,0,2.2]){
+ for(const x of[-2.2,2.2]){
    // housing: long black rectangular profile with slightly proud end caps
    room.add(box(.17,.15,1.95,ledHousing,x,LED_Y,-.6));
    for(const dz of[-.99,.99])room.add(box(.185,.16,.045,ledHousing,x,LED_Y,-.6+dz));
@@ -690,7 +691,7 @@ const room=new THREE.Group();scene.add(room);
   g.setIndex([0,2,1,0,3,2]);g.computeVertexNormals();
   const m=new THREE.Mesh(g,sheetMat);
   m.userData.noAO=true;m.renderOrder=5;volGroup.add(m);};
- for(const x of[-2.2,0,2.2]){
+ for(const x of[-2.2,2.2]){
   const yT=3.18,yB=.12,zC=-.6; // curtain top follows raised LED bars
   // main curtain: sheets along the bar length, fanning out sideways
   for(const t of[-1,-.66,-.33,0,.33,.66,1]){
@@ -722,7 +723,7 @@ const room=new THREE.Group();scene.add(room);
  const N=650,pos=new Float32Array(N*3),seed=new Float32Array(N);
  let rs=12345;const rnd=()=>{rs=(rs*16807)%2147483647;return rs/2147483647;};
  for(let i=0;i<N;i++){
-  if(i<N*.55){const cx=[-2.2,0,2.2][i%3],y=.25+rnd()*2.86,depth=(3.18-y)/3.06;
+  if(i<N*.55){const cx=[-2.2,2.2][i%2],y=.25+rnd()*2.86,depth=(3.18-y)/3.06;
    // inside the LED curtain: narrow at the bar, fanning sideways downward,
    // long front-to-back for the whole fall (triangular = denser centre)
    pos.set([cx+(rnd()+rnd()-1)*(.06+.55*depth),y,-.6+(rnd()+rnd()-1)*(.92+.25*depth)],i*3);}
@@ -935,8 +936,8 @@ function albPageTex(idx){
  const draw=img=>{
   const c=tex.image.getContext('2d'),W=512,H=683;
   const g=c.createLinearGradient(0,0,W,0);
-  if(leftSide){g.addColorStop(0,'#f7efdd');g.addColorStop(.88,'#f3e8d2');g.addColorStop(1,'#d9c8a6');}
-  else{g.addColorStop(0,'#d9c8a6');g.addColorStop(.12,'#f3e8d2');g.addColorStop(1,'#f7efdd');}
+  if(leftSide){g.addColorStop(0,'#f7efdd');g.addColorStop(.72,'#f6eedb');g.addColorStop(.9,'#e7d7b8');g.addColorStop(.97,'#c3a97e');g.addColorStop(1,'#a98a5f');}
+  else{g.addColorStop(0,'#a98a5f');g.addColorStop(.03,'#c3a97e');g.addColorStop(.1,'#e7d7b8');g.addColorStop(.28,'#f6eedb');g.addColorStop(1,'#f7efdd');}
   c.fillStyle=g;c.fillRect(0,0,W,H);
   c.strokeStyle='#c9a45c';c.lineWidth=2;c.strokeRect(18,18,W-36,H-36);
   c.fillStyle='#6d5a43';c.textAlign='center';
@@ -978,22 +979,44 @@ function albPageTex(idx){
  albState.texCache.set(key,tex);
  return tex;}
 function albPageMat(idx){
- return new THREE.MeshStandardMaterial({map:albPageTex(idx),
+ return new THREE.MeshStandardMaterial({map:albPageTex(idx),side:THREE.DoubleSide,
   normalMap:paperMaps.normalMap,normalScale:new THREE.Vector2(.25,.25),roughness:.92});}
-/* static page: gentle valley at the spine, fore-edge + corners lift */
+/* Open-book page profile, shared by the static pages, the page-block
+   tops and the flipping leaf so the transition never snaps between a
+   curved spread and a flat sheet: the page dives into a valley at the
+   centre gutter (y=ALB_GUTTER_Y, where the flattened spine sits),
+   climbs steeply out of the gutter, crests about a third of the way
+   across, then falls away to the fore-edge, with the head/tail edges
+   lifting a little. Like the reference open books, not flat paper. */
+const ALB_GUTTER_Y=.034;
+let albCurve=0; /* 0 closed (flat under cover) -> 1 open (full curve) */
+function albSmooth(a,b,x){const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);}
+function albPageY(u,thick,edge=0){
+ const top=.016+thick;
+ const valley=ALB_GUTTER_Y+(top+.014-ALB_GUTTER_Y)*albSmooth(0,.30,u);
+ const dome=top+.027*Math.pow(Math.sin(Math.PI*Math.min(1,Math.max(0,(u-.035)/.965))),1.12)-.004*u;
+ const w=albSmooth(.015,.36,u);
+ const curved=valley*(1-w)+dome*w+.007*Math.pow(edge,3)*(.2+.8*u);
+ return (top-.002)+(curved-(top-.002))*albCurve;}
+function albPageX(side,u){return side*(u*ALB.W-.014*Math.sin(Math.PI*u));}
 function albStaticGeo(side){
- const SX=20,SZ=8,pos=[],uv=[],idx=[];
+ const SX=28,SZ=12,pos=new Float32Array((SX+1)*(SZ+1)*3),uv=[],idx=[];
  for(let j=0;j<=SZ;j++)for(let i=0;i<=SX;i++){
-  const u=i/SX,v=j/SZ,edge=Math.abs(v*2-1);
-  pos.push(side*u*ALB.W,.0035*(1-u)*(1-u)+.013*Math.pow(u,4)+.009*u*u*Math.pow(edge,3),(v-.5)*ALB.D);
-  uv.push(side>0?u:1-u,1-v);}
+  const u=i/SX,v=j/SZ;uv.push(side>0?u:1-u,1-v);}
  for(let j=0;j<SZ;j++)for(let i=0;i<SX;i++){
   const a=j*(SX+1)+i,b=a+1,cc=a+SX+1,d=cc+1;
   if(side>0)idx.push(a,cc,b,b,cc,d);else idx.push(a,b,cc,b,d,cc);}
  const g=new THREE.BufferGeometry();
- g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+ g.setAttribute('position',new THREE.BufferAttribute(pos,3));
  g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
- g.setIndex(idx);g.computeVertexNormals();return g;}
+ g.setIndex(idx);g.userData={SX,SZ,side};return g;}
+function albUpdateStaticPage(mesh,thick){
+ const {SX,SZ,side}=mesh.geometry.userData,p=mesh.geometry.attributes.position;
+ for(let j=0;j<=SZ;j++)for(let i=0;i<=SX;i++){
+  const u=i/SX,v=j/SZ,edge=Math.abs(v*2-1);
+  p.setXYZ(j*(SX+1)+i,albPageX(side,u),albPageY(u,thick,edge),(v-.5)*ALB.D);}
+ p.needsUpdate=true;mesh.geometry.computeVertexNormals();
+ mesh.geometry.computeBoundingSphere();}
 /* flipping leaf grid; positions rewritten each frame with curl */
 function albLeafGeo(back){
  const SX=26,SZ=10,pos=new Float32Array((SX+1)*(SZ+1)*3),uv=[],idx=[];
@@ -1006,16 +1029,21 @@ function albLeafGeo(back){
  g.setAttribute('position',new THREE.BufferAttribute(pos,3));
  g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
  g.setIndex(idx);return g;}
-function albLeafPose(theta,baseY){
- /* integrate along the page: tangent angle starts at theta at the
-    spine and lags toward the fore-edge (curl), corners lift extra */
+function albLeafPose(theta,tRight,tLeft){
+ /* The leaf leaves and lands exactly on the curved static profile
+    (endpoint morph weight |cos theta|^4) and bends progressively in
+    between: tangent angle starts at theta at the gutter and lags
+    toward the fore-edge, so the page peels out of the centre valley,
+    curls over, then settles into the opposite valley. */
  const SX=26,SZ=10,cols=[];
- let x=0,y=baseY;const ds=ALB.W/SX,curl=1.18*Math.sin(theta);
+ let x=0,y=ALB_GUTTER_Y+.014*Math.sin(theta);
+ const ds=ALB.W*1.065/SX,curl=1.82*Math.pow(Math.sin(theta),.85);
  for(let i=0;i<=SX;i++){
   cols.push([x,y]);
-  const u=i/SX,phi=theta-curl*Math.pow(u,1.6);
+  const u=i/SX,phi=theta-curl*Math.pow(u,1.2);
   x+=Math.cos(phi)*ds;y+=Math.sin(phi)*ds;}
- const lift=Math.sin(theta);
+ const side=theta<=Math.PI/2?1:-1,tT=side>0?tRight:tLeft;
+ const wEnd=Math.pow(Math.abs(Math.cos(theta)),4),lift=Math.sin(theta);
  for(const [mesh,off] of[[albLeafF,.0013],[albLeafB,-.0013]]){
   if(!mesh)continue;
   const p=mesh.geometry.attributes.position;
@@ -1025,10 +1053,63 @@ function albLeafPose(theta,baseY){
    const i0=Math.max(0,i-1),i1=Math.min(SX,i+1);
    let tx=cols[i1][0]-cols[i0][0],ty=cols[i1][1]-cols[i0][1];
    const tl=Math.hypot(tx,ty)||1;tx/=tl;ty/=tl;
-   const nx=-ty,ny=tx; /* page normal, up when flat on the right */
-   p.setXYZ(j*(SX+1)+i,cx+nx*off,
-    cy+ny*off+.034*lift*u*u*Math.pow(edge,3),(v-.5)*ALB.D);}
-  p.needsUpdate=true;mesh.geometry.computeVertexNormals();}}
+   let nx=-ty,ny=tx; /* raw page normal, up when flat on the right */
+   const slope=(albPageY(Math.min(1,u+.02),tT,edge)-albPageY(Math.max(0,u-.02),tT,edge))/(.04*ALB.W);
+   const tnx=-slope,tny=side,tnl=Math.hypot(tnx,tny)||1;
+   nx=nx*(1-wEnd)+(tnx/tnl)*wEnd;ny=ny*(1-wEnd)+(tny/tnl)*wEnd;
+   const nl=Math.hypot(nx,ny)||1;nx/=nl;ny/=nl;
+   const bx=cx*(1-wEnd)+albPageX(side,u)*wEnd;
+   const by=(cy+.04*lift*u*u*Math.pow(edge,3))*(1-wEnd)+albPageY(u,tT,edge)*wEnd;
+   p.setXYZ(j*(SX+1)+i,bx+nx*off,by+ny*off,
+    (v-.5)*ALB.D*(1-.04*lift*u*u*(1-wEnd)));}
+  p.needsUpdate=true;mesh.geometry.computeVertexNormals();
+  mesh.geometry.computeBoundingSphere();}}
+/* page-block stack whose top follows the same curved profile (a flat
+   box top under a curved page reads as a floating sheet from the
+   side); walls carry the layered page-edge texture. */
+function albStackGeo(side){
+ const SX=24,SZ=10,walls=[];
+ for(let j=0;j<=SZ;j++)walls.push([1,j/SZ]);
+ for(let i=SX;i>=0;i--)walls.push([i/SX,1]);
+ for(let j=SZ;j>=0;j--)walls.push([0,j/SZ]);
+ for(let i=0;i<=SX;i++)walls.push([i/SX,0]);
+ const topN=(SX+1)*(SZ+1),pos=new Float32Array((topN+walls.length*2)*3);
+ const uv=new Float32Array((topN+walls.length*2)*2),idx=[];
+ for(let j=0;j<=SZ;j++)for(let i=0;i<=SX;i++){
+  const k=j*(SX+1)+i;uv[k*2]=i/SX;uv[k*2+1]=j/SZ;}
+ for(let j=0;j<SZ;j++)for(let i=0;i<SX;i++){
+  const a=j*(SX+1)+i,b=a+1,cc=a+SX+1,d=cc+1;
+  if(side>0)idx.push(a,cc,b,b,cc,d);else idx.push(a,b,cc,b,d,cc);}
+ const topIdxCount=idx.length;
+ /* wall strips are contiguous runs in `walls`; quad between neighbours
+    only inside a run (runs split where the boundary turns a corner) */
+ const runs=[SZ+1,SX+1,SZ+1,SX+1];let base=0;
+ for(const len of runs){
+  for(let k=0;k<len-1;k++){
+   const a=topN+(base+k)*2,b=topN+(base+k+1)*2;
+   idx.push(a,b,a+1,b,b+1,a+1);}
+  base+=len;}
+ const g=new THREE.BufferGeometry();
+ g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+ g.setAttribute('uv',new THREE.BufferAttribute(uv,2));
+ g.setIndex(idx);
+ g.addGroup(0,topIdxCount,0);g.addGroup(topIdxCount,idx.length-topIdxCount,1);
+ g.userData={SX,SZ,side,walls};return g;}
+function albUpdateStack(mesh,thick){
+ const {SX,SZ,side,walls}=mesh.geometry.userData;
+ const p=mesh.geometry.attributes.position,uv=mesh.geometry.attributes.uv;
+ const pt=(u,v)=>{
+  const edge=Math.abs(v*2-1);
+  return[albPageX(side,u)-side*.004*u,albPageY(u,thick,edge)-.0035,(v-.5)*(ALB.D-.01)];};
+ for(let j=0;j<=SZ;j++)for(let i=0;i<=SX;i++){
+  const [x,y,z]=pt(i/SX,j/SZ);p.setXYZ(j*(SX+1)+i,x,y,z);}
+ const topN=(SX+1)*(SZ+1);
+ walls.forEach(([u,v],k)=>{
+  const [x,y,z]=pt(u,v);
+  p.setXYZ(topN+k*2,x,y,z);p.setXYZ(topN+k*2+1,x,.0135,z);
+  uv.setXY(topN+k*2,k*.22,(y-.0135)*22);uv.setXY(topN+k*2+1,k*.22,0);});
+ p.needsUpdate=true;uv.needsUpdate=true;
+ mesh.geometry.computeVertexNormals();mesh.geometry.computeBoundingSphere();}
 function albEdgeTex(){
  return canvasTex(256,256,(c,W,H)=>{
   c.fillStyle='#efe3c8';c.fillRect(0,0,W,H);
@@ -1072,11 +1153,10 @@ function makeAlbum(){
  albSpine=cyl(.04,.04,ALB.D+.035,leather,0,.041,0,24);
  albSpine.rotation.x=Math.PI/2;albSpine.scale.set(.5,1,.95);inner.add(albSpine);
  /* thick page-block stacks with layered page edges */
- const edgeMat=new THREE.MeshStandardMaterial({map:albEdgeTex(),roughness:.95});
- const stackMats=[edgeMat,edgeMat,M.paper,edgeMat,edgeMat,edgeMat];
+ const edgeMat=new THREE.MeshStandardMaterial({map:albEdgeTex(),roughness:.95,side:THREE.DoubleSide});
  const mkStack=side=>{
-  const m=new THREE.Mesh(new THREE.BoxGeometry(ALB.W-.012,1,ALB.D-.012),stackMats);
-  m.position.x=side*ALB.W/2;m.castShadow=true;m.receiveShadow=true;inner.add(m);return m;};
+  const m=new THREE.Mesh(albStackGeo(side),[M.paper,edgeMat]);
+  m.castShadow=true;m.receiveShadow=true;inner.add(m);return m;};
  albLeftStack=mkStack(-1);albRightStack=mkStack(1);
  albLeftPage=new THREE.Mesh(albStaticGeo(-1),albPageMat(0));
  albRightPage=new THREE.Mesh(albStaticGeo(1),albPageMat(1));
@@ -1093,12 +1173,11 @@ function albStackThick(spreadFrac){
 function albApplySpread(spread,coverOpen){
  /* coverOpen 0..1; static pages + stack thickness for this spread */
  if(!albumGroup)return;
+ albCurve=coverOpen;
  const th=albStackThick(spread);
- const lBase=.016,rBase=.016;
- albLeftStack.scale.y=th.left;albLeftStack.position.y=lBase+th.left/2;
- albRightStack.scale.y=th.right;albRightStack.position.y=rBase+th.right/2;
- albLeftPage.position.y=lBase+th.left+.0015;
- albRightPage.position.y=rBase+th.right+.0015;
+ albUpdateStack(albLeftStack,th.left);albUpdateStack(albRightStack,th.right);
+ albUpdateStaticPage(albLeftPage,th.left);
+ albUpdateStaticPage(albRightPage,th.right);
  const showLeft=coverOpen>.72;
  albLeftStack.visible=showLeft;albLeftPage.visible=showLeft;
  albLeftPage.material=albPageMat(spread*2);
@@ -1108,6 +1187,11 @@ function albApplySpread(spread,coverOpen){
   $('#albPrev').disabled=spread<=0;$('#albNext').disabled=spread>=albSpreads()-1;}}
 function albSetCover(open01){
  const e=open01*open01*(3-2*open01);
+ /* spine roll sinks and flattens into the centre gutter as the book
+    opens, so pages curve out of the valley instead of meeting a
+    burgundy roller; closed, it rounds over the cover again */
+ if(albSpine){albSpine.position.y=.041-.021*e;
+  albSpine.scale.set(.5+.25*e,1,.95-.58*e);}
  albCoverPivot.rotation.z=e*(Math.PI-.035);
  albInner.position.x=ALB.W/2*(1-e);
  albApplySpread(albState.spread,e);}
@@ -1155,19 +1239,17 @@ function flipAlbum(dir,freezeAt){
  albLeafF.visible=albLeafB.visible=true;
  const thFrom=albStackThick(from),thTo=albStackThick(to);
  const step=k=>{
+  albCurve=1;
   const theta=dir>0?Math.PI*easeIO(k):Math.PI*(1-easeIO(k));
-  const baseY=.016+ (dir>0?thFrom.right:thFrom.left)+.004
-   +Math.sin(theta)*.01;
-  albLeafPose(theta,baseY);
+  albLeafPose(theta,dir>0?thFrom.right:thTo.right,dir>0?thTo.left:thFrom.left);
   /* stacks trade thickness while the leaf is in the air; the static
      page underneath is already the destination page on the side the
      leaf is leaving, the origin page on the side it lands on */
   const th={left:thFrom.left+(thTo.left-thFrom.left)*k,
             right:thFrom.right+(thTo.right-thFrom.right)*k};
-  albLeftStack.scale.y=th.left;albLeftStack.position.y=.016+th.left/2;
-  albRightStack.scale.y=th.right;albRightStack.position.y=.016+th.right/2;
-  albLeftPage.position.y=.016+th.left+.0015;
-  albRightPage.position.y=.016+th.right+.0015;
+  albUpdateStack(albLeftStack,th.left);albUpdateStack(albRightStack,th.right);
+  albUpdateStaticPage(albLeftPage,th.left);
+  albUpdateStaticPage(albRightPage,th.right);
   albLeftPage.material=albPageMat((dir>0?from:to)*2);
   albRightPage.material=albPageMat((dir>0?to:from)*2+1);};
  if(freezeAt!=null){step(freezeAt);albState.frozen=true;return;}
@@ -2230,11 +2312,6 @@ function updateUI(){
  $('#infoSpec').textContent=['領襟','袖','滾邊','校章'].filter(k=>sp[k]).map(k=>k+'：'+sp[k].replace(/\n/g,'；')).join('\n')
   +'\n'+(curP.presetName?'人台：設計模擬器模型＋預設「'+curP.presetName+'」':'人台：設計模擬器模型（圖鑑資料參數）');
  if(window.__schoolDD)window.__schoolDD.set(school.slug);
- const sb=$('#seasonBtns');sb.innerHTML='';
- if(school.swatches.length>1)school.swatches.forEach((s,i)=>{
-   const b=document.createElement('button');b.textContent=s.label.split('：')[0];b.className=i===seasonIdx?'on':'';
-   b.onclick=()=>{seasonIdx=i;buildScene();};sb.appendChild(b);
- });
  const url=new URL(location.href);url.searchParams.set('school',school.slug);history.replaceState(null,'',url);
 }
 window.__schoolDD=makeDropdown($('#schoolDD'),{label:'選擇學校',value:school.slug,

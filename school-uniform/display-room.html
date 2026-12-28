@@ -992,9 +992,9 @@ const desk=new THREE.Group();desk.position.set(.95,0,1.5);desk.rotation.y=-.12;d
  }
  desk.add(box(1.1,.05,.8,M.woodDark,0,.16,0));
 }
-function bookMesh(title,sub,coverColor,w=.52,h=.07,d=.72,coverImg=null){
+function bookMesh(title,sub,coverColor,w=.52,h=.07,d=.72,coverImg=null,simple=false){
  const g=new THREE.Group();
- const coverTex=canvasTex(512,720,(c,W,H)=>{
+ const coverTex=canvasTex(512,Math.round(512*d/w),(c,W,H)=>{
    if(coverImg){c.fillStyle='#2a211a';c.fillRect(0,0,W,H);const im=new Image();im.onload=()=>{const sc=Math.max(W/im.width,H/im.height);c.drawImage(im,(W-im.width*sc)/2,(H-im.height*sc)/2,im.width*sc,im.height*sc);coverTex.needsUpdate=true;if(window.__markDirty)window.__markDirty();};im.src=coverImg;return;}
    c.fillStyle=coverColor;c.fillRect(0,0,W,H);
    c.strokeStyle='#c9a45c';c.lineWidth=6;c.strokeRect(26,26,W-52,H-52);
@@ -1008,28 +1008,48 @@ function bookMesh(title,sub,coverColor,w=.52,h=.07,d=.72,coverImg=null){
  });
  const mats=[M.paper,M.paper,new THREE.MeshStandardMaterial({map:coverTex,normalMap:leatherMaps.normalMap,normalScale:new THREE.Vector2(.45,.45),roughnessMap:leatherMaps.roughnessMap,roughness:.68}),M.paper,M.paper,M.paper];
  const book=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mats);book.castShadow=true;book.receiveShadow=true;g.add(book);
- const spine=box(.035,h*1.02,d,new THREE.MeshStandardMaterial({color:new THREE.Color(coverColor),normalMap:leatherMaps.normalMap,roughnessMap:leatherMaps.roughnessMap,roughness:.68}),-w/2,0,0);g.add(spine);
- for(let i=0;i<4;i++)g.add(box(w*.96,.004,d*.96,M.paper,0,-h/2+.012+i*(h-0.02)/3,.004));
+ const spine=box(Math.min(.035,w*.1),h*1.02,d,new THREE.MeshStandardMaterial({color:new THREE.Color(coverColor),normalMap:leatherMaps.normalMap,roughnessMap:leatherMaps.roughnessMap,roughness:.68}),-w/2,0,0);g.add(spine);
+ if(!simple)for(let i=0;i<4;i++)g.add(box(w*.96,.004,d*.96,M.paper,0,-h/2+.012+i*(h-0.02)/3,.004));
  return g;
 }
 let journalBook=null,albumBook=null,deskExtras=new THREE.Group();
 function buildDeskItems(){
  desk.remove(deskExtras);deskExtras=new THREE.Group();desk.add(deskExtras);
-  journalBook=bookMesh(school.name,'校刊 · School Journal','#31456e',school.slug==='pooito'?.51:.52,.07,.72,school.slug==='pooito'?POOITO_JOURNALS[POOITO_JOURNALS.length-1].img:null);
- journalBook.position.set(-.62,.865,.02);journalBook.rotation.y=.14;journalBook.userData.action='journal';deskExtras.add(journalBook);
+ const pooito=school.slug==='pooito';
+ if(pooito){
+  /* All 13 Pooi To journals on the desk, each much smaller than the
+     old single volume (.51x.72 -> ~.21x.30), in a neat 5+5+3 grid
+     on the left of the desk, chronological back row first.
+     Thickness follows page count; 2013 is a square cover.
+     Clicking one opens the journal overlay at that volume. */
+  journalBook=new THREE.Group();journalBook.userData.noBob=true;
+  const ratios=[.730,.756,.696,.726,.703,.708,.721,1,.701,.707,.707,.714,.707];
+  POOITO_JOURNALS.forEach((j,i)=>{
+   const d=.30,w=d*ratios[i],h=.016+Math.min(1,j.p/332)*.03;
+   const b=bookMesh(school.name,'校刊','#31456e',w,h,d,j.img,true);
+   const col=i%5,row=Math.floor(i/5);
+   b.position.set(-1.05+col*.245,.831+h/2,-.34+row*.34);
+   b.rotation.y=((i*37)%5-2)*.018;
+   b.userData.action='journal';b.userData.journalIndex=i;
+   journalBook.add(b);});
+  deskExtras.add(journalBook);
+ }else{
+  journalBook=bookMesh(school.name,'校刊 · School Journal','#31456e',.52,.07,.72,null);
+  journalBook.position.set(-.62,.865,.02);journalBook.rotation.y=.14;
+  journalBook.userData.action='journal';deskExtras.add(journalBook);}
  albumBook=makeAlbum();
- albumBook.position.set(.42,.832,.05);albumBook.rotation.y=-.1;albumBook.userData.action='album';deskExtras.add(albumBook);
+ albumBook.position.set(pooito?.62:.42,.832,.05);albumBook.rotation.y=-.1;albumBook.userData.action='album';deskExtras.add(albumBook);
  $('#albumBar').classList.remove('open');
  // lamp
- const lamp=new THREE.Group();lamp.position.set(1.05,.825,-.32);
+ const lamp=new THREE.Group();lamp.position.set(pooito?1.08:1.05,.825,pooito?-.38:-.32);
  lamp.add(cyl(.11,.13,.035,M.brass,0,.02,0));
  const arm=cyl(.016,.016,.5,M.brass,-.08,.27,0,12);arm.rotation.z=.32;lamp.add(arm);
  const shade=new THREE.Mesh(new THREE.ConeGeometry(.15,.17,26,1,true),new THREE.MeshStandardMaterial({color:0x2e4a42,roughnessMap:metalMaps.roughnessMap,roughness:.45,metalness:.55,side:THREE.DoubleSide}));
  shade.position.set(-.17,.52,.03);shade.rotation.z=.5;shade.castShadow=true;lamp.add(shade);
  deskExtras.add(lamp);
  // papers + ink pot
- const paper=box(.4,.008,.55,M.paper,-.02,.83,.18);paper.rotation.y=.12;deskExtras.add(paper);
- deskExtras.add(cyl(.045,.055,.09,M.iron,-.2,.875,-.4,18));
+ const paper=box(pooito?.24:.4,.008,pooito?.34:.55,M.paper,pooito?.19:-.02,.83,pooito?.3:.18);paper.rotation.y=.12;deskExtras.add(paper);
+ deskExtras.add(cyl(.045,.055,.09,M.iron,pooito?.19:-.2,.875,pooito?-.36:-.4,18));
 }
 /* ---------- real 3D photo album （相簿） ----------
    A physical album lying on the desk, like the reference photo book:
@@ -3443,9 +3463,9 @@ function albumPages(){
    l:`<figure style="margin:0"><img src="${im.src}" alt="${im.alt||im.caption}"><figcaption>${im.caption}</figcaption></figure>`,
    r:`<b>${im.caption}</b>\n\n${im.alt||''}\n\n<span style="color:#6d5a43">${school.name} · 相簿</span>`}));
 }
-function openBook(kind){
+function openBook(kind,startPage=0){
  if(kind==='album'){openAlbum3D();return;}
- bookKind=kind;pages=journalPages();pageIdx=0;
+ bookKind=kind;pages=journalPages();pageIdx=Math.max(0,Math.min(pages.length-1,startPage));
  $('#bookTitle').textContent=school.name+(kind==='journal'?' 校刊':' 相簿');
  renderPage();$('#overlay').classList.add('open');
 }
@@ -3489,8 +3509,10 @@ canvas.addEventListener('pointerup',e=>{
  ray.setFromCamera(ptr,camera);
  const hits=ray.intersectObjects(pickables,false);
  if(!hits.length)return;
- let o=hits[0].object,action=o.userData.action;
- while(!action&&o.parent){o=o.parent;action=o.userData.action;}
+ let o=hits[0].object,action=o.userData.action,journalIndex=o.userData.journalIndex;
+ while(o.parent&&(action==null||journalIndex==null)){o=o.parent;
+  if(action==null)action=o.userData.action;
+  if(journalIndex==null)journalIndex=o.userData.journalIndex;}
  if(action==='album'){
    if(albState.mode==='open'){
      const lp=albumGroup.worldToLocal(hits[0].point.clone());
@@ -3498,7 +3520,7 @@ canvas.addEventListener('pointerup',e=>{
    else if(albState.mode==='closed')openAlbum3D();}
  else if(action==='hugebadge'){
    camera.position.set(.55,2.15,-.6);controls.target.set(4.45,2.15,-.6);}
- else if(action==='journal')openBook(action);
+ else if(action==='journal')openBook(action,journalIndex==null?0:Math.floor(journalIndex/2));
  else if(action==='uniform')openBook('journal');
  else if(action==='board'){
    const wp=new THREE.Vector3();o.getWorldPosition(wp);
@@ -3634,7 +3656,7 @@ function animate(){
      guardNotice('效能守衛：平面反射已自動關閉（AO 手動設定保留）');}
     frameEMA=16;}}
   else slowChecks=0;}
- if(journalBook)journalBook.position.y=.865+Math.sin(t*1.4)*.004;
+ if(journalBook&&!journalBook.userData.noBob)journalBook.position.y=.865+Math.sin(t*1.4)*.004;
  updateAlbum();
  if(fxState.vol)volUniforms.uTime.value=t;
  updateMove(now);

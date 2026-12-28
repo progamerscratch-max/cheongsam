@@ -186,7 +186,7 @@ const renderer=new THREE.WebGLRenderer({canvas,antialias:true,preserveDrawingBuf
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.VSMShadowMap;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x1a1410);scene.fog=new THREE.Fog(0x1a1410,9,18);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xe8dcc8);scene.fog=new THREE.Fog(0xe8dcc8,10,20);
 const camera=new THREE.PerspectiveCamera(42,1,.1,60);
 const CAM0=new THREE.Vector3(2.45,2.15,5.55),TGT0=new THREE.Vector3(-.25,1.02,-.65);
 camera.position.copy(CAM0);
@@ -217,11 +217,11 @@ const pmrem=new THREE.PMREMGenerator(renderer);
 function proceduralInteriorEnv(){
  const s=new THREE.Scene();
  const basic=(r,g,b)=>new THREE.MeshBasicMaterial({color:new THREE.Color(r,g,b),side:THREE.BackSide});
- const roomBox=new THREE.Mesh(new THREE.BoxGeometry(12,6,12),basic(.32,.24,.17));
+ const roomBox=new THREE.Mesh(new THREE.BoxGeometry(12,6,12),basic(.62,.53,.42));
  roomBox.position.y=2.4;s.add(roomBox);
- const floor=new THREE.Mesh(new THREE.PlaneGeometry(12,12),new THREE.MeshBasicMaterial({color:new THREE.Color(.16,.10,.06)}));
+ const floor=new THREE.Mesh(new THREE.PlaneGeometry(12,12),new THREE.MeshBasicMaterial({color:new THREE.Color(.48,.36,.23)}));
  floor.rotation.x=-Math.PI/2;floor.position.y=-.55;s.add(floor);
- const ceil=new THREE.Mesh(new THREE.PlaneGeometry(12,12),new THREE.MeshBasicMaterial({color:new THREE.Color(.42,.36,.29)}));
+ const ceil=new THREE.Mesh(new THREE.PlaneGeometry(12,12),new THREE.MeshBasicMaterial({color:new THREE.Color(.78,.72,.62)}));
  ceil.rotation.x=Math.PI/2;ceil.position.y=5.35;s.add(ceil);
  // bright curtained window, front-left (matches key light direction)
  const win=new THREE.Mesh(new THREE.PlaneGeometry(4.6,3.4),
@@ -236,10 +236,10 @@ function proceduralInteriorEnv(){
   lamp.position.set(x,4.5,-.6);s.add(lamp);}
  // soft bounce card behind camera + dark wood wall behind subject
  const bounce=new THREE.Mesh(new THREE.PlaneGeometry(7,3.6),
-  new THREE.MeshBasicMaterial({color:new THREE.Color(.85,.72,.55)}));
+  new THREE.MeshBasicMaterial({color:new THREE.Color(1.05,.92,.74)}));
  bounce.position.set(0,2.6,5.9);bounce.rotation.y=Math.PI;s.add(bounce);
  const back=new THREE.Mesh(new THREE.PlaneGeometry(12,6),
-  new THREE.MeshBasicMaterial({color:new THREE.Color(.20,.14,.09)}));
+  new THREE.MeshBasicMaterial({color:new THREE.Color(.58,.48,.36)}));
  back.position.set(0,2.4,-5.9);s.add(back);
  return pmrem.fromScene(s,.06).texture;
 }
@@ -469,13 +469,25 @@ const woodMaps=pbrMaps(512,
  (h,u,v)=>{const t=.78+.3*h;return[140*t+22,102*t+14,66*t+6];},
  h=>.78-.28*h,2.6);
 const floorNoise=fbm(97);
+/* light oak plank floor (reference): pale honey boards, fine grain, knots,
+   staggered end joints, matte satin finish */
 const floorMaps=pbrMaps(512,
- (u,v)=>{const plank=Math.floor(v*8),seam=Math.min(Math.abs(v*8-plank),Math.abs(v*8-plank-1));
-  const grain=.5+.16*Math.sin((u*30+floorNoise(u,v+plank)*4)*Math.PI);
-  return seam<.012?.08:grain*.8+.2*floorNoise(u*2,v*2);},
- (h,u,v)=>{const plank=Math.floor(v*8),tone=(plank%2?.94:1.03)*(.8+.32*h);return[126*tone,90*tone,58*tone];},
- h=>.86-.3*h,3);
-floorMaps.map.repeat.set(2.2,1.8);floorMaps.normalMap.repeat.set(2.2,1.8);floorMaps.roughnessMap.repeat.set(2.2,1.8);
+ (u,v)=>{const plank=Math.floor(v*6),pv=v*6-plank;
+  const seam=Math.min(pv,1-pv);
+  const joint=Math.abs(((u+plank*.37)%1)-.5);
+  const grain=.55+.13*Math.sin((u*46+floorNoise(u,v+plank*.7)*5)*Math.PI)
+             +.07*Math.sin((u*9+floorNoise(u*2,v)*2)*Math.PI);
+  const knot=Math.max(0,1-Math.hypot(((u*3+plank*.61)%1)-.5,(pv-.5)*.55)*7);
+  if(seam<.014||joint>.492)return .06;
+  return grain*.82+.18*floorNoise(u*2,v*2)-knot*.35;},
+ (h,u,v)=>{const plank=Math.floor(v*6),pv=v*6-plank;
+  const seam=Math.min(pv,1-pv),joint=Math.abs(((u+plank*.37)%1)-.5);
+  const knot=Math.max(0,1-Math.hypot(((u*3+plank*.61)%1)-.5,(pv-.5)*.55)*7);
+  const tone=[.96,1.04,.99,1.07,.93,1.01][plank]*(.86+.26*h)-knot*.30;
+  if(seam<.014||joint>.492)return[176,142,104];
+  return[214*tone,176*tone,130*tone];},
+ h=>.74-.26*h,2.6);
+floorMaps.map.repeat.set(1.7,1.5);floorMaps.normalMap.repeat.set(1.7,1.5);floorMaps.roughnessMap.repeat.set(1.7,1.5);
 const fabricMaps=pbrMaps(256,
  (u,v)=>.5+.5*Math.sin(u*Math.PI*64)*Math.sin(v*Math.PI*64),
  h=>{const t=225+28*h;return[t,t,t];},
@@ -486,10 +498,11 @@ const paperMaps=pbrMaps(256,
  h=>{const t=238+16*h;return[t,t*.96,t*.87];},
  h=>.96-.08*h,.9);
 const wallNoise=fbm(23);
+/* warm beige plaster walls (reference): creamy, very subtle mottling */
 const wallMaps=pbrMaps(512,
- (u,v)=>wallNoise(u*2,v*2),
- h=>{const t=.86+.3*h;return[92*t,74*t,57*t];},
- h=>.97-.1*h,1.4);
+ (u,v)=>.5+(wallNoise(u*2,v*2)-.5)*.55+(wallNoise(u*9,v*9)-.5)*.18,
+ h=>{const t=.92+.16*h;return[238*t,222*t,198*t];},
+ h=>.95-.07*h,.8);
 wallMaps.map.repeat.set(3,1.4);wallMaps.normalMap.repeat.set(3,1.4);wallMaps.roughnessMap.repeat.set(3,1.4);
 const metalNoise=fbm(59);
 const metalMaps=pbrMaps(256,
@@ -519,8 +532,10 @@ const M={
  skin:applySSS(new THREE.MeshPhysicalMaterial({color:0xc7a37e,roughness:.55,sheen:.35,sheenColor:0xffb98a,clearcoat:.12,clearcoatRoughness:.7,thickness:.5,attenuationColor:0xd96a4a,attenuationDistance:.35}),0xe07850,.30),
  linen:fabricMat(0xe6dcc8,.94,.05),
  paper:new THREE.MeshStandardMaterial({color:0xf3e8d2,...paperMaps,normalScale:new THREE.Vector2(.35,.35),roughness:.95}),
- wall:new THREE.MeshStandardMaterial({color:0x7d6650,...wallMaps,normalScale:new THREE.Vector2(.6,.6),roughness:.96}),
- wallLow:new THREE.MeshStandardMaterial({color:0x59452f,...wallMaps,normalScale:new THREE.Vector2(.6,.6),roughness:.96}),
+ wall:new THREE.MeshStandardMaterial({color:0xf6ead6,...wallMaps,normalScale:new THREE.Vector2(.35,.35),roughness:.96}),
+ wallLow:new THREE.MeshStandardMaterial({color:0xe4d2b4,...wallMaps,normalScale:new THREE.Vector2(.35,.35),roughness:.96}),
+ oak:new THREE.MeshStandardMaterial({color:0xe8c9a0,...woodMaps,normalScale:new THREE.Vector2(.5,.5),roughness:.62}),
+ cream:new THREE.MeshStandardMaterial({color:0xf3ead9,roughness:.85}),
 };
 function box(w,h,d,mat,x=0,y=0,z=0){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;return m;}
 function cyl(rt,rb,h,mat,x=0,y=0,z=0,seg=28){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;return m;}
@@ -529,22 +544,35 @@ function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;
 const room=new THREE.Group();scene.add(room);
 {
  const floorRefl=makeReflector(10,8);floorRefl.rotation.x=-Math.PI/2;floorRefl.position.y=.001;room.add(floorRefl);
- const floor=new THREE.Mesh(new THREE.PlaneGeometry(10,8),new THREE.MeshStandardMaterial({color:0x9c7a54,...floorMaps,normalScale:new THREE.Vector2(.8,.8),roughness:.8,transparent:true,opacity:.92}));
+ const floor=new THREE.Mesh(new THREE.PlaneGeometry(10,8),new THREE.MeshStandardMaterial({color:0xffffff,...floorMaps,normalScale:new THREE.Vector2(.7,.7),roughness:.72,transparent:true,opacity:.94}));
  floor.rotation.x=-Math.PI/2;floor.position.y=.004;floor.receiveShadow=true;floor.castShadow=true;room.add(floor);
- const rug=new THREE.Mesh(new THREE.CircleGeometry(2.05,48),fabricMat(0x5e2f33,.98,.04));
+ const rug=new THREE.Mesh(new THREE.CircleGeometry(2.05,48),fabricMat(0xdcc7a8,.98,.04));
  rug.rotation.x=-Math.PI/2;rug.position.set(-.25,.012,-.55);rug.scale.set(1.25,.82,1);rug.receiveShadow=true;rug.castShadow=true;room.add(rug);
  const rugRing=new THREE.Mesh(new THREE.RingGeometry(1.86,2.02,48),new THREE.MeshStandardMaterial({color:0xc9a45c,roughness:.9}));
  rugRing.rotation.x=-Math.PI/2;rugRing.position.copy(rug.position);rugRing.position.y=.014;rugRing.scale.copy(rug.scale);room.add(rugRing);
  const back=box(10,4.4,.18,M.wall,0,2.2,-2.75);back.castShadow=false;room.add(back);
  const backLow=box(10,1.05,.2,M.wallLow,0,.52,-2.74);backLow.castShadow=false;room.add(backLow);
- room.add(box(10,.07,.24,M.woodDark,0,1.08,-2.72));
- for(const x of[-3.6,-1.8,0,1.8,3.6])room.add(box(.09,3.2,.06,M.woodDark,x,2.72,-2.64));
+ room.add(box(10,.07,.24,M.cream,0,1.08,-2.72));
+ room.add(box(10,.16,.26,M.cream,0,.08,-2.72)); // skirting
+ for(const x of[-1.8,0,1.8,3.6])room.add(box(.055,3.2,.045,M.cream,x,2.72,-2.645));
+ /* wood-slat accent panel (reference): vertical oak battens with warm
+    backlight in the gaps, floating oak shelf beneath */
+ {
+  const slatG=new THREE.Group();slatG.position.set(-3.85,0,-2.63);room.add(slatG);
+  const glowPanel=new THREE.Mesh(new THREE.PlaneGeometry(1.34,3.3),
+   new THREE.MeshBasicMaterial({color:new THREE.Color(1.35,.92,.52)}));
+  glowPanel.position.set(0,2.45,-.035);glowPanel.userData.noAO=true;slatG.add(glowPanel);
+  for(let i=0;i<15;i++)slatG.add(box(.058,3.3,.07,M.oak,-.63+i*.09,2.45,0));
+  slatG.add(box(1.5,.07,.34,M.oak,0,.78,.1)); // floating shelf
+  const slatLight=new THREE.PointLight(0xffc98a,5,3.4,1.9);
+  slatLight.position.set(-3.85,2.4,-2.25);scene.add(slatLight);
+ }
  const left=box(.18,4.4,8,M.wall,-4.6,2.2,0);left.castShadow=false;room.add(left);
  const right=box(.18,4.4,8,M.wall,4.6,2.2,0);right.castShadow=false;room.add(right);
  // ceiling beams + suspended linear LED bars (reference: black housing,
  // white diffuser underside, thin suspension cables) — one over each model,
  // running front-to-back so the three bars never overlap
- for(const z of[-1.8,.2,2.2])room.add(box(9.4,.16,.22,M.woodDark,0,4.05,z));
+ for(const z of[-1.8,.2,2.2])room.add(box(9.4,.16,.22,M.oak,0,4.05,z));
  const ledHousing=new THREE.MeshStandardMaterial({color:0x17181a,roughnessMap:metalMaps.roughnessMap,normalMap:metalMaps.normalMap,normalScale:new THREE.Vector2(.2,.2),roughness:.42,metalness:.65});
  const ledDiffuser=new THREE.MeshBasicMaterial({color:new THREE.Color(2.5,2.15,1.65)});
  const ledGlowMat=new THREE.MeshBasicMaterial({color:0xffe9c4,transparent:true,opacity:.16,blending:THREE.AdditiveBlending,depthWrite:false});
@@ -569,14 +597,52 @@ const room=new THREE.Group();scene.add(room);
    scene.add(down,down.target);
  }
 }
-/* window (left wall) feeding the volumetric shaft */
+/* window (left wall) feeding the volumetric shaft — reference style:
+   cream architrave frame, protruding sill, beige roller blind half-down
+   over warm daylight panes */
 {
- const winG=new THREE.Group();winG.position.set(-4.48,2.55,-.6);winG.rotation.y=Math.PI/2;room.add(winG);
- const glow=new THREE.Mesh(new THREE.PlaneGeometry(2.1,1.8),
-  new THREE.MeshBasicMaterial({color:new THREE.Color(1.25,1.05,.78)}));
- glow.userData.noAO=true;winG.add(glow);
- for(const x of[-1.32,-.44,.44,1.32])winG.add(box(.07,2.3,.07,M.woodDark,x,0,.03));
- for(const y of[-1.12,0,1.12])winG.add(box(2.72,.07,.07,M.woodDark,0,y,.03));
+ const winG=new THREE.Group();winG.position.set(-4.48,2.5,-.6);winG.rotation.y=Math.PI/2;room.add(winG);
+ // daylight panes: soft warm sky + blurred greenery hint
+ const paneTex=canvasTex(512,512,(g,w,h)=>{
+  const grad=g.createLinearGradient(0,0,0,h);
+  grad.addColorStop(0,'#fff6e2');grad.addColorStop(.55,'#f7e8c8');grad.addColorStop(1,'#e9d9b8');
+  g.fillStyle=grad;g.fillRect(0,0,w,h);
+  for(let i=0;i<70;i++){const x=Math.random()*w,y=h*.45+Math.random()*h*.55,r=18+Math.random()*46;
+   const rg=g.createRadialGradient(x,y,0,x,y,r);
+   rg.addColorStop(0,'rgba(150,165,120,.35)');rg.addColorStop(1,'rgba(150,165,120,0)');
+   g.fillStyle=rg;g.beginPath();g.arc(x,y,r,0,7);g.fill();}
+  const sun=g.createRadialGradient(w*.72,h*.2,0,w*.72,h*.2,w*.55);
+  sun.addColorStop(0,'rgba(255,252,238,.95)');sun.addColorStop(1,'rgba(255,252,238,0)');
+  g.fillStyle=sun;g.fillRect(0,0,w,h);});
+ const pane=new THREE.Mesh(new THREE.PlaneGeometry(2.3,2.15),
+  new THREE.MeshBasicMaterial({map:paneTex,color:new THREE.Color(1.18,1.08,.92)}));
+ pane.position.z=-.02;pane.userData.noAO=true;winG.add(pane);
+ // architrave: layered cream trim + sill
+ for(const sx of[-1,1]){
+  winG.add(box(.17,2.55,.1,M.cream,sx*1.28,0,.05));
+  winG.add(box(.07,2.34,.13,M.cream,sx*1.17,0,.06));}
+ winG.add(box(2.72,.17,.1,M.cream,0,1.28,.05));
+ winG.add(box(2.5,.07,.13,M.cream,0,1.17,.06));
+ const sill=box(2.85,.09,.3,M.cream,0,-1.24,.1);winG.add(sill);
+ winG.add(box(2.5,.12,.08,M.cream,0,-1.34,.03));
+ // inner frame + centre mullion + meeting rail
+ for(const sx of[-1,1])winG.add(box(.075,2.15,.09,M.cream,sx*1.13,0,.04));
+ winG.add(box(.06,2.15,.08,M.cream,0,0,.04));
+ winG.add(box(2.32,.075,.09,M.cream,0,1.06,.04));
+ winG.add(box(2.32,.075,.09,M.cream,0,-1.06,.04));
+ winG.add(box(2.32,.055,.07,M.cream,0,-.18,.035));
+ // roller blind: beige fabric half-down, roll + bottom bar + side chain
+ const blindMat=fabricMat(0xe3d3b8,.96,.03);
+ const blind=new THREE.Mesh(new THREE.PlaneGeometry(2.18,1.18),blindMat);
+ blind.position.set(0,.47,.1);blind.castShadow=true;blind.receiveShadow=true;winG.add(blind);
+ const roll=cyl(.075,.075,2.3,blindMat,0,1.1,.1,24);roll.rotation.z=Math.PI/2;winG.add(roll);
+ for(const sx of[-1,1]){const cap=cyl(.085,.085,.05,M.cream,sx*1.17,1.1,.1,20);
+  cap.rotation.z=Math.PI/2;winG.add(cap);}
+ winG.add(box(2.18,.045,.035,M.cream,0,-.13,.105));
+ const chain=cyl(.006,.006,.85,M.brass,1.22,.62,.12,8);winG.add(chain);
+ // warm daylight wash into the room
+ const winLight=new THREE.PointLight(0xffe3b8,9,7,1.8);
+ winLight.position.set(-4.1,2.5,-.6);scene.add(winLight);
 }
 /* ---------- volumetric light: LED light curtains + window shaft + dust ----------
    Linear LED bars emit an elongated sheet/curtain, not a cone: layered

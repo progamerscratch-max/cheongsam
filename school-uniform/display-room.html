@@ -15,14 +15,31 @@
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:"Noto Serif TC","Songti TC","PMingLiU",serif}
 html,body,*{scrollbar-width:none}*::-webkit-scrollbar{display:none}
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
-.topbar{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;align-items:center;gap:.7rem;padding:.65rem .9rem;background:linear-gradient(#171310ee,#171310b8 70%,transparent);flex-wrap:wrap}
+.topbar{position:fixed;top:0;left:0;right:0;z-index:8;display:flex;align-items:center;gap:.7rem;padding:.65rem .9rem;background:linear-gradient(#171310ee,#171310b8 70%,transparent);flex-wrap:wrap}
 .topbar a{color:var(--ink);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:.32rem .85rem;background:#221c17cc;font-size:.92rem}
 .topbar a:hover{border-color:var(--gold)}
 .title{min-width:0}.title h1{margin:0;font-size:clamp(1.15rem,2.6vw,1.7rem);letter-spacing:.08em;color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .title small{color:var(--muted);letter-spacing:.14em;text-transform:uppercase;font-size:.68rem}
 .spacer{flex:1}
-select,button{font-family:inherit;color:var(--ink);background:#221c17e6;border:1px solid var(--line);border-radius:999px;padding:.42rem .9rem;cursor:pointer;font-size:.95rem}
-button:hover,select:hover{border-color:var(--gold)}button.on{background:var(--red);border-color:var(--gold);color:#fff}
+button{font-family:inherit;color:var(--ink);background:#221c17e6;border:1px solid var(--line);border-radius:999px;padding:.42rem .9rem;cursor:pointer;font-size:.95rem}
+button:hover{border-color:var(--gold)}button.on{background:var(--red);border-color:var(--gold);color:#fff}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+/* customized dropdown (replaces native select): museum theme, hidden scrollbar */
+.dd{position:relative;display:inline-block}
+.ddBtn{display:flex;align-items:center;gap:.55rem;max-width:min(72vw,320px)}
+.ddBtn .ddLabel{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ddBtn .ddChev{flex:none;width:.52rem;height:.52rem;border-right:2px solid var(--gold);border-bottom:2px solid var(--gold);transform:rotate(45deg) translateY(-2px);transition:transform .18s ease}
+.dd.open .ddBtn{border-color:var(--gold);background:#2c231b}
+.dd.open .ddChev{transform:rotate(225deg) translateY(-1px)}
+.ddList{position:absolute;top:calc(100% + .45rem);right:0;z-index:20;min-width:100%;width:max-content;max-width:min(86vw,340px);max-height:min(58vh,430px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;margin:0;padding:.35rem;list-style:none;background:linear-gradient(180deg,#2a211af5,#1d1712f8);border:1px solid var(--gold);border-radius:14px;box-shadow:0 18px 44px #000b,inset 0 0 0 1px #0006;opacity:0;transform:translateY(-4px);pointer-events:none;transition:opacity .16s ease,transform .16s ease}
+.ddList::-webkit-scrollbar{display:none}
+.dd.open .ddList{opacity:1;transform:none;pointer-events:auto}
+.ddOpt{display:flex;align-items:center;gap:.55rem;padding:.48rem .7rem;border-radius:9px;color:var(--muted);cursor:pointer;white-space:nowrap;font-size:.95rem;line-height:1.35}
+.ddOpt .ddTick{flex:none;width:1em;text-align:center;color:var(--gold);visibility:hidden}
+.ddOpt:hover,.ddOpt:focus{background:#3a2d20;color:var(--ink);outline:none}
+.ddOpt[aria-selected="true"]{background:var(--red);color:#fff}
+.ddOpt[aria-selected="true"] .ddTick{visibility:visible;color:#f0d9a0}
+.ddOpt:focus-visible{box-shadow:inset 0 0 0 2px var(--gold)}
 .envCtl{display:flex;align-items:center;gap:.45rem;background:#221c17cc;border:1px solid var(--line);border-radius:999px;padding:.18rem .7rem;font-size:.86rem;color:var(--muted)}
 .envCtl input[type=range]{width:64px;accent-color:var(--gold)}
 .credit{font-size:.72rem!important;color:#8f7c66!important}
@@ -55,18 +72,14 @@ button:hover,select:hover{border-color:var(--gold)}button.on{background:var(--re
   <div class="spacer"></div>
   <span id="seasonBtns"></span>
   <button id="btnAO" class="on" aria-pressed="true" title="環境光遮蔽 Ambient Occlusion（高／中／關）">AO 高</button>
-  <select id="hdriSel" aria-label="HDRI 室內環境光" title="HDRI 室內環境光（Poly Haven CC0）">
-    <option value="lythwood">HDRI 暖燈</option>
-    <option value="reading">HDRI 閱覽室</option>
-    <option value="small">HDRI 空房</option>
-    <option value="off">程序室內光</option>
-  </select>
+  <div class="dd" id="hdriDD" title="HDRI 室內環境光（Poly Haven CC0）"></div>
   <label class="envCtl" title="環境光強度">環境光<input id="envRange" type="range" min="0" max="1.5" step="0.05" value="0.55"></label>
   <button id="btnEnvBg" aria-pressed="false" title="以模糊 HDRI 作背景">HDRI 背景</button>
   <button id="btnRefl" class="on" aria-pressed="true" title="平面反射 Planar Reflection（地板／書桌）">反射</button>
   <button id="btnSSS" class="on" aria-pressed="true" title="次表面散射 Subsurface Scattering（布料／人台）">SSS</button>
   <button id="btnVol" class="on" aria-pressed="true" title="體積光 Volumetric Light（吊燈光錐／窗光／塵埃）">體積光</button>
-  <select id="schoolSel" aria-label="選擇學校"></select>
+  <button id="btnGuard" class="on" aria-pressed="true" title="效能守衛 Perf Guard：慢機自動降級（關閉後永不自動降級）">效能守衛 開</button>
+  <div class="dd" id="schoolDD"></div>
 </div>
 <div class="info">
   <h2 id="infoName"></h2><p id="infoMeta"></p><p id="infoSpec"></p><p class="credit" id="hdriCredit"></p>
@@ -97,6 +110,67 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 const $=s=>document.querySelector(s);
+/* ---------- customized dropdown list (no native select element) ----------
+   Button + listbox, museum theme; keyboard: arrows/Home/End move,
+   Enter/Space choose, Esc closes, type-ahead jumps; scrollbar hidden
+   but the list still scrolls (wheel / touch / keys). */
+const ddRegistry=[];
+function makeDropdown(root,opts){
+ const {label,options,value,onChange}=opts;
+ root.innerHTML='';
+ const btn=document.createElement('button');btn.type='button';btn.className='ddBtn';
+ btn.setAttribute('aria-haspopup','listbox');btn.setAttribute('aria-expanded','false');
+ btn.setAttribute('aria-label',label);
+ const lab=document.createElement('span');lab.className='ddLabel';
+ const chev=document.createElement('span');chev.className='ddChev';chev.setAttribute('aria-hidden','true');
+ btn.append(lab,chev);
+ const list=document.createElement('ul');list.className='ddList';list.setAttribute('role','listbox');
+ list.setAttribute('aria-label',label);list.hidden=true;
+ const items=options.map((o,i)=>{
+  const li=document.createElement('li');li.className='ddOpt';li.id=root.id+'-opt-'+i;
+  li.setAttribute('role','option');li.tabIndex=-1;li.dataset.value=o.value;
+  const tick=document.createElement('span');tick.className='ddTick';tick.textContent='✓';tick.setAttribute('aria-hidden','true');
+  const txt=document.createElement('span');txt.textContent=o.label;
+  li.append(tick,txt);list.appendChild(li);return li;});
+ root.append(btn,list);
+ let cur=value,typeBuf='',typeAt=0;
+ function paint(){items.forEach(li=>li.setAttribute('aria-selected',String(li.dataset.value===cur)));
+  const o=options.find(o=>o.value===cur);lab.textContent=o?o.label:'';btn.title=label+'：'+lab.textContent;}
+ function close(focusBtn){if(!root.classList.contains('open'))return;
+  root.classList.remove('open');list.hidden=true;btn.setAttribute('aria-expanded','false');
+  if(focusBtn)btn.focus();}
+ function open(focusIdx){ddRegistry.forEach(d=>{if(d!==api)d.close();});
+  root.classList.add('open');list.hidden=false;btn.setAttribute('aria-expanded','true');
+  const i=focusIdx??Math.max(0,options.findIndex(o=>o.value===cur));
+  items[i].focus();items[i].scrollIntoView({block:'nearest'});}
+ function choose(v){const changed=v!==cur;cur=v;paint();close(true);if(changed&&onChange)onChange(v);}
+ btn.addEventListener('click',()=>root.classList.contains('open')?close():open());
+ btn.addEventListener('keydown',e=>{
+  if(['ArrowDown','ArrowUp','Enter',' '].includes(e.key)){e.preventDefault();
+   open(e.key==='ArrowUp'?options.length-1:undefined);}});
+ list.addEventListener('click',e=>{const li=e.target.closest('.ddOpt');if(li)choose(li.dataset.value);});
+ list.addEventListener('keydown',e=>{
+  const i=items.indexOf(document.activeElement);
+  const go=j=>{e.preventDefault();const n=Math.max(0,Math.min(items.length-1,j));
+   items[n].focus();items[n].scrollIntoView({block:'nearest'});};
+  if(e.key==='ArrowDown')go(i+1);
+  else if(e.key==='ArrowUp')go(i-1);
+  else if(e.key==='Home')go(0);
+  else if(e.key==='End')go(items.length-1);
+  else if(e.key==='PageDown')go(i+8);
+  else if(e.key==='PageUp')go(i-8);
+  else if(e.key==='Enter'||e.key===' '){e.preventDefault();if(i>=0)choose(items[i].dataset.value);}
+  else if(e.key==='Escape'){e.preventDefault();close(true);}
+  else if(e.key==='Tab')close();
+  else if(e.key.length===1){const now=performance.now();
+   typeBuf=now-typeAt>700?e.key:typeBuf+e.key;typeAt=now;
+   const j=options.findIndex(o=>o.label.toLowerCase().startsWith(typeBuf.toLowerCase()));
+   if(j>=0)go(j);}});
+ const api={close,set(v){cur=v;paint();},get(){return cur;},open};
+ paint();ddRegistry.push(api);return api;
+}
+document.addEventListener('pointerdown',e=>{
+ if(!e.target.closest('.dd'))ddRegistry.forEach(d=>d.close());});
 const params=new URLSearchParams(location.search);
 let school=SCHOOLS.find(s=>s.slug===params.get('school'))||SCHOOLS[0];
 let seasonIdx=0;
@@ -189,7 +263,10 @@ function applyEnv(){
 }
 function setHDRI(id,save=true){
  hdriId=id;const token=++hdriToken;
- const selEl=$('#hdriSel');if(selEl)selEl.value=id;
+ // HDRI download + PMREM + shader warm-up hitch must not trip the perf
+ // guard into downgrading AO: grace period, refreshed when load settles.
+ window.__guardGraceUntil=performance.now()+12000;
+ if(window.__hdriDD)window.__hdriDD.set(id);
  const credit=$('#hdriCredit');
  if(save)try{localStorage.setItem('cheongsamDisplayRoomHDRI',id);}catch(e){}
  if(id==='off'||!HDRIS[id]){
@@ -203,6 +280,7 @@ function setHDRI(id,save=true){
   if(token!==hdriToken)return;
   scene.environment=cached.env;currentBgTex=cached.bg;
   balanceLights('hdri');window.__hdriState=id;
+  window.__guardGraceUntil=performance.now()+8000;
   if(credit)credit.textContent='HDRI：'+info.name+' · '+info.author+' · CC0';
   applyEnv();};
  if(hdriCache.has(id)){useCached(hdriCache.get(id));return;}
@@ -222,8 +300,11 @@ function setHDRI(id,save=true){
   console.warn('HDRI load failed, procedural fallback',err);
  });
 }
+window.__hdriDD=makeDropdown($('#hdriDD'),{label:'HDRI 室內環境光',value:hdriId,
+ options:[{value:'lythwood',label:'HDRI 暖燈'},{value:'reading',label:'HDRI 閱覽室'},
+  {value:'small',label:'HDRI 空房'},{value:'off',label:'程序室內光'}],
+ onChange:id=>setHDRI(id)});
 setHDRI(hdriId,false);
-$('#hdriSel').onchange=e=>setHDRI(e.target.value);
 $('#envRange').oninput=e=>{envIntensity=parseFloat(e.target.value);
  try{localStorage.setItem('cheongsamDisplayRoomEnv',String(envIntensity));}catch(err){}
  applyEnv();};
@@ -1430,7 +1511,7 @@ function updateUI(){
  const curP=uniformParams(curSw.color,curSw.label);
  $('#infoSpec').textContent=['領襟','袖','滾邊','校章'].filter(k=>sp[k]).map(k=>k+'：'+sp[k].replace(/\n/g,'；')).join('\n')
   +'\n'+(curP.presetName?'人台：設計模擬器模型＋預設「'+curP.presetName+'」':'人台：設計模擬器模型（圖鑑資料參數）');
- $('#schoolSel').value=school.slug;
+ if(window.__schoolDD)window.__schoolDD.set(school.slug);
  const sb=$('#seasonBtns');sb.innerHTML='';
  if(school.swatches.length>1)school.swatches.forEach((s,i)=>{
    const b=document.createElement('button');b.textContent=s.label.split('：')[0];b.className=i===seasonIdx?'on':'';
@@ -1438,9 +1519,9 @@ function updateUI(){
  });
  const url=new URL(location.href);url.searchParams.set('school',school.slug);history.replaceState(null,'',url);
 }
-const sel=$('#schoolSel');
-SCHOOLS.forEach(s=>{const o=document.createElement('option');o.value=s.slug;o.textContent=s.name;sel.appendChild(o);});
-sel.onchange=()=>{school=SCHOOLS.find(s=>s.slug===sel.value);seasonIdx=0;buildScene();};
+window.__schoolDD=makeDropdown($('#schoolDD'),{label:'選擇學校',value:school.slug,
+ options:SCHOOLS.map(s=>({value:s.slug,label:s.name})),
+ onChange:slug=>{school=SCHOOLS.find(s=>s.slug===slug);seasonIdx=0;buildScene();}});
 $('#btnReset').onclick=()=>{camera.position.copy(CAM0);controls.target.copy(TGT0);};
 /* ---------- book / album overlay ---------- */
 let pages=[],pageIdx=0,bookKind='';
@@ -1514,26 +1595,55 @@ applyFX(false);
 $('#btnRefl').onclick=()=>{fxState.refl=!fxState.refl;applyFX();};
 $('#btnSSS').onclick=()=>{fxState.sss=!fxState.sss;applyFX();};
 $('#btnVol').onclick=()=>{fxState.vol=!fxState.vol;applyFX();};
+let aoManual=false; // user explicitly chose an AO tier: guard must not undo it
 $('#btnAO').onclick=()=>{
  const order=['high','med','off'];
+ aoManual=true;slowChecks=0;
+ window.__guardGraceUntil=performance.now()+8000;
  applyAOQuality(order[(order.indexOf(aoQuality)+1)%order.length]);
 };
-/* perf guard: step AO down if frame time stays high on a real GPU */
+/* Perf guard: step quality down only if frame time stays high on a real
+   GPU. AO 高 + HDRI are fully compatible (GTAO never touches
+   scene.environment); what users saw was this guard silently kicking
+   AO 高 -> 中/關 a few seconds after the HDRI loaded, because AO 高
+   (pixelRatio 2, full-res GTAO 16 samples) + HDRI IBL + reflectors is
+   the heaviest combo and the HDRI/PMREM hitch spiked frameEMA past
+   34ms. Fixes: grace period around HDRI load + manual AO change,
+   two consecutive slow checks before any downgrade, manual AO choice
+   respected (guard sheds volumetric/reflection instead), and a visible
+   notice when it does downgrade. 效能守衛 button (persisted,
+   ?guard=0 deep link) disables it entirely: never downgrades. */
 const softwareGL=(()=>{try{const gl=renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info');
  const s=ext?String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)):'';
  return /swiftshader|llvmpipe|software/i.test(s);}catch(e){return false;}})();
-let frameEMA=16,lastT=performance.now(),guardAt=performance.now()+6000;
+let guardOn=params.has('guard')?params.get('guard')!=='0':localStorage.getItem('cheongsamDisplayRoomGuard')!=='0';
+function applyGuard(save=true){const b=$('#btnGuard');
+ if(b){b.textContent='效能守衛 '+(guardOn?'開':'關');b.classList.toggle('on',guardOn);b.setAttribute('aria-pressed',String(guardOn));}
+ if(save)try{localStorage.setItem('cheongsamDisplayRoomGuard',guardOn?'1':'0');}catch(e){}}
+applyGuard(false);
+$('#btnGuard').onclick=()=>{guardOn=!guardOn;slowChecks=0;frameEMA=16;guardAt=performance.now()+6000;applyGuard();
+ guardNotice(guardOn?'效能守衛：已開啟，慢機時會自動降級':'效能守衛：已關閉，唔會自動降級');};
+let frameEMA=16,lastT=performance.now(),guardAt=performance.now()+6000,slowChecks=0;
 const t0=performance.now();
+function guardNotice(msg){const h=document.querySelector('.hint');
+ if(h)h.textContent=msg;console.info('[display-room perf guard]',msg);}
 function animate(){
  requestAnimationFrame(animate);
  const now=performance.now(),t=(now-t0)/1000;
  frameEMA=frameEMA*.95+Math.min(now-lastT,100)*.05;lastT=now;
  if(now>guardAt){guardAt=now+3000;
-  if(!softwareGL&&frameEMA>34){
-   if(!params.has('ao')&&aoQuality!=='off')applyAOQuality(aoQuality==='high'?'med':'off',false);
-   else if(fxState.vol&&!params.has('vol')){fxState.vol=false;applyFX(false);}
-   else if(fxState.refl&&!params.has('refl')){fxState.refl=false;applyFX(false);}
-   frameEMA=16;}}
+  if(!guardOn||softwareGL||now<(window.__guardGraceUntil||0)){slowChecks=0;frameEMA=16;}
+  else if(frameEMA>34){
+   if(++slowChecks>=2){slowChecks=0;
+    if(!aoManual&&!params.has('ao')&&aoQuality!=='off'){
+     applyAOQuality(aoQuality==='high'?'med':'off',false);
+     guardNotice('效能守衛：AO 已自動降至'+(aoQuality==='med'?'中':'關')+'，按 AO 掣可手動改返高');}
+    else if(fxState.vol&&!params.has('vol')){fxState.vol=false;applyFX(false);
+     guardNotice('效能守衛：體積光已自動關閉（AO 手動設定保留）');}
+    else if(fxState.refl&&!params.has('refl')){fxState.refl=false;applyFX(false);
+     guardNotice('效能守衛：平面反射已自動關閉（AO 手動設定保留）');}
+    frameEMA=16;}}
+  else slowChecks=0;}
  if(journalBook)journalBook.position.y=.865+Math.sin(t*1.4)*.004;
  if(albumBook)albumBook.position.y=.872+Math.sin(t*1.4+1.2)*.004;
  volUniforms.uTime.value=t;

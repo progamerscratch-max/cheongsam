@@ -415,13 +415,15 @@ addEventListener('resize',resize);resize();
    (true transmission would make opaque cloth see-through; this adds the
    warm back/rim glow of light scattering through fibres/skin).
    Volumetric: additive LED light curtains + window shaft + dust.
-   Refl/SSS toggles persist; ?refl=0&sss=0&vol=0 deep links; perf guard steps down (never volumetric: no toggle to restore it). */
+   OFF by default (no UI toggle; only the ?vol=1 deep link / tests turn
+   it on, and its geometry is not even built when off, so it costs no
+   rendering work). Refl/SSS toggles persist; ?refl=0&sss=0 deep links. */
 const fxState={
  refl:params.has('refl')?params.get('refl')!=='0':localStorage.getItem('cheongsamDisplayRoomRefl')!=='0',
  sss:params.has('sss')?params.get('sss')!=='0':localStorage.getItem('cheongsamDisplayRoomSSS')!=='0',
- vol:params.get('vol')!=='0'}; /* no UI toggle: always on (only ?vol=0 deep link / tests turn it off); old stored off is ignored */
+ vol:params.get('vol')==='1'}; /* no UI toggle: off unless ?vol=1 */
 const reflectors=[],volGroup=new THREE.Group(),sssMats=[];
-volGroup.userData.noAO=true;scene.add(volGroup);
+volGroup.userData.noAO=true;volGroup.visible=fxState.vol;scene.add(volGroup);
 const volUniforms={uTime:{value:0},uIntensity:{value:1}};
 function applySSS(mat,color,strength){
  mat.userData.sssBase=strength;
@@ -745,8 +747,9 @@ const room=new THREE.Group();scene.add(room);
 /* ---------- volumetric light: LED light curtains + window shaft + dust ----------
    Linear LED bars emit an elongated sheet/curtain, not a cone: layered
    trapezoid planes along the bar (YZ, fanning sideways as they fall) plus
-   weaker cross planes (XY), gaussian-weighted, soft edges all round. */
-{
+   weaker cross planes (XY), gaussian-weighted, soft edges all round.
+   Built only when volumetric is on (?vol=1): off = zero cost. */
+if(fxState.vol){
  const coneMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,
   blending:THREE.AdditiveBlending,
   uniforms:{uTime:volUniforms.uTime,uIntensity:{value:.19},uColor:{value:new THREE.Color(1.,.82,.55)}},
@@ -859,7 +862,7 @@ const room=new THREE.Group();scene.add(room);
    Reference: warm LED strip glowing along an arched panel edge and wall
    corners (cove lighting), plus museum floor spots washing UP the models.
    Fixtures + real SpotLights are always on; the visible cones live in
-   volGroup with the other volumetrics (always on; no UI toggle).
+   volGroup with the other volumetrics (off by default; ?vol=1 only).
    Glow helpers are noAO so GTAO never treats them as occluders. */
 {
  const upConeMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,
@@ -913,10 +916,12 @@ const room=new THREE.Group();scene.add(room);
   const up=new THREE.SpotLight(0xffc98a,u.inten,6.5,.44,1,1.6);
   up.position.copy(from);up.target.position.copy(to);scene.add(up,up.target);
   // visible beam: apex at the lens, widening up toward the model
-  const coneGeo=new THREE.ConeGeometry(.58,1.9,40,1,true);coneGeo.rotateX(Math.PI);
-  const cone=new THREE.Mesh(coneGeo,upConeMat);
-  cone.position.copy(from).addScaledVector(dir,.95);cone.quaternion.copy(q);
-  cone.userData.noAO=true;cone.renderOrder=5;volGroup.add(cone);
+  // (volumetric only: not built at all when off, the default)
+  if(fxState.vol){
+   const coneGeo=new THREE.ConeGeometry(.58,1.9,40,1,true);coneGeo.rotateX(Math.PI);
+   const cone=new THREE.Mesh(coneGeo,upConeMat);
+   cone.position.copy(from).addScaledVector(dir,.95);cone.quaternion.copy(q);
+   cone.userData.noAO=true;cone.renderOrder=5;volGroup.add(cone);}
  }
  /* warm cove: LED arch outline on the back wall (reference panel edge),
     vertical strips in both back corners, strip along the top cove */
@@ -3586,20 +3591,20 @@ function animate(){
     if(!aoManual&&!params.has('ao')&&aoQuality!=='off'){
      applyAOQuality(aoQuality==='high'?'med':'off',false);
      guardNotice('效能守衛：AO 已自動降至'+(aoQuality==='med'?'中':'關')+'，按 AO 掣可手動改返高');}
-    /* volumetric has no toggle button, so the guard never sheds it
-       (user would have no way to turn it back on); shed reflection next */
+    /* volumetric is off by default (no toggle; ?vol=1 only), so the
+       guard sheds reflection next */
     else if(fxState.refl&&!params.has('refl')){fxState.refl=false;applyFX(false);
      guardNotice('效能守衛：平面反射已自動關閉（AO 手動設定保留）');}
     frameEMA=16;}}
   else slowChecks=0;}
  if(journalBook)journalBook.position.y=.865+Math.sin(t*1.4)*.004;
  updateAlbum();
- volUniforms.uTime.value=t;
+ if(fxState.vol)volUniforms.uTime.value=t;
  updateMove(now);
  controls.update();
  /* Idle render throttle: with the camera still, no WASD, no album
-    animation and no scene change, the only motion is dust motes,
-    volumetric flicker and the journal's 4mm bob. Rendering that at
+    animation and no scene change, the only motion is the journal's
+    4mm bob (plus dust/flicker if ?vol=1). Rendering that at
     full rate re-runs the whole composer (GTAO G-buffer included) for
     near-identical frames, so idle renders cap at 10fps. Any camera
     move (orbit damping included), key, album motion, resize or

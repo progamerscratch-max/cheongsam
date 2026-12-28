@@ -82,7 +82,6 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
   <button id="btnEnvBg" aria-pressed="false" title="以模糊 HDRI 作背景">HDRI 背景</button>
   <button id="btnRefl" class="on" aria-pressed="true" title="平面反射 Planar Reflection（地板／書桌）">反射</button>
   <button id="btnSSS" class="on" aria-pressed="true" title="次表面散射 Subsurface Scattering（布料／人台）">SSS</button>
-  <button id="btnVol" class="on" aria-pressed="true" title="體積光 Volumetric Light（線形 LED 光幕／窗光／塵埃）">體積光</button>
   <button id="btnGuard" class="on" aria-pressed="true" title="效能守衛 Perf Guard：慢機自動降級（關閉後永不自動降級）">效能守衛 開</button>
   <div class="dd" id="schoolDD"></div>
 </div>
@@ -183,9 +182,27 @@ const params=new URLSearchParams(location.search);
 let school=SCHOOLS.find(s=>s.slug===params.get('school'))||SCHOOLS[0];
 let seasonIdx=0;
 const canvas=$('#gl');
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true});
+/* antialias:false — the EffectComposer target already has 4x MSAA, so
+   default-framebuffer AA would only antialias the final fullscreen quad.
+   No preserveDrawingBuffer (forces a copy / blocks buffer optimisations).
+   Pixel ratio capped at 2 (AO tiers may lower it further). */
+const renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.VSMShadowMap;
+/* The room is static except the album flip / school rebuild, so shadow
+   maps render once and freeze; markSceneDirty() re-arms one update.
+   Camera moves (orbit/WASD) never need new shadow maps. */
+renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
+let sceneVersion=0;
+/* count every pass (main + GTAO + reflectors + shadow) per frame, not
+   just the last composer quad: window.__perfStats() in the console */
+renderer.info.autoReset=false;
+window.__perfStats=()=>({calls:renderer.info.render.calls,
+ triangles:renderer.info.render.triangles,points:renderer.info.render.points,
+ programs:renderer.info.programs?renderer.info.programs.length:0,
+ geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,
+ pixelRatio:renderer.getPixelRatio(),renders:window.__renderCount||0});
+function markSceneDirty(shadow=true){sceneVersion++;if(shadow)renderer.shadowMap.needsUpdate=true;}
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xe8dcc8);scene.fog=new THREE.Fog(0xe8dcc8,10,20);
 const camera=new THREE.PerspectiveCamera(42,1,.1,60);
@@ -201,9 +218,9 @@ const key=new THREE.DirectionalLight(0xffe8c4,1.9);key.position.set(3.5,5,4);key
    circular bases) on the floor + rug at grazing WASD angles on real
    GPUs. Smaller radius + more samples + normalBias kills the dots
    while keeping the soft edge. */
-key.shadow.mapSize.set(2048,2048);key.shadow.camera.left=-5;key.shadow.camera.right=5;key.shadow.camera.top=5;key.shadow.camera.bottom=-3;key.shadow.camera.near=1;key.shadow.camera.far=16;key.shadow.bias=-0.0002;key.shadow.normalBias=.03;key.shadow.radius=4;key.shadow.blurSamples=24;scene.add(key);
+key.shadow.mapSize.set(2048,2048);key.shadow.camera.left=-4.6;key.shadow.camera.right=4.6;key.shadow.camera.top=4.6;key.shadow.camera.bottom=-3;key.shadow.camera.near=1.5;key.shadow.camera.far=13;key.shadow.bias=-0.0002;key.shadow.normalBias=.03;key.shadow.radius=4;key.shadow.blurSamples=24;scene.add(key);
 const fill=new THREE.PointLight(0xffd9a0,14,9,1.8);fill.position.set(-2.6,2.6,2.4);scene.add(fill);
-const spot=new THREE.SpotLight(0xffe2b0,55,12,.55,1,1.6);spot.position.set(0,4.4,1.6);spot.target.position.set(-.4,1.1,-1);spot.castShadow=true;spot.shadow.mapSize.set(2048,2048);spot.shadow.bias=-0.0002;spot.shadow.normalBias=.02;spot.shadow.radius=3.5;spot.shadow.blurSamples=20;scene.add(spot,spot.target);
+const spot=new THREE.SpotLight(0xffe2b0,55,12,.55,1,1.6);spot.position.set(0,4.4,1.6);spot.target.position.set(-.4,1.1,-1);spot.castShadow=true;spot.shadow.camera.near=1.5;spot.shadow.camera.far=8;spot.shadow.mapSize.set(2048,2048);spot.shadow.bias=-0.0002;spot.shadow.normalBias=.02;spot.shadow.radius=3.5;spot.shadow.blurSamples=20;scene.add(spot,spot.target);
 /* ---------- HDRI interior environment lighting ----------
    Real interior HDRIs (1K .hdr, ~1.5 MB each, loaded on demand + cached)
    from Poly Haven, CC0 1.0 (no attribution required; credit shown anyway).
@@ -264,6 +281,7 @@ function balanceLights(mode){ // mode: 'hdri' | 'procedural'
  else{hemi.intensity=.52;key.intensity=1.60;fill.intensity=10;spot.intensity=48;renderer.toneMappingExposure=1.06;}
 }
 function applyEnv(){
+ markSceneDirty(false); // environment light: reflection content only
  scene.environmentIntensity=envIntensity;
  const rot=HDRIS[hdriId]?HDRIS[hdriId].rot:0;
  if(scene.environmentRotation)scene.environmentRotation.y=rot;
@@ -341,9 +359,13 @@ let aoQuality=['high','med','off'].includes(params.get('ao'))?params.get('ao')
   :(localStorage.getItem('cheongsamDisplayRoomAO')||'high');
 if(!AO_TIERS[aoQuality])aoQuality='high';
 class RoomGTAOPass extends GTAOPass{
- constructor(...a){super(...a);this._noAOCache=[];}
+ constructor(...a){super(...a);this._noAOCache=[];this._noAOList=null;this._noAOVer=-1;}
  _overrideVisibility(){super._overrideVisibility();
-  this.scene.traverse(o=>{if(o.userData.noAO&&o.visible){o.visible=false;this._noAOCache.push(o);}});}
+  /* cache the noAO list per scene version instead of traversing the
+     whole scene graph every frame */
+  if(this._noAOVer!==sceneVersion){this._noAOVer=sceneVersion;this._noAOList=[];
+   this.scene.traverse(o=>{if(o.userData.noAO)this._noAOList.push(o);});}
+  for(const o of this._noAOList)if(o.visible){o.visible=false;this._noAOCache.push(o);}}
  _restoreVisibility(){super._restoreVisibility();
   for(const o of this._noAOCache)o.visible=true;this._noAOCache.length=0;}
 }
@@ -353,6 +375,7 @@ function applyAOSize(){
  gtaoPass.setSize(Math.max(2,Math.round(db.x*s)),Math.max(2,Math.round(db.y*s)));
 }
 function applyAOQuality(q,save=true){
+ markSceneDirty(false);
  aoQuality=q;const t=AO_TIERS[q],pr=Math.min(devicePixelRatio||1,t.pr);
  renderer.setPixelRatio(pr);
  renderer.setSize(innerWidth,innerHeight,false);
@@ -392,11 +415,11 @@ addEventListener('resize',resize);resize();
    (true transmission would make opaque cloth see-through; this adds the
    warm back/rim glow of light scattering through fibres/skin).
    Volumetric: additive LED light curtains + window shaft + dust.
-   Toggles persist; ?refl=0&sss=0&vol=0 deep links; perf guard steps down. */
+   Refl/SSS toggles persist; ?refl=0&sss=0&vol=0 deep links; perf guard steps down (never volumetric: no toggle to restore it). */
 const fxState={
  refl:params.has('refl')?params.get('refl')!=='0':localStorage.getItem('cheongsamDisplayRoomRefl')!=='0',
  sss:params.has('sss')?params.get('sss')!=='0':localStorage.getItem('cheongsamDisplayRoomSSS')!=='0',
- vol:params.has('vol')?params.get('vol')!=='0':localStorage.getItem('cheongsamDisplayRoomVol')!=='0'};
+ vol:params.get('vol')!=='0'}; /* no UI toggle: always on (only ?vol=0 deep link / tests turn it off); old stored off is ignored */
 const reflectors=[],volGroup=new THREE.Group(),sssMats=[];
 volGroup.userData.noAO=true;scene.add(volGroup);
 const volUniforms={uTime:{value:0},uIntensity:{value:1}};
@@ -433,21 +456,44 @@ function makeReflector(w,h,tex=1024){
     alias into black dotted grid/arc lines on the polished floor at
     grazing WASD angles (real-GPU bug, vol toggle off = dots gone) */
  const reflRender=r.onBeforeRender.bind(r);
- r.onBeforeRender=(...a)=>{const v=volGroup.visible;volGroup.visible=false;
-  reflRender(...a);volGroup.visible=v;};
+ /* Planar reflectors re-render the whole scene every frame. The room is
+    static, so when the camera has not moved and nothing marked the scene
+    dirty, the existing reflection texture + textureMatrix are already
+    correct: skip the extra scene render entirely (idle / reading a
+    board). Any orbit/WASD move, school rebuild, album flip, HDRI/FX
+    change re-renders exactly as before. Volumetric sheets/dust are
+    excluded from reflections, and the journal's 4mm bob is the only
+    motion not reflected while perfectly still. */
+ let lastPos=null,lastQuat=null,lastVer=-1,lastAspect=0;
+ r.onBeforeRender=(renderer2,scene2,camera2,...rest)=>{
+  /* nested call: the other reflector is rendering the scene from its
+     virtual camera. Re-rendering this reflection from that viewpoint
+     (reflection-of-reflection) every frame is invisible under the
+     translucent wood and would poison the cache key below, so keep the
+     last main-camera reflection texture for nested views. */
+  if(camera2!==camera)return;
+  const moved=!lastPos||camera2.position.distanceToSquared(lastPos)>1e-8
+   ||Math.abs(camera2.quaternion.dot(lastQuat))<.9999995
+   ||camera2.aspect!==lastAspect;
+  if(!moved&&lastVer===sceneVersion)return;
+  lastPos=camera2.position.clone();lastQuat=camera2.quaternion.clone();
+  lastVer=sceneVersion;lastAspect=camera2.aspect;
+  const v=volGroup.visible;volGroup.visible=false;
+  reflRender(renderer2,scene2,camera2,...rest);volGroup.visible=v;};
  r.userData.noAO=true;r.visible=fxState.refl;reflectors.push(r);return r;
 }
 function applyFX(save=true){
+ markSceneDirty(false); // SSS/reflection visibility: reflection content only
  for(const r of reflectors)r.visible=fxState.refl;
  volGroup.visible=fxState.vol;
  for(const m of sssMats)if(m.userData.sssUniform)m.userData.sssUniform.value=fxState.sss?m.userData.sssBase:0;
- const map={btnRefl:'refl',btnSSS:'sss',btnVol:'vol'};
+ const map={btnRefl:'refl',btnSSS:'sss'};
  for(const id in map){const b=document.querySelector('#'+id);
   if(b){b.classList.toggle('on',fxState[map[id]]);b.setAttribute('aria-pressed',String(fxState[map[id]]));}}
  if(save)try{
   localStorage.setItem('cheongsamDisplayRoomRefl',fxState.refl?'1':'0');
   localStorage.setItem('cheongsamDisplayRoomSSS',fxState.sss?'1':'0');
-  localStorage.setItem('cheongsamDisplayRoomVol',fxState.vol?'1':'0');}catch(e){}
+}catch(e){}
  window.__fxState={...fxState};
 }
 /* ---------- procedural PBR textures (colour / normal / roughness) ---------- */
@@ -555,20 +601,47 @@ const M={
  oak:new THREE.MeshStandardMaterial({color:0xe8c9a0,...woodMaps,normalScale:new THREE.Vector2(.5,.5),roughness:.62}),
  cream:new THREE.MeshStandardMaterial({color:0xf3ead9,roughness:.85}),
 };
-function box(w,h,d,mat,x=0,y=0,z=0){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;return m;}
-function cyl(rt,rb,h,mat,x=0,y=0,z=0,seg=28){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;return m;}
+/* shared geometry cache: identical boxes/cylinders (slats, trim, drawer
+   fronts, stand legs...) reuse one GPU buffer instead of uploading a
+   fresh copy per mesh */
+const _geoCache=new Map();
+function cachedGeo(key,make){let g=_geoCache.get(key);if(!g){g=make();_geoCache.set(key,g);}return g;}
+function box(w,h,d,mat,x=0,y=0,z=0){const m=new THREE.Mesh(cachedGeo(`b${w},${h},${d}`,()=>new THREE.BoxGeometry(w,h,d)),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;return m;}
+function cyl(rt,rb,h,mat,x=0,y=0,z=0,seg=28){const m=new THREE.Mesh(cachedGeo(`c${rt},${rb},${h},${seg}`,()=>new THREE.CylinderGeometry(rt,rb,h,seg)),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;return m;}
+/* merge transformed copies of indexed geometries (position/normal/uv)
+   into one mesh: static repeated pieces, one draw call */
+function mergedMesh(parts,mat){
+ const pos=[],nor=[],uv=[],aw=[],idx=[];let off=0;
+ const nm=new THREE.Matrix3(),v=new THREE.Vector3();
+ for(const{geo,matrix}of parts){
+  const g=geo.index?geo:geo.toNonIndexed(),pa=g.attributes.position,na=g.attributes.normal,ua=g.attributes.uv;
+  nm.getNormalMatrix(matrix);
+  for(let i=0;i<pa.count;i++){
+   v.fromBufferAttribute(pa,i).applyMatrix4(matrix);pos.push(v.x,v.y,v.z);
+   v.fromBufferAttribute(na,i).applyMatrix3(nm).normalize();nor.push(v.x,v.y,v.z);
+   uv.push(ua?ua.getX(i):0,ua?ua.getY(i):0);
+   aw.push(g.attributes.aW?g.attributes.aW.getX(i):1);}
+  const ia=g.index.array;for(let i=0;i<ia.length;i++)idx.push(ia[i]+off);
+  off+=pa.count;}
+ const g=new THREE.BufferGeometry();
+ g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+ g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
+ g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+ g.setAttribute('aW',new THREE.Float32BufferAttribute(aw,1));
+ g.setIndex(idx);g.computeBoundingSphere();
+ return new THREE.Mesh(g,mat);}
 function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;}
 /* ---------- room shell (static) ---------- */
 const room=new THREE.Group();scene.add(room);
 {
  const floorRefl=makeReflector(10,8,2048);floorRefl.rotation.x=-Math.PI/2;floorRefl.position.y=.001;room.add(floorRefl);
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(10,8),new THREE.MeshStandardMaterial({color:0xffffff,...floorMaps,normalScale:new THREE.Vector2(.7,.7),roughness:.72,transparent:true,opacity:.94}));
- floor.rotation.x=-Math.PI/2;floor.position.y=.004;floor.receiveShadow=true;floor.castShadow=true;room.add(floor);
+ floor.rotation.x=-Math.PI/2;floor.position.y=.004;floor.receiveShadow=true;room.add(floor);
  const rug=new THREE.Mesh(new THREE.CircleGeometry(2.05,48),fabricMat(0xdcc7a8,.98,.04));
  /* floor stack separations widened (was rug .012 / ring .014 / contact
     .016 / pool .018): layers 2mm apart z-fought and dotted in GTAO
     depth at grazing angles; still visually flush */
- rug.rotation.x=-Math.PI/2;rug.position.set(-.25,.016,-.55);rug.scale.set(1.25,.82,1);rug.receiveShadow=true;rug.castShadow=true;room.add(rug);
+ rug.rotation.x=-Math.PI/2;rug.position.set(-.25,.016,-.55);rug.scale.set(1.25,.82,1);rug.receiveShadow=true;room.add(rug);
  const rugRing=new THREE.Mesh(new THREE.RingGeometry(1.86,2.02,48),new THREE.MeshStandardMaterial({color:0xc9a45c,roughness:.9}));
  rugRing.rotation.x=-Math.PI/2;rugRing.position.copy(rug.position);rugRing.position.y=.021;rugRing.scale.copy(rug.scale);room.add(rugRing);
  const back=box(10,4.4,.18,M.wall,0,2.2,-2.75);back.castShadow=false;room.add(back);
@@ -583,7 +656,10 @@ const room=new THREE.Group();scene.add(room);
   const glowPanel=new THREE.Mesh(new THREE.PlaneGeometry(1.34,3.3),
    new THREE.MeshBasicMaterial({color:new THREE.Color(1.35,.92,.52)}));
   glowPanel.position.set(0,2.45,-.035);glowPanel.userData.noAO=true;slatG.add(glowPanel);
-  for(let i=0;i<15;i++)slatG.add(box(.058,3.3,.07,M.oak,-.63+i*.09,2.45,0));
+  {const slats=new THREE.InstancedMesh(cachedGeo('b.058,3.3,.07',()=>new THREE.BoxGeometry(.058,3.3,.07)),M.oak,15);
+   const m4=new THREE.Matrix4();
+   for(let i=0;i<15;i++){m4.makeTranslation(-.63+i*.09,2.45,0);slats.setMatrixAt(i,m4);}
+   slats.castShadow=true;slats.receiveShadow=true;slats.computeBoundingSphere();slatG.add(slats);}
   slatG.add(box(1.5,.07,.34,M.oak,0,.78,.1)); // floating shelf
   const slatLight=new THREE.PointLight(0xffc98a,5,3.4,1.9);
   slatLight.position.set(-3.85,2.4,-2.25);scene.add(slatLight);
@@ -710,14 +786,14 @@ const room=new THREE.Group();scene.add(room);
     float flick=.95+.05*sin(uTime*1.3+vW.z*2.2+vW.x*3.);
     gl_FragColor=vec4(uColor,uIntensity*vWgt*viewFade*edge*vert*floorFade*nearFade*flick);}`});
  // one trapezoid sheet: a/b top corners, c/d bottom corners, w layer weight
+ const sheetParts=[];
  const sheet=(a,b,c,d,w)=>{
   const g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.Float32BufferAttribute([...a,...b,...c,...d],3));
   g.setAttribute('uv',new THREE.Float32BufferAttribute([0,1,1,1,1,0,0,0],2));
   g.setAttribute('aW',new THREE.Float32BufferAttribute([w,w,w,w],1));
   g.setIndex([0,2,1,0,3,2]);g.computeVertexNormals();
-  const m=new THREE.Mesh(g,sheetMat);
-  m.userData.noAO=true;m.renderOrder=5;volGroup.add(m);};
+  sheetParts.push({geo:g,matrix:new THREE.Matrix4()});};
  for(const x of[-2.2,2.2]){
   const yT=3.18,yB=.12,zC=-.6; // curtain top follows raised LED bars
   // main curtain: sheets along the bar length, fanning out sideways
@@ -731,6 +807,8 @@ const room=new THREE.Group();scene.add(room);
    sheet([x-.27,yT,zT],[x+.27,yT,zT],[x+.58,yB,zB],[x-.58,yB,zB],w);
   }
  }
+ {const curtains=mergedMesh(sheetParts,sheetMat); // 24 sheets, 1 draw call
+  curtains.userData.noAO=true;curtains.renderOrder=5;volGroup.add(curtains);}
  // window shaft: two crossed slanted planes from left window toward mannequin
  const shaftMat=coneMat.clone();
  shaftMat.uniforms.uIntensity.value=.22;shaftMat.uniforms.uTime=volUniforms.uTime;
@@ -781,7 +859,7 @@ const room=new THREE.Group();scene.add(room);
    Reference: warm LED strip glowing along an arched panel edge and wall
    corners (cove lighting), plus museum floor spots washing UP the models.
    Fixtures + real SpotLights are always on; the visible cones live in
-   volGroup so the 體積光 toggle controls them with the other volumetrics.
+   volGroup with the other volumetrics (always on; no UI toggle).
    Glow helpers are noAO so GTAO never treats them as occluders. */
 {
  const upConeMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,
@@ -865,12 +943,14 @@ const room=new THREE.Group();scene.add(room);
   gr.addColorStop(0,'rgba(255,176,102,0)');gr.addColorStop(.5,'rgba(255,190,120,.85)');
   gr.addColorStop(1,'rgba(255,176,102,0)');g.fillStyle=gr;g.fillRect(0,0,128,2);
   return new THREE.CanvasTexture(c);})();
+ const glowPlaneMat=new THREE.MeshBasicMaterial({map:glowTex,transparent:true,opacity:.5,
+  blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+ const glowParts=[];
  const glowPlane=(w,h,x,y,z,rotY,rotZ=0)=>{
-  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),
-   new THREE.MeshBasicMaterial({map:glowTex,transparent:true,opacity:.5,
-    blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
-  m.position.set(x,y,z);m.rotation.set(0,rotY,rotZ);
-  m.userData.noAO=true;m.renderOrder=4;room.add(m);return m;};
+  const m4=new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),
+   new THREE.Quaternion().setFromEuler(new THREE.Euler(0,rotY,rotZ)),
+   new THREE.Vector3(1,1,1));
+  glowParts.push({geo:new THREE.PlaneGeometry(w,h),matrix:m4});};
  for(const sx of[-1,1]){ // back corners: strip + glow on both wall faces
   const strip=box(.035,3.92,.035,ledMat,sx*4.47,2.0,-2.57);
   strip.castShadow=false;strip.userData.noAO=true;room.add(strip);
@@ -882,6 +962,8 @@ const room=new THREE.Group();scene.add(room);
  const topStrip=box(9.1,.035,.035,ledMat,0,3.99,-2.57);
  topStrip.castShadow=false;topStrip.userData.noAO=true;room.add(topStrip);
  glowPlane(.75,9.1,0,3.82,-2.56,0,Math.PI/2);
+ {const glows=mergedMesh(glowParts,glowPlaneMat); // 5 glow planes, 1 draw call
+  glows.userData.noAO=true;glows.renderOrder=4;room.add(glows);}
 }
 /* ---------- desk + books ---------- */
 const desk=new THREE.Group();desk.position.set(.95,0,1.5);desk.rotation.y=-.12;desk.scale.setScalar(.92);scene.add(desk);
@@ -1245,7 +1327,7 @@ function openAlbum3D(instant){
  const c0=camera.position.clone(),t0v=controls.target.clone();
  const step=k=>{camera.position.lerpVectors(c0,camPos,easeIO(k));
   controls.target.lerpVectors(t0v,tgt,easeIO(k));albSetCover(k);};
- if(instant){step(1);albState.mode='open';albApplySpread(0,1);return;}
+ if(instant){step(1);albState.mode='open';albApplySpread(0,1);markSceneDirty();return;}
  albTween(1500,step,()=>{albState.mode='open';albApplySpread(0,1);});}
 function closeAlbum3D(instant){
  if(!albumGroup||albState.mode==='closed'||albState.mode==='closing')return;
@@ -1256,7 +1338,7 @@ function closeAlbum3D(instant){
   controls.target.lerpVectors(t0v,t1,easeIO(k));albSetCover(1-k);};
  const done=()=>{albState.mode='closed';albState.spread=0;albSetCover(0);
   $('#albumBar').classList.remove('open');};
- if(instant){step(1);done();return;}
+ if(instant){step(1);done();markSceneDirty();return;}
  albTween(1300,step,done);}
 function flipAlbum(dir,freezeAt){
  if(albState.mode!=='open')return;
@@ -1284,11 +1366,12 @@ function flipAlbum(dir,freezeAt){
   albUpdateStaticPage(albRightPage,th.right);
   albLeftPage.material=albPageMat((dir>0?from:to)*2);
   albRightPage.material=albPageMat((dir>0?to:from)*2+1);};
- if(freezeAt!=null){step(freezeAt);albState.frozen=true;return;}
+ if(freezeAt!=null){step(freezeAt);albState.frozen=true;markSceneDirty();return;}
  albTween(1150,step,()=>{albState.spread=to;albState.mode='open';
   albLeafF.visible=albLeafB.visible=false;albApplySpread(to,1);});}
 function updateAlbum(){
  const a=albState.anim;if(!a)return;
+ markSceneDirty(); // flipping pages cast moving shadows / desk reflection
  const k=Math.min(1,(performance.now()-a.t0)/a.dur);
  a.onUpdate(k);
  if(k>=1){albState.anim=null;a.onDone&&a.onDone();}}
@@ -2221,8 +2304,9 @@ function makePooiToBadge(scale=.001){
  pooitoBadgeGeometries().then(geos=>{
   geos.forEach((geo,i)=>{
    const m=new THREE.Mesh(geo,POOITO_BADGE_MATS[i]);
-   m.castShadow=true;g.add(m);
+   m.castShadow=scale>.01;g.add(m);
   });
+  markSceneDirty(); // async badge arrived: refresh shadow + reflections
   g.scale.setScalar(scale); /* geometry is in mm: .001 = true 27mm badge */
   g.position.y-=.4*scale; /* centre the 26.8mm height on the badge point */
  }).catch(()=>{ /* no DecompressionStream: fall back to the photo badge */
@@ -2493,7 +2577,8 @@ function loftMesh(centers,radii,mat,sideSign=1,innerFlat=false){
  const g=new THREE.BufferGeometry();
  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
  g.setIndex(idx);g.computeVertexNormals();
- const m=new THREE.Mesh(g,mat);m.castShadow=true;m.frustumCulled=false;return m;
+ g.computeBoundingSphere();
+ const m=new THREE.Mesh(g,mat);m.castShadow=true;return m;
 }
 function simTube(points,radius,mat,closed=false){
  if(points.length<2)return null;
@@ -2909,20 +2994,20 @@ const contactTex=(()=>{const c=document.createElement('canvas');c.width=c.height
  const g=c.getContext('2d'),gr=g.createRadialGradient(128,128,10,128,128,126);
  gr.addColorStop(0,'rgba(0,0,0,.38)');gr.addColorStop(.6,'rgba(0,0,0,.2)');gr.addColorStop(1,'rgba(0,0,0,0)');
  g.fillStyle=gr;g.fillRect(0,0,256,256);return new THREE.CanvasTexture(c);})();
+const contactMat=new THREE.MeshBasicMaterial({map:contactTex,transparent:true,depthWrite:false});
+contactMat.userData.baseOpacity=1;contactMats.push(contactMat);
 function contactShadow(x,z,w,d,y=.025){
- const mat=new THREE.MeshBasicMaterial({map:contactTex,transparent:true,depthWrite:false});
- mat.userData.baseOpacity=1;contactMats.push(mat);
- const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),mat);
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),contactMat);
  m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.renderOrder=1;m.userData.noAO=true;return m;
 }
 const cornerTex=(()=>{const c=document.createElement('canvas');c.width=2;c.height=128;
  const g=c.getContext('2d'),gr=g.createLinearGradient(0,0,0,128);
  gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(.55,'rgba(0,0,0,.16)');gr.addColorStop(1,'rgba(0,0,0,.5)');
  g.fillStyle=gr;g.fillRect(0,0,2,128);return new THREE.CanvasTexture(c);})();
+const cornerMat=new THREE.MeshBasicMaterial({map:cornerTex,transparent:true,depthWrite:false});
+cornerMat.userData.baseOpacity=1;contactMats.push(cornerMat);
 function cornerAO(w,x,z,rotY){
- const mat=new THREE.MeshBasicMaterial({map:cornerTex,transparent:true,depthWrite:false});
- mat.userData.baseOpacity=1;contactMats.push(mat);
- const m=new THREE.Mesh(new THREE.PlaneGeometry(w,.6),mat);
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(w,.6),cornerMat);
  m.position.set(x,.3,z);m.rotation.y=rotY;m.renderOrder=1;m.userData.noAO=true;room.add(m);
 }
 cornerAO(10,0,-2.63,0);cornerAO(8,-4.5,0,Math.PI/2);cornerAO(8,4.5,0,-Math.PI/2);
@@ -3280,6 +3365,7 @@ function buildScene(){
  deskExtras.traverse(o=>{if(o.isMesh)pickables.push(o);});
  wallGroup.traverse(o=>{if(o.isMesh)pickables.push(o);});
  updateUI();
+ markSceneDirty(); // new school: one shadow + reflection refresh
 }
 function updateUI(){
  document.title=school.name+' 陳列室 Display Room｜長衫旗袍博物館';
@@ -3392,7 +3478,6 @@ applyAOQuality(aoQuality,false);
 applyFX(false);
 $('#btnRefl').onclick=()=>{fxState.refl=!fxState.refl;applyFX();};
 $('#btnSSS').onclick=()=>{fxState.sss=!fxState.sss;applyFX();};
-$('#btnVol').onclick=()=>{fxState.vol=!fxState.vol;applyFX();};
 let aoManual=false; // user explicitly chose an AO tier: guard must not undo it
 $('#btnAO').onclick=()=>{
  const order=['high','med','off'];
@@ -3501,8 +3586,8 @@ function animate(){
     if(!aoManual&&!params.has('ao')&&aoQuality!=='off'){
      applyAOQuality(aoQuality==='high'?'med':'off',false);
      guardNotice('效能守衛：AO 已自動降至'+(aoQuality==='med'?'中':'關')+'，按 AO 掣可手動改返高');}
-    else if(fxState.vol&&!params.has('vol')){fxState.vol=false;applyFX(false);
-     guardNotice('效能守衛：體積光已自動關閉（AO 手動設定保留）');}
+    /* volumetric has no toggle button, so the guard never sheds it
+       (user would have no way to turn it back on); shed reflection next */
     else if(fxState.refl&&!params.has('refl')){fxState.refl=false;applyFX(false);
      guardNotice('效能守衛：平面反射已自動關閉（AO 手動設定保留）');}
     frameEMA=16;}}
@@ -3511,8 +3596,28 @@ function animate(){
  updateAlbum();
  volUniforms.uTime.value=t;
  updateMove(now);
- controls.update();composer.render();
+ controls.update();
+ /* Idle render throttle: with the camera still, no WASD, no album
+    animation and no scene change, the only motion is dust motes,
+    volumetric flicker and the journal's 4mm bob. Rendering that at
+    full rate re-runs the whole composer (GTAO G-buffer included) for
+    near-identical frames, so idle renders cap at 10fps. Any camera
+    move (orbit damping included), key, album motion, resize or
+    markSceneDirty() renders immediately at full rate. The rAF loop
+    itself keeps running, so input latency and the perf guard's frame
+    timing are unaffected. */
+ const camMoved=!_lastRenderPos
+  ||camera.position.distanceToSquared(_lastRenderPos)>1e-10
+  ||Math.abs(camera.quaternion.dot(_lastRenderQuat))<.9999999
+  ||camera.aspect!==_lastRenderAspect;
+ if(camMoved||moveKeys.size||albState.anim||sceneVersion!==_lastRenderVer
+    ||now-_lastRenderT>=100){
+  renderer.info.reset();composer.render();
+  window.__renderCount=(window.__renderCount||0)+1;
+  _lastRenderT=now;_lastRenderVer=sceneVersion;_lastRenderAspect=camera.aspect;
+  _lastRenderPos=camera.position.clone();_lastRenderQuat=camera.quaternion.clone();}
 }
+let _lastRenderT=0,_lastRenderVer=-1,_lastRenderAspect=0,_lastRenderPos=null,_lastRenderQuat=null;
 animate();
 // screenshot / deep-link helpers: ?school=pooito&open=album&view=side
 if(params.get('open')==='album'){openAlbum3D(true);

@@ -196,9 +196,14 @@ controls.target.copy(TGT0);controls.enableDamping=true;controls.dampingFactor=.0
 controls.minDistance=1.1;controls.maxDistance=8.5;controls.maxPolarAngle=1.52;controls.minPolarAngle=.25;
 const hemi=new THREE.HemisphereLight(0xfff2dd,0x3a2a1e,.78);scene.add(hemi);
 const key=new THREE.DirectionalLight(0xffe8c4,1.9);key.position.set(3.5,5,4);key.castShadow=true;
-key.shadow.mapSize.set(2048,2048);key.shadow.camera.left=-5;key.shadow.camera.right=5;key.shadow.camera.top=5;key.shadow.camera.bottom=-3;key.shadow.camera.near=1;key.shadow.camera.far=16;key.shadow.bias=-0.0001;key.shadow.radius=7;key.shadow.blurSamples=12;scene.add(key);
+/* VSM blur must sample densely for its radius: sparse blur (radius 7 /
+   12 samples) left black dotted acne along shadow edges (beams / LED /
+   circular bases) on the floor + rug at grazing WASD angles on real
+   GPUs. Smaller radius + more samples + normalBias kills the dots
+   while keeping the soft edge. */
+key.shadow.mapSize.set(2048,2048);key.shadow.camera.left=-5;key.shadow.camera.right=5;key.shadow.camera.top=5;key.shadow.camera.bottom=-3;key.shadow.camera.near=1;key.shadow.camera.far=16;key.shadow.bias=-0.0002;key.shadow.normalBias=.03;key.shadow.radius=4;key.shadow.blurSamples=24;scene.add(key);
 const fill=new THREE.PointLight(0xffd9a0,14,9,1.8);fill.position.set(-2.6,2.6,2.4);scene.add(fill);
-const spot=new THREE.SpotLight(0xffe2b0,55,12,.55,1,1.6);spot.position.set(0,4.4,1.6);spot.target.position.set(-.4,1.1,-1);spot.castShadow=true;spot.shadow.mapSize.set(1024,1024);spot.shadow.bias=-0.0001;spot.shadow.radius=6;spot.shadow.blurSamples=10;scene.add(spot,spot.target);
+const spot=new THREE.SpotLight(0xffe2b0,55,12,.55,1,1.6);spot.position.set(0,4.4,1.6);spot.target.position.set(-.4,1.1,-1);spot.castShadow=true;spot.shadow.mapSize.set(2048,2048);spot.shadow.bias=-0.0002;spot.shadow.normalBias=.02;spot.shadow.radius=3.5;spot.shadow.blurSamples=20;scene.add(spot,spot.target);
 /* ---------- HDRI interior environment lighting ----------
    Real interior HDRIs (1K .hdr, ~1.5 MB each, loaded on demand + cached)
    from Poly Haven, CC0 1.0 (no attribution required; credit shown anyway).
@@ -329,8 +334,8 @@ $('#btnEnvBg').onclick=()=>{envBgOn=!envBgOn;
 let composer=null,gtaoPass=null;
 const contactMats=[];
 const AO_TIERS={
- high:{label:'AO 高',pr:2,gtaoSamples:16,pdSamples:16,pdRadius:6,blend:.92,scale:1},
- med:{label:'AO 中',pr:1.5,gtaoSamples:8,pdSamples:8,pdRadius:4,blend:.85,scale:.6},
+ high:{label:'AO 高',pr:2,gtaoSamples:16,pdSamples:16,pdRadius:8,blend:.8,scale:1},
+ med:{label:'AO 中',pr:1.5,gtaoSamples:8,pdSamples:12,pdRadius:6,blend:.72,scale:.6},
  off:{label:'AO 關',pr:2,blend:0,scale:1}};
 let aoQuality=['high','med','off'].includes(params.get('ao'))?params.get('ao')
   :(localStorage.getItem('cheongsamDisplayRoomAO')||'high');
@@ -356,7 +361,7 @@ function applyAOQuality(q,save=true){
  if(gtaoPass){gtaoPass.enabled=q!=='off';
   if(q!=='off'){gtaoPass.blendIntensity=t.blend;
    gtaoPass.updateGtaoMaterial({samples:t.gtaoSamples});
-   gtaoPass.updatePdMaterial({samples:t.pdSamples,radius:t.pdRadius,rings:2});}}
+   gtaoPass.updatePdMaterial({samples:t.pdSamples,radius:t.pdRadius,rings:3});}}
  applyAOSize();
  for(const m of contactMats)m.opacity=(m.userData.baseOpacity??1)*(q==='off'?1:.55);
  const b=$('#btnAO');
@@ -370,9 +375,12 @@ addEventListener('resize',resize);resize();
  composer=new EffectComposer(renderer,rt);
  composer.addPass(new RenderPass(scene,camera));
  gtaoPass=new RoomGTAOPass(scene,camera,db.x,db.y);
- gtaoPass.updateGtaoMaterial({radius:.38,distanceExponent:1.15,thickness:.55,scale:1.15,samples:16});
- gtaoPass.updatePdMaterial({radius:6,rings:2,samples:16});
- gtaoPass.blendIntensity=.92;
+ /* gentler than the first tune (radius .38 / thickness .55 / scale
+    1.15 / blend .92): at grazing floor angles the strong setting
+    dotted black along rug-ring / plank / shadow edges on real GPUs */
+ gtaoPass.updateGtaoMaterial({radius:.3,distanceExponent:1.15,thickness:.4,scale:1,samples:16});
+ gtaoPass.updatePdMaterial({radius:8,rings:3,samples:16});
+ gtaoPass.blendIntensity=.8;
  if(params.get('ao')==='only')gtaoPass.output=GTAOPass.OUTPUT.Denoise;
  composer.addPass(gtaoPass);
  composer.addPass(new OutputPass());}
@@ -415,9 +423,11 @@ function applySSS(mat,color,strength){
  mat.customProgramCacheKey=()=>'sss1';
  sssMats.push(mat);return mat;
 }
-function makeReflector(w,h){
+function makeReflector(w,h,tex=1024){
+ /* floor reflector at 2048: 1024 minified hard at grazing angles and
+    reflected board/arch edges broke into black dots */
  const r=new Reflector(new THREE.PlaneGeometry(w,h),{
-  clipBias:.003,textureWidth:1024,textureHeight:1024,color:0x4d4d4d});
+  clipBias:.003,textureWidth:tex,textureHeight:tex,color:0x4d4d4d});
  r.userData.noAO=true;r.visible=fxState.refl;reflectors.push(r);return r;
 }
 function applyFX(save=true){
@@ -544,13 +554,16 @@ function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;
 /* ---------- room shell (static) ---------- */
 const room=new THREE.Group();scene.add(room);
 {
- const floorRefl=makeReflector(10,8);floorRefl.rotation.x=-Math.PI/2;floorRefl.position.y=.001;room.add(floorRefl);
+ const floorRefl=makeReflector(10,8,2048);floorRefl.rotation.x=-Math.PI/2;floorRefl.position.y=.001;room.add(floorRefl);
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(10,8),new THREE.MeshStandardMaterial({color:0xffffff,...floorMaps,normalScale:new THREE.Vector2(.7,.7),roughness:.72,transparent:true,opacity:.94}));
  floor.rotation.x=-Math.PI/2;floor.position.y=.004;floor.receiveShadow=true;floor.castShadow=true;room.add(floor);
  const rug=new THREE.Mesh(new THREE.CircleGeometry(2.05,48),fabricMat(0xdcc7a8,.98,.04));
- rug.rotation.x=-Math.PI/2;rug.position.set(-.25,.012,-.55);rug.scale.set(1.25,.82,1);rug.receiveShadow=true;rug.castShadow=true;room.add(rug);
+ /* floor stack separations widened (was rug .012 / ring .014 / contact
+    .016 / pool .018): layers 2mm apart z-fought and dotted in GTAO
+    depth at grazing angles; still visually flush */
+ rug.rotation.x=-Math.PI/2;rug.position.set(-.25,.016,-.55);rug.scale.set(1.25,.82,1);rug.receiveShadow=true;rug.castShadow=true;room.add(rug);
  const rugRing=new THREE.Mesh(new THREE.RingGeometry(1.86,2.02,48),new THREE.MeshStandardMaterial({color:0xc9a45c,roughness:.9}));
- rugRing.rotation.x=-Math.PI/2;rugRing.position.copy(rug.position);rugRing.position.y=.014;rugRing.scale.copy(rug.scale);room.add(rugRing);
+ rugRing.rotation.x=-Math.PI/2;rugRing.position.copy(rug.position);rugRing.position.y=.021;rugRing.scale.copy(rug.scale);room.add(rugRing);
  const back=box(10,4.4,.18,M.wall,0,2.2,-2.75);back.castShadow=false;room.add(back);
  const backLow=box(10,1.05,.2,M.wallLow,0,.52,-2.74);backLow.castShadow=false;room.add(backLow);
  room.add(box(10,.07,.24,M.cream,0,1.08,-2.72));
@@ -798,7 +811,7 @@ const room=new THREE.Group();scene.add(room);
   glowSpr.scale.setScalar(.3);glowSpr.position.copy(from).addScaledVector(dir,.05);
   glowSpr.userData.noAO=true;glowSpr.renderOrder=6;room.add(glowSpr);
   const pool=new THREE.Mesh(new THREE.CircleGeometry(.34,32),poolMat);
-  pool.rotation.x=-Math.PI/2;pool.position.set(u.fx,.018,u.fz);
+  pool.rotation.x=-Math.PI/2;pool.position.set(u.fx,.029,u.fz);
   pool.renderOrder=3;pool.userData.noAO=true;room.add(pool);
   const up=new THREE.SpotLight(0xffc98a,u.inten,6.5,.44,1,1.6);
   up.position.copy(from);up.target.position.copy(to);scene.add(up,up.target);
@@ -2877,7 +2890,7 @@ const contactTex=(()=>{const c=document.createElement('canvas');c.width=c.height
  const g=c.getContext('2d'),gr=g.createRadialGradient(128,128,10,128,128,126);
  gr.addColorStop(0,'rgba(0,0,0,.38)');gr.addColorStop(.6,'rgba(0,0,0,.2)');gr.addColorStop(1,'rgba(0,0,0,0)');
  g.fillStyle=gr;g.fillRect(0,0,256,256);return new THREE.CanvasTexture(c);})();
-function contactShadow(x,z,w,d,y=.016){
+function contactShadow(x,z,w,d,y=.025){
  const mat=new THREE.MeshBasicMaterial({map:contactTex,transparent:true,depthWrite:false});
  mat.userData.baseOpacity=1;contactMats.push(mat);
  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),mat);

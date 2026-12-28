@@ -428,6 +428,13 @@ function makeReflector(w,h,tex=1024){
     reflected board/arch edges broke into black dots */
  const r=new Reflector(new THREE.PlaneGeometry(w,h),{
   clipBias:.003,textureWidth:tex,textureHeight:tex,color:0x4d4d4d});
+ /* volumetric sheets/dust must not render into the reflection: the
+    reflector target has no MSAA/mipmaps, so sheet edges and dust
+    alias into black dotted grid/arc lines on the polished floor at
+    grazing WASD angles (real-GPU bug, vol toggle off = dots gone) */
+ const reflRender=r.onBeforeRender.bind(r);
+ r.onBeforeRender=(...a)=>{const v=volGroup.visible;volGroup.visible=false;
+  reflRender(...a);volGroup.visible=v;};
  r.userData.noAO=true;r.visible=fxState.refl;reflectors.push(r);return r;
 }
 function applyFX(save=true){
@@ -676,11 +683,13 @@ const room=new THREE.Group();scene.add(room);
    void main(){vec3 V=normalize(cameraPosition-vW);
     float fres=pow(abs(dot(normalize(vN),V)),1.6);
     float axial=smoothstep(0.,.35,vUv.y)*pow(vUv.y,1.4);
+    float floorFade=smoothstep(.02,.55,vW.y);
+    float nearFade=smoothstep(.25,.95,length(cameraPosition-vW));
     float flick=.94+.06*sin(uTime*1.7+vW.x*4.);
-    gl_FragColor=vec4(uColor,uIntensity*fres*axial*flick);}`});
+    gl_FragColor=vec4(uColor,uIntensity*fres*axial*floorFade*nearFade*flick);}`});
  const sheetMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,
   blending:THREE.AdditiveBlending,
-  uniforms:{uTime:volUniforms.uTime,uIntensity:{value:.085},uColor:{value:new THREE.Color(1.,.83,.57)}},
+  uniforms:{uTime:volUniforms.uTime,uIntensity:{value:.12},uColor:{value:new THREE.Color(1.,.83,.57)}},
   vertexShader:`attribute float aW;varying vec2 vUv;varying vec3 vN;varying vec3 vW;varying float vWgt;
    void main(){vUv=uv;vWgt=aW;vN=normalize(mat3(modelMatrix)*normal);
     vec4 wp=modelMatrix*vec4(position,1.);vW=wp.xyz;
@@ -688,13 +697,18 @@ const room=new THREE.Group();scene.add(room);
   fragmentShader:`uniform float uTime;uniform float uIntensity;uniform vec3 uColor;
    varying vec2 vUv;varying vec3 vN;varying vec3 vW;varying float vWgt;
    void main(){vec3 V=normalize(cameraPosition-vW);
-    /* near-zero floor: edge-on sheets (main YZ sheets seen from the
-       front) must not read as a bright strip crossing the boards */
-    float viewFade=.04+.96*pow(abs(dot(normalize(vN),V)),.7);
+    /* zero floor: edge-on sheets (main YZ sheets seen from the front,
+       any sheet at grazing WASD angles) fade out completely instead
+       of aliasing into dotted lines where they cross floor/rug;
+       height + near-camera fades kill the sheet/floor intersection
+       line and close-up edge shimmer the same way */
+    float viewFade=pow(abs(dot(normalize(vN),V)),.7);
     float edge=smoothstep(0.,.34,vUv.x)*smoothstep(1.,.66,vUv.x);
-    float vert=mix(.16,1.,pow(vUv.y,1.35))*smoothstep(0.,.16,vUv.y);
+    float vert=mix(.16,1.,pow(vUv.y,1.35))*smoothstep(0.,.5,vUv.y);
+    float floorFade=smoothstep(.02,.55,vW.y);
+    float nearFade=smoothstep(.25,.95,length(cameraPosition-vW));
     float flick=.95+.05*sin(uTime*1.3+vW.z*2.2+vW.x*3.);
-    gl_FragColor=vec4(uColor,uIntensity*vWgt*viewFade*edge*vert*flick);}`});
+    gl_FragColor=vec4(uColor,uIntensity*vWgt*viewFade*edge*vert*floorFade*nearFade*flick);}`});
  // one trapezoid sheet: a/b top corners, c/d bottom corners, w layer weight
  const sheet=(a,b,c,d,w)=>{
   const g=new THREE.BufferGeometry();
@@ -726,7 +740,9 @@ const room=new THREE.Group();scene.add(room);
     float fres=pow(abs(dot(normalize(vN),V)),1.2);
     float edge=smoothstep(0.,.28,vUv.x)*smoothstep(1.,.72,vUv.x)
               *smoothstep(0.,.22,vUv.y)*smoothstep(1.,.6,vUv.y);
-    gl_FragColor=vec4(uColor,uIntensity*fres*edge);}`;
+    float floorFade=smoothstep(.02,.55,vW.y);
+    float nearFade=smoothstep(.25,.95,length(cameraPosition-vW));
+    gl_FragColor=vec4(uColor,uIntensity*fres*edge*floorFade*nearFade);}`;
  for(const rot of[0,Math.PI/2]){
   const shaft=new THREE.Mesh(new THREE.PlaneGeometry(4.6,2.0),shaftMat);
   shaft.position.set(-2.35,1.95,-.6);shaft.rotation.set(0,rot,-.42);
@@ -752,8 +768,9 @@ const room=new THREE.Group();scene.add(room);
    void main(){vec3 p=position;
     p.x+=sin(uTime*.22+aSeed)*.05;p.y+=sin(uTime*.16+aSeed*1.7)*.045;p.z+=cos(uTime*.19+aSeed)*.05;
     vec4 mv=modelViewMatrix*vec4(p,1.);
-    gl_PointSize=clamp(17./-mv.z,1.,3.2);
-    vA=.35+.65*pow(.5+.5*sin(uTime*.8+aSeed*3.),2.);
+    gl_PointSize=clamp(17./-mv.z,1.,2.6);
+    vA=(.35+.65*pow(.5+.5*sin(uTime*.8+aSeed*3.),2.))
+      *smoothstep(.05,.45,p.y)*smoothstep(.3,1.,-mv.z);
     gl_Position=projectionMatrix*mv;}`,
   fragmentShader:`varying float vA;
    void main(){float d=length(gl_PointCoord-.5);
@@ -779,8 +796,10 @@ const room=new THREE.Group();scene.add(room);
    void main(){vec3 V=normalize(cameraPosition-vW);
     float fres=pow(abs(dot(normalize(vN),V)),1.7);
     float axial=smoothstep(0.,.3,vUv.y)*pow(vUv.y,1.5);
+    float floorFade=smoothstep(.0,.3,vW.y);
+    float nearFade=smoothstep(.2,.8,length(cameraPosition-vW));
     float flick=.95+.05*sin(uTime*1.9+vW.x*5.);
-    gl_FragColor=vec4(uColor,uIntensity*fres*axial*flick);}`});
+    gl_FragColor=vec4(uColor,uIntensity*fres*axial*floorFade*nearFade*flick);}`});
  const lensMat=new THREE.MeshBasicMaterial({color:new THREE.Color(2.6,1.75,.85)});
  const glowDotTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;
   const g=c.getContext('2d'),gr=g.createRadialGradient(64,64,2,64,64,64);

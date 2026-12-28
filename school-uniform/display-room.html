@@ -42,7 +42,6 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .ddOpt:focus-visible{box-shadow:inset 0 0 0 2px var(--gold)}
 .envCtl{display:flex;align-items:center;gap:.45rem;background:#221c17cc;border:1px solid var(--line);border-radius:999px;padding:.18rem .7rem;font-size:.86rem;color:var(--muted)}
 .envCtl input[type=range]{width:64px;accent-color:var(--gold)}
-.credit{font-size:.72rem!important;color:#8f7c66!important}
 .info{position:fixed;left:.9rem;bottom:.9rem;z-index:5;max-width:min(360px,86vw);background:#1d1712d9;border:1px solid var(--line);border-radius:14px;padding:.8rem 1rem;backdrop-filter:blur(4px)}
 .info h2{margin:.1rem 0 .3rem;font-size:1.05rem;color:var(--gold);letter-spacing:.06em}
 .info p{margin:.25rem 0;color:var(--muted);font-size:.9rem;line-height:1.55;white-space:pre-line}
@@ -86,7 +85,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
   <div class="dd" id="schoolDD"></div>
 </div>
 <div class="info">
-  <h2 id="infoName"></h2><p id="infoMeta"></p><p id="infoSpec"></p><p class="credit" id="hdriCredit"></p>
+  <h2 id="infoName"></h2><p id="infoMeta"></p><p id="infoGuide"></p>
   <div class="row">
     <button id="btnJournal">翻閱校刊</button>
     <button id="btnAlbum">翻閱相簿</button>
@@ -223,7 +222,7 @@ const fill=new THREE.PointLight(0xffd9a0,14,9,1.8);fill.position.set(-2.6,2.6,2.
 const spot=new THREE.SpotLight(0xffe2b0,55,12,.55,1,1.6);spot.position.set(0,4.4,1.6);spot.target.position.set(-.4,1.1,-1);spot.castShadow=true;spot.shadow.camera.near=1.5;spot.shadow.camera.far=8;spot.shadow.mapSize.set(2048,2048);spot.shadow.bias=-0.0002;spot.shadow.normalBias=.02;spot.shadow.radius=3.5;spot.shadow.blurSamples=20;scene.add(spot,spot.target);
 /* ---------- HDRI interior environment lighting ----------
    Real interior HDRIs (1K .hdr, ~1.5 MB each, loaded on demand + cached)
-   from Poly Haven, CC0 1.0 (no attribution required; credit shown anyway).
+   from Poly Haven, CC0 1.0 (no attribution required).
    A procedural interior (warm walls, bright curtained window, lamps) is
    PMREM'd instantly as fallback while the HDRI downloads / if it fails /
    when "程序室內光" is chosen, so the room is never unlit. Direct lights
@@ -298,12 +297,10 @@ function setHDRI(id,save=true){
  // guard into downgrading AO: grace period, refreshed when load settles.
  window.__guardGraceUntil=performance.now()+12000;
  if(window.__hdriDD)window.__hdriDD.set(id);
- const credit=$('#hdriCredit');
  if(save)try{localStorage.setItem('cheongsamDisplayRoomHDRI',id);}catch(e){}
  if(id==='off'||!HDRIS[id]){
   scene.environment=proceduralEnvTex;currentBgTex=null;
   balanceLights('procedural');window.__hdriState='procedural';
-  if(credit)credit.textContent='環境光：程序室內光（暖牆 · 窗光 · 線形 LED）';
   applyEnv();return;
  }
  const info=HDRIS[id];
@@ -312,13 +309,11 @@ function setHDRI(id,save=true){
   scene.environment=cached.env;currentBgTex=cached.bg;
   balanceLights('hdri');window.__hdriState=id;
   window.__guardGraceUntil=performance.now()+8000;
-  if(credit)credit.textContent='HDRI：'+info.name+' · '+info.author+' · CC0';
   applyEnv();};
  if(hdriCache.has(id)){useCached(hdriCache.get(id));return;}
  // keep procedural light while downloading
  scene.environment=proceduralEnvTex;currentBgTex=null;balanceLights('procedural');
  window.__hdriState='loading:'+id;
- if(credit)credit.textContent='HDRI 載入中：'+info.name+'（Poly Haven CC0）…';
  applyEnv();
  new HDRLoader().load(info.url,tex=>{
   tex.mapping=THREE.EquirectangularReflectionMapping;
@@ -327,7 +322,6 @@ function setHDRI(id,save=true){
  },undefined,err=>{
   if(token!==hdriToken)return;
   window.__hdriState='error:'+id;
-  if(credit)credit.textContent='HDRI 載入失敗，改用程序室內光（'+info.name+' · Poly Haven CC0）';
   console.warn('HDRI load failed, procedural fallback',err);
  });
 }
@@ -3383,11 +3377,16 @@ function updateUI(){
  $('#roomSub').textContent=school.en+' · Display Room';
  $('#infoName').textContent=school.name;
  $('#infoMeta').textContent=[school.oldName,school.meta].filter(Boolean).join('\n');
- const sp=school.spec;
- const curSw=school.swatches[seasonIdx]||school.swatches[0]||{color:'#7fa8d8',label:'夏季'};
- const curP=uniformParams(curSw.color,curSw.label);
- $('#infoSpec').textContent=['領襟','袖','滾邊','校章'].filter(k=>sp[k]).map(k=>k+'：'+sp[k].replace(/\n/g,'；')).join('\n')
-  +'\n'+(curP.presetName?'人台：設計模擬器模型＋預設「'+curP.presetName+'」':'人台：設計模擬器模型（圖鑑資料參數）');
+ /* Side panel = room guide, not a copy of the atlas card / boards:
+    exhibit index + one history highlight. Uniform
+    specs live on the introduction boards only. */
+ const variants=uniformVariants();
+ const hist=(school.bullets||[]).filter(b=>/年|創校|遷|源|首間|唯一|象徵|傳統|地標|姊妹/.test(b)&&!/領襟|滾邊|綑邊|袖|拉鏈|開衩|底裙|裙長|校章扣/.test(b));
+ const highlight=(hist[hist.length-1]||(school.bullets||[]).slice(-1)[0]||'').trim();
+ $('#infoGuide').textContent=
+  '本室展品：'+variants.length+' 塊介紹板（'+variants.map(v=>v.title).join('、')+'）\n'
+  +'中央人台 · 書桌校刊 · 相簿'+(school.slug==='pooito'?' · 右牆巨型校章':'')+'\n'
+  +(highlight?'歷史一瞥：'+(highlight.length>72?highlight.slice(0,72)+'…':highlight):'');
  if(window.__schoolDD)window.__schoolDD.set(school.slug);
  const url=new URL(location.href);url.searchParams.set('school',school.slug);history.replaceState(null,'',url);
 }

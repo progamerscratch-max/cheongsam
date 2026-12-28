@@ -1979,13 +1979,14 @@ function uniformVariants(){
  const mk=(title,season,im,extra={})=>{
   const sw=school.swatches.find(x=>x.label.includes(season))||school.swatches[0]||{};
   const colorName=extra.color||(sw.label?sw.label.replace(/^(夏季|冬季|全年)[： ]?/,''):'校方未公開');
+  const fabric=extra.fabric||pickSeason(sp['布料'],season);
+  const material=fabric==='校方未公開'?colorName+'（布料校方未公開）':colorName+' · '+fabric;
   return{title,season,im,color:extra.swatch||sw.color||'#7fa8d8',
    rows:[
-    ['顏色',colorName],
     ['袖',extra.sleeve||pickSeason(sp['袖'],season)],
     ['領襟',extra.placket||pickSeason(sp['領襟'],season)],
     ['滾邊',extra.piping||pickSeason(sp['滾邊'],season)],
-    ['布料',extra.fabric||pickSeason(sp['布料'],season)],
+    ['布料',material],
     ['校章',extra.badge||sp['校章']||'校方未公開'],
     ['狀態',extra.status||'現行']]};};
  if(school.slug==='pooito'){
@@ -2057,15 +2058,6 @@ function boardTexture(v){
   }
   // gold divider between photo and description
   g.fillStyle='#c9a45c';g.fillRect(pw,0,6,H);
-  // season chip over photo bottom
-  g.fillStyle='rgba(36,26,18,.88)';
-  const chip=v.season+' · '+v.rows[0][1];
-  g.font='700 38px "Noto Serif TC",serif';
-  const cw=g.measureText(chip).width+88;
-  g.beginPath();g.roundRect(24,H-86,cw,58,29);g.fill();
-  g.fillStyle=v.color;g.beginPath();g.arc(60,H-57,18,0,7);g.fill();
-  g.strokeStyle='#e8cf96';g.lineWidth=3;g.stroke();
-  g.fillStyle='#f3e8d2';g.textAlign='left';g.fillText(chip,92,H-44);
   // description panel (right)
   const dx=pw+56,dw2=W-dx-48;
   g.fillStyle='#241a12';g.fillRect(pw+6,0,W-pw-6,132);
@@ -2084,7 +2076,7 @@ function boardTexture(v){
     badgeImg.width*sc,badgeImg.height*sc);g.restore();
   }
   // info rows: label above value, full description width
-  const rows=v.rows.slice(1);
+  const rows=v.rows;
   let fs=40;
   const measure=()=>{g.font=fs+'px "Noto Serif TC",serif';
    return rows.reduce((a,[k,val])=>a+(fs+8)+wrapText(g,val,dw2).length*(fs+12)+22,0);};

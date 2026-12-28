@@ -545,11 +545,11 @@ const floorMaps=pbrMaps(512,
              +.07*Math.sin((u*9+floorNoise(u*2,v)*2)*Math.PI);
   const knot=Math.max(0,1-Math.hypot(((u*3+plank*.61)%1)-.5,(pv-.5)*.55)*7);
   if(seam<.014||joint>.492)return .06;
-  return grain*.82+.18*floorNoise(u*2,v*2)-knot*.35;},
+  return grain*.82+.18*floorNoise(u*2,v*2)-knot*.08;},
  (h,u,v)=>{const plank=Math.floor(v*6),pv=v*6-plank;
   const seam=Math.min(pv,1-pv),joint=Math.abs(((u+plank*.37)%1)-.5);
   const knot=Math.max(0,1-Math.hypot(((u*3+plank*.61)%1)-.5,(pv-.5)*.55)*7);
-  const tone=[.96,1.04,.99,1.07,.93,1.01][plank]*(.86+.26*h)-knot*.30;
+  const tone=[.96,1.04,.99,1.07,.93,1.01][plank]*(.86+.26*h)-knot*.06;
   if(seam<.014||joint>.492)return[176,142,104];
   return[214*tone,176*tone,130*tone];},
  h=>.74-.26*h,2.6);
@@ -887,7 +887,9 @@ if(fxState.vol){
   gr.addColorStop(0,'rgba(255,220,170,1)');gr.addColorStop(.35,'rgba(255,190,120,.45)');
   gr.addColorStop(1,'rgba(255,176,102,0)');g.fillStyle=gr;g.fillRect(0,0,128,128);
   return new THREE.CanvasTexture(c);})();
- const poolMat=new THREE.MeshBasicMaterial({color:0xffbe78,transparent:true,opacity:.13,
+ /* soft radial falloff (glowDotTex), not a hard-edged disc: the flat
+    circle read as a stain ring on the pale floor at grazing angles */
+ const poolMat=new THREE.MeshBasicMaterial({map:glowDotTex,color:0xffbe78,transparent:true,opacity:.22,
   blending:THREE.AdditiveBlending,depthWrite:false});
  const upTargets=[
   {fx:-1.28,fz:-.22,tx:-.8,ty:1.38,tz:-1.05,inten:12},   // mannequin
@@ -910,7 +912,7 @@ if(fxState.vol){
    opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false}));
   glowSpr.scale.setScalar(.3);glowSpr.position.copy(from).addScaledVector(dir,.05);
   glowSpr.userData.noAO=true;glowSpr.renderOrder=6;room.add(glowSpr);
-  const pool=new THREE.Mesh(new THREE.CircleGeometry(.34,32),poolMat);
+  const pool=new THREE.Mesh(new THREE.PlaneGeometry(.85,.85),poolMat);
   pool.rotation.x=-Math.PI/2;pool.position.set(u.fx,.029,u.fz);
   pool.renderOrder=3;pool.userData.noAO=true;room.add(pool);
   const up=new THREE.SpotLight(0xffc98a,u.inten,6.5,.44,1,1.6);
@@ -2994,10 +2996,13 @@ function simBody(sim,j,mat){
  }
  return g;
 }
-/* soft contact shadow blob */
+/* soft contact shadow blob — kept very faint: at .38 alpha these read
+   as dark dirt stains on the pale floor whenever the object above them
+   was out of frame; real cast shadows do the grounding, this is only
+   a whisper of occlusion right under each piece */
 const contactTex=(()=>{const c=document.createElement('canvas');c.width=c.height=256;
  const g=c.getContext('2d'),gr=g.createRadialGradient(128,128,10,128,128,126);
- gr.addColorStop(0,'rgba(0,0,0,.38)');gr.addColorStop(.6,'rgba(0,0,0,.2)');gr.addColorStop(1,'rgba(0,0,0,0)');
+ gr.addColorStop(0,'rgba(0,0,0,.13)');gr.addColorStop(.55,'rgba(0,0,0,.05)');gr.addColorStop(1,'rgba(0,0,0,0)');
  g.fillStyle=gr;g.fillRect(0,0,256,256);return new THREE.CanvasTexture(c);})();
 const contactMat=new THREE.MeshBasicMaterial({map:contactTex,transparent:true,depthWrite:false});
 contactMat.userData.baseOpacity=1;contactMats.push(contactMat);
@@ -3007,7 +3012,7 @@ function contactShadow(x,z,w,d,y=.025){
 }
 const cornerTex=(()=>{const c=document.createElement('canvas');c.width=2;c.height=128;
  const g=c.getContext('2d'),gr=g.createLinearGradient(0,0,0,128);
- gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(.55,'rgba(0,0,0,.16)');gr.addColorStop(1,'rgba(0,0,0,.5)');
+ gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(.55,'rgba(0,0,0,.09)');gr.addColorStop(1,'rgba(0,0,0,.3)');
  g.fillStyle=gr;g.fillRect(0,0,2,128);return new THREE.CanvasTexture(c);})();
 const cornerMat=new THREE.MeshBasicMaterial({map:cornerTex,transparent:true,depthWrite:false});
 cornerMat.userData.baseOpacity=1;contactMats.push(cornerMat);
@@ -3351,8 +3356,8 @@ function buildScene(){
  const sw=school.swatches[seasonIdx]||school.swatches[0]||{color:'#7fa8d8',label:'夏季'};
  const mannequin=buildFigure({color:sw.color,seasonLabel:sw.label,withBody:true});
  mannequin.position.set(-.8,0,-1.05);mannequin.rotation.y=.32;figureGroup.add(mannequin);
- figureGroup.add(contactShadow(-.8,-1.05,1.15,1.0));
- figureGroup.add(contactShadow(.95,1.5,3.1,1.7));
+ figureGroup.add(contactShadow(-.8,-1.05,.85,.75));
+ figureGroup.add(contactShadow(.95,1.5,2.4,1.25));
  // display uniforms (one per swatch) on stands
  const disp=school.swatches.length?school.swatches:[sw];
  disp.forEach((s,i)=>{
@@ -3360,7 +3365,7 @@ function buildScene(){
    const x=disp.length===1?1.65:(i===0?-2.5:1.65);
    const z=disp.length===1?-1.15:-1.25;
    f.position.set(x,.06,z);f.rotation.y=i===0?.5:-.42;figureGroup.add(f);
-   figureGroup.add(contactShadow(x,z,1.05,.92));
+   figureGroup.add(contactShadow(x,z,.8,.7));
    const labelTex=canvasTex(512,128,(c,W,H)=>{c.fillStyle='#241a12';c.fillRect(0,0,W,H);c.strokeStyle='#c9a45c';c.lineWidth=4;c.strokeRect(8,8,W-16,H-16);c.fillStyle='#e8cf96';c.textAlign='center';c.font='700 52px "Noto Serif TC",serif';c.fillText(s.label,W/2,84);});
    const label=new THREE.Mesh(new THREE.BoxGeometry(.62,.155,.03),[M.woodDark,M.woodDark,M.woodDark,M.woodDark,new THREE.MeshStandardMaterial({map:labelTex,roughness:.6}),M.woodDark]);
    label.position.set(x,.32,z+.42);label.rotation.x=-.28;figureGroup.add(label);

@@ -97,8 +97,6 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 <div class="info">
   <h2 id="infoName"></h2><p id="infoMeta"></p><p id="infoGuide"></p>
   <div class="row">
-    <button id="btnJournal">翻閱校刊</button>
-    <button id="btnAlbum">翻閱相簿</button>
     <button id="btnReset">重置視角</button>
   </div>
 </div>
@@ -1063,7 +1061,7 @@ function buildDeskItems(){
    that bends (curl lags toward the fore-edge, corners lift) instead
    of rotating as a rigid plane. Photos are printed on cream pages
    with white margins and captions, two pages per spread.
-   Click the album (or 翻閱相簿）: camera glides to the desk and the
+   Click the album on the desk: camera glides to the desk and the
    book stays shut on its front cover — it does not auto-open to the
    first inner spread. The reader flips （打開/next, click the cover,
    ArrowRight) to fold the cover open around the spine; click
@@ -1480,7 +1478,7 @@ function albSetKind(kind,volumeYear,coverIndex=null){
    2020/2023; 1957 is embedded) used to be eager <script src> tags totalling
    ~36.5MB for every visitor to any school. Now a volume's script(s)
    load only when that journal is first opened (desk click, deep link
-   ?open=journalYYYY; 翻閱校刊 opens the covers book and needs none).
+   ?open=journalYYYY).
    Loaded volumes stay in memory, so reopening downloads nothing.
    A failed load leaves the room usable and offers a retry. */
 const JOURNAL_FILES={1938:['journal1938-pages-a.js','journal1938-pages-b.js','journal1938-pages-c.js','journal1938-pages-d.js'],1950:['journal1950-pages.js'],1955:['journal1955-pages.js'],
@@ -3815,8 +3813,6 @@ addEventListener('keydown',e=>{
  if(e.key==='ArrowRight')$('#nextPage').click();
  if(e.key==='ArrowLeft')$('#prevPage').click();
 });
-$('#btnJournal').onclick=()=>openBook('journal');
-$('#btnAlbum').onclick=()=>openBook('album');
 $('#albPrev').onclick=()=>flipAlbum(-1);
 $('#albNext').onclick=()=>flipAlbum(1);
 $('#albClose').onclick=()=>closeAlbum3D();

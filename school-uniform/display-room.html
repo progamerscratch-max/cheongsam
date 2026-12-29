@@ -1096,8 +1096,8 @@ function albSpreads(){return Math.max(1,albState.contents.length/2);}
    other schools = their journal text spreads as pages. */
 function journalContents(volumeYear=null){
  const c=[];
- if(school.slug==='pooito'&&(volumeYear===1950||volumeYear===1955||volumeYear===1958||volumeYear===1963||volumeYear===1957||volumeYear===2013||volumeYear===2017||volumeYear===2018||volumeYear===2020||volumeYear===2023)){
-  const book=volumeYear===1950?POOITO_1950_PAGES:volumeYear===1955?POOITO_1955_PAGES:volumeYear===1958?POOITO_1958_PAGES:volumeYear===1963?POOITO_1963_PAGES:volumeYear===1957?POOITO_1957_PAGES:volumeYear===2013?POOITO_2013_PAGES:volumeYear===2017?POOITO_2017_PAGES:volumeYear===2018?POOITO_2018_PAGES:volumeYear===2020?POOITO_2020_PAGES:POOITO_2023_PAGES;
+ if(school.slug==='pooito'&&(volumeYear===1950||volumeYear===1955||volumeYear===1958||volumeYear===1963||volumeYear===1978||volumeYear===1957||volumeYear===2013||volumeYear===2017||volumeYear===2018||volumeYear===2020||volumeYear===2023)){
+  const book=volumeYear===1950?POOITO_1950_PAGES:volumeYear===1955?POOITO_1955_PAGES:volumeYear===1958?POOITO_1958_PAGES:volumeYear===1963?POOITO_1963_PAGES:volumeYear===1978?POOITO_1978_PAGES:volumeYear===1957?POOITO_1957_PAGES:volumeYear===2013?POOITO_2013_PAGES:volumeYear===2017?POOITO_2017_PAGES:volumeYear===2018?POOITO_2018_PAGES:volumeYear===2020?POOITO_2020_PAGES:POOITO_2023_PAGES;
   book.slice(1).forEach(src=>c.push({type:'jimg',src,fit:'stretch'}));
  }else if(school.slug==='pooito'){
   POOITO_JOURNALS.forEach(j=>c.push({type:'jimg',src:j.img,fit:'contain'}));
@@ -1450,7 +1450,7 @@ function albSetKind(kind,volumeYear,coverIndex=null){
  if(journal){
   albumGroup.position.set(.02,.848,.1);albumGroup.rotation.y=-.05;
   albumGroup.scale.setScalar(volumeYear===2013?1.02:1.16); /* square 2013 spread is wider, scale down to fit */
-  const src=school.slug==='pooito'?(volumeYear===1950?POOITO_1950_PAGES[0]:volumeYear===1955?POOITO_1955_PAGES[0]:volumeYear===1958?POOITO_1958_PAGES[0]:volumeYear===1963?POOITO_1963_PAGES[0]:volumeYear===1957?POOITO_1957_PAGES[0]:volumeYear===2013?POOITO_2013_PAGES[0]:volumeYear===2017?POOITO_2017_PAGES[0]:volumeYear===2018?POOITO_2018_PAGES[0]:volumeYear===2020?POOITO_2020_PAGES[0]:volumeYear===2023?POOITO_2023_PAGES[0]:(POOITO_JOURNALS[coverIndex??0]||POOITO_JOURNALS[0]).img):null;
+  const src=school.slug==='pooito'?(volumeYear===1950?POOITO_1950_PAGES[0]:volumeYear===1955?POOITO_1955_PAGES[0]:volumeYear===1958?POOITO_1958_PAGES[0]:volumeYear===1963?POOITO_1963_PAGES[0]:volumeYear===1978?POOITO_1978_PAGES[0]:volumeYear===1957?POOITO_1957_PAGES[0]:volumeYear===2013?POOITO_2013_PAGES[0]:volumeYear===2017?POOITO_2017_PAGES[0]:volumeYear===2018?POOITO_2018_PAGES[0]:volumeYear===2020?POOITO_2020_PAGES[0]:volumeYear===2023?POOITO_2023_PAGES[0]:(POOITO_JOURNALS[coverIndex??0]||POOITO_JOURNALS[0]).img):null;
   const tex=canvasTex(512,683,(c,W,H)=>{
    c.fillStyle='#31456e';c.fillRect(0,0,W,H);
    c.strokeStyle='#c9a45c';c.lineWidth=6;c.strokeRect(26,26,W-52,H-52);
@@ -1459,7 +1459,7 @@ function albSetKind(kind,volumeYear,coverIndex=null){
    const nm=school.name,lines=nm.length>7?[nm.slice(0,Math.ceil(nm.length/2)),nm.slice(Math.ceil(nm.length/2))]:[nm];
    lines.forEach((l,i)=>c.fillText(l,W/2,250+i*72));
    c.font='42px "Noto Serif TC",serif';
-   c.fillText(volumeYear===1950?'校刊 · 1950 五週年':volumeYear===1955?'校刊 · 1955 十週年':volumeYear===1958?'校刊 · 1958 十三週年':volumeYear===1963?'校刊 · 1963 十八週年':volumeYear===1957?'校刊 · 1957 創刊號':volumeYear===2013?'校刊 · 2013 125週年':volumeYear===2017?'校刊 · 2017 129週年':volumeYear===2018?'校刊 · 2018 130週年':volumeYear===2020?'校刊 · 2020 132週年':volumeYear===2023?'校刊 · 2023 135週年':'校刊 · School Journal',W/2,250+lines.length*72+60);
+   c.fillText(volumeYear===1950?'校刊 · 1950 五週年':volumeYear===1955?'校刊 · 1955 十週年':volumeYear===1958?'校刊 · 1958 十三週年':volumeYear===1963?'校刊 · 1963 十八週年':volumeYear===1978?'校刊 · 1978 九十週年':volumeYear===1957?'校刊 · 1957 創刊號':volumeYear===2013?'校刊 · 2013 125週年':volumeYear===2017?'校刊 · 2017 129週年':volumeYear===2018?'校刊 · 2018 130週年':volumeYear===2020?'校刊 · 2020 132週年':volumeYear===2023?'校刊 · 2023 135週年':'校刊 · School Journal',W/2,250+lines.length*72+60);
    c.font='26px serif';c.fillStyle='#c9b8a3';c.fillText('長衫旗袍博物館',W/2,H-84);
    if(src){const im=new Image();im.onload=()=>{c.drawImage(im,0,0,W,H);tex.needsUpdate=true;markSceneDirty();};im.src=src;}});
   albCoverMat.map=tex;albLeatherMat.color.set(0x31456e);
@@ -1475,7 +1475,7 @@ function albSetKind(kind,volumeYear,coverIndex=null){
  markSceneDirty();}
 
 /* ---------- lazy journal page-data loading ----------
-   The 9 external volumes (1950/1955/1958/1963/2013/2017/2018/2020/
+   The 10 external volumes (1950/1955/1958/1963/1978/2013/2017/2018/2020/
    2023; 1957 is embedded) used to be eager <script src> tags totalling
    ~36.5MB for every visitor to any school. Now a volume's script(s)
    load only when that journal is first opened (desk click, deep link
@@ -1484,6 +1484,7 @@ function albSetKind(kind,volumeYear,coverIndex=null){
    A failed load leaves the room usable and offers a retry. */
 const JOURNAL_FILES={1950:['journal1950-pages.js'],1955:['journal1955-pages.js'],
  1958:['journal1958-pages.js'],1963:['journal1963-pages.js'],
+ 1978:['journal1978-pages-a.js','journal1978-pages-b.js'],
  2013:['journal2013-pages.js'],2017:['journal2017-pages.js'],
  2018:['journal2018-pages-a.js','journal2018-pages-b.js'],
  2020:['journal2020-pages.js'],
@@ -1497,6 +1498,7 @@ function assignJournalPages(year){
  const w=window['POOITO_'+year+'_PAGES']||[];
  if(year===1950)POOITO_1950_PAGES=w;else if(year===1955)POOITO_1955_PAGES=w;
  else if(year===1958)POOITO_1958_PAGES=w;else if(year===1963)POOITO_1963_PAGES=w;
+ else if(year===1978)POOITO_1978_PAGES=w;
  else if(year===2013)POOITO_2013_PAGES=w;else if(year===2017)POOITO_2017_PAGES=w;
  else if(year===2018)POOITO_2018_PAGES=w;else if(year===2020)POOITO_2020_PAGES=w;
  else if(year===2023)POOITO_2023_PAGES=w;}
@@ -3651,7 +3653,7 @@ function updateUI(){
  const highlight=(hist[hist.length-1]||(school.bullets||[]).slice(-1)[0]||'').trim();
  $('#infoGuide').textContent=
   '本室展品：'+variants.length+' 塊介紹板（'+variants.map(v=>v.title).join('、')+'）\n'
-  +'中央人台 · 書桌校刊'+(school.slug==='pooito'?'（1938–2023 共 13 冊，1950 五週年全 42 頁、1955 十週年全 66 頁、1958 十三週年全 102 頁、1963 十八週年全 120 頁、1957 創刊號全 24 頁、2013 125週年全 103 頁、2017 129週年全 89 頁、2018 130週年全 144 頁、2020 132週年全 63 頁、2023 135週年全 123 頁）':'')+' · 相簿'+(school.slug==='pooito'?' · 右牆巨型校章':'')+'\n'
+  +'中央人台 · 書桌校刊'+(school.slug==='pooito'?'（1938–2023 共 13 冊，1950 五週年全 42 頁、1955 十週年全 66 頁、1958 十三週年全 102 頁、1963 十八週年全 120 頁、1978 九十週年全 157 頁、1957 創刊號全 24 頁、2013 125週年全 103 頁、2017 129週年全 89 頁、2018 130週年全 144 頁、2020 132週年全 63 頁、2023 135週年全 123 頁）':'')+' · 相簿'+(school.slug==='pooito'?' · 右牆巨型校章':'')+'\n'
   +(highlight?'歷史一瞥：'+(highlight.length>72?highlight.slice(0,72)+'…':highlight):'');
  if(window.__schoolDD)window.__schoolDD.set(school.slug);
  const url=new URL(location.href);url.searchParams.set('school',school.slug);history.replaceState(null,'',url);
@@ -3714,13 +3716,19 @@ let POOITO_1958_PAGES=window.POOITO_1958_PAGES||[]; /* lazy: filled by ensureJou
    600px WebP q58 median-denoised; regenerate with
    journal-src/make_1963_pages.py. Array: [p1..p120]. */
 let POOITO_1963_PAGES=window.POOITO_1963_PAGES||[]; /* lazy: filled by ensureJournalLoaded(1963) on first open */ /* data in journal1963-pages.js (split for GitHub push limit) */
+/* 1978 香港培道中學九十週年紀念特刊: all 157 PDF pages
+   (page 1 front cover, pages 2-156 inner, page 157 back cover;
+   scan widths vary, padded to 0.707 ratio, not stretched),
+   600px WebP q58 median-denoised; regenerate with
+   journal-src/make_1978_pages.py. Array: [p1..p157]. */
+let POOITO_1978_PAGES=window.POOITO_1978_PAGES||[]; /* lazy: filled by ensureJournalLoaded(1978) on first open */ /* data in journal1978-pages-a/b.js (split for GitHub push limit) */
 /* 2013 香港培道中學125週年紀念特刊: all 103 PDF pages, all square
    (page 1 front cover, pages 2-102 inner, page 103 back cover),
    560px WebP q55 via PyMuPDF; regenerate with
    journal-src/make_2013_pages.py. Array: [p1..p103]. */
 let POOITO_2013_PAGES=window.POOITO_2013_PAGES||[]; /* lazy: filled by ensureJournalLoaded(2013) on first open */ /* data in journal2013-pages.js (split for GitHub push limit) */
 function journalPages(volumeYear=null){
- if(school.slug==='pooito'&&(volumeYear===1950||volumeYear===1955||volumeYear===1958||volumeYear===1963||volumeYear===1957||volumeYear===2013||volumeYear===2017||volumeYear===2018||volumeYear===2020||volumeYear===2023)){
+ if(school.slug==='pooito'&&(volumeYear===1950||volumeYear===1955||volumeYear===1958||volumeYear===1963||volumeYear===1978||volumeYear===1957||volumeYear===2013||volumeYear===2017||volumeYear===2018||volumeYear===2020||volumeYear===2023)){
   /* Full book: PDF page 1 is the cover, inner spreads start at
      page 2 (1950: 2-3, ..., 40-41, 42-blank, 21 spreads; 1957: 2-3, ..., 24-blank, 12 spreads; 2017: 2-3, ...,
      88-89, back cover-blank, 45 spreads; 2013: 2-3, ..., 102-103,
@@ -3730,8 +3738,8 @@ function journalPages(volumeYear=null){
      n-1 = PDF page n for 1950/1955/1957/2013/2023; for 2017/2020 index 0 is
      the front cover, then PDF pages 2..end, last index is the
      back cover, so inner item k (1-based) is index k. */
-  const book=volumeYear===1950?POOITO_1950_PAGES:volumeYear===1955?POOITO_1955_PAGES:volumeYear===1958?POOITO_1958_PAGES:volumeYear===1963?POOITO_1963_PAGES:volumeYear===1957?POOITO_1957_PAGES:volumeYear===2013?POOITO_2013_PAGES:volumeYear===2017?POOITO_2017_PAGES:volumeYear===2018?POOITO_2018_PAGES:volumeYear===2020?POOITO_2020_PAGES:POOITO_2023_PAGES;
-  const name=volumeYear===1950?'1950 香港私立培道女子中學五週年紀念特刊':volumeYear===1955?'1955 香港培道女子中學十週年紀念特刊':volumeYear===1958?'1958 香港培道女子中學十三週年紀念特刊':volumeYear===1963?'1963 香港培道女子中學十八週年紀念特刊':volumeYear===1957?'1957 香港培道校刊創刊號':volumeYear===2013?'2013 香港培道中學125週年紀念特刊':volumeYear===2017?'2017 香港培道中學129週年紀念特刊':volumeYear===2018?'2018 香港培道中學130週年紀念特刊':volumeYear===2020?'2020 香港培道中學132週年紀念特刊':'2023 香港培道中學135週年紀念特刊';
+  const book=volumeYear===1950?POOITO_1950_PAGES:volumeYear===1955?POOITO_1955_PAGES:volumeYear===1958?POOITO_1958_PAGES:volumeYear===1963?POOITO_1963_PAGES:volumeYear===1978?POOITO_1978_PAGES:volumeYear===1957?POOITO_1957_PAGES:volumeYear===2013?POOITO_2013_PAGES:volumeYear===2017?POOITO_2017_PAGES:volumeYear===2018?POOITO_2018_PAGES:volumeYear===2020?POOITO_2020_PAGES:POOITO_2023_PAGES;
+  const name=volumeYear===1950?'1950 香港私立培道女子中學五週年紀念特刊':volumeYear===1955?'1955 香港培道女子中學十週年紀念特刊':volumeYear===1958?'1958 香港培道女子中學十三週年紀念特刊':volumeYear===1963?'1963 香港培道女子中學十八週年紀念特刊':volumeYear===1978?'1978 香港培道中學九十週年紀念特刊':volumeYear===1957?'1957 香港培道校刊創刊號':volumeYear===2013?'2013 香港培道中學125週年紀念特刊':volumeYear===2017?'2017 香港培道中學129週年紀念特刊':volumeYear===2018?'2018 香港培道中學130週年紀念特刊':volumeYear===2020?'2020 香港培道中學132週年紀念特刊':'2023 香港培道中學135週年紀念特刊';
   const fig=k=>`<figure><img src="${book[k]}" alt="${name}第 ${k+1} 頁"></figure>`;
   const p=[];
   for(let k=1;k<book.length;k+=2)p.push({img:true,l:fig(k),r:k+1<book.length?fig(k+1):'<div class="endpaper"></div>'});
@@ -3832,7 +3840,7 @@ canvas.addEventListener('pointerup',e=>{
    else if(albState.mode==='closed')openAlbum3D();}
  else if(action==='hugebadge'){
    camera.position.set(.55,2.15,-.6);controls.target.set(4.45,2.15,-.6);}
- else if(action==='journal'&&journalIndex!=null&&POOITO_JOURNALS[journalIndex]&&(POOITO_JOURNALS[journalIndex].y===1950||POOITO_JOURNALS[journalIndex].y===1955||POOITO_JOURNALS[journalIndex].y===1958||POOITO_JOURNALS[journalIndex].y===1963||POOITO_JOURNALS[journalIndex].y===1957||POOITO_JOURNALS[journalIndex].y===2013||POOITO_JOURNALS[journalIndex].y===2017||POOITO_JOURNALS[journalIndex].y===2018||POOITO_JOURNALS[journalIndex].y===2020||POOITO_JOURNALS[journalIndex].y===2023))openBook(action,0,POOITO_JOURNALS[journalIndex].y);
+ else if(action==='journal'&&journalIndex!=null&&POOITO_JOURNALS[journalIndex]&&(POOITO_JOURNALS[journalIndex].y===1950||POOITO_JOURNALS[journalIndex].y===1955||POOITO_JOURNALS[journalIndex].y===1958||POOITO_JOURNALS[journalIndex].y===1963||POOITO_JOURNALS[journalIndex].y===1978||POOITO_JOURNALS[journalIndex].y===1957||POOITO_JOURNALS[journalIndex].y===2013||POOITO_JOURNALS[journalIndex].y===2017||POOITO_JOURNALS[journalIndex].y===2018||POOITO_JOURNALS[journalIndex].y===2020||POOITO_JOURNALS[journalIndex].y===2023))openBook(action,0,POOITO_JOURNALS[journalIndex].y);
  else if(action==='journal')openBook(action,journalIndex==null?0:Math.floor(journalIndex/2),null,journalIndex);
  else if(action==='uniform')openBook('journal');
  else if(action==='board'){
@@ -4006,6 +4014,7 @@ else if(params.get('open')==='journal1950')openReader3D('journal',Math.max(0,+pa
 else if(params.get('open')==='journal1955')openReader3D('journal',Math.max(0,+params.get('page')||0),1955,true,params.get('flip')!=null?Math.min(1,Math.max(0,parseFloat(params.get('flip'))||0)):null);
 else if(params.get('open')==='journal1958')openReader3D('journal',Math.max(0,+params.get('page')||0),1958,true,params.get('flip')!=null?Math.min(1,Math.max(0,parseFloat(params.get('flip'))||0)):null);
 else if(params.get('open')==='journal1963')openReader3D('journal',Math.max(0,+params.get('page')||0),1963,true,params.get('flip')!=null?Math.min(1,Math.max(0,parseFloat(params.get('flip'))||0)):null);
+else if(params.get('open')==='journal1978')openReader3D('journal',Math.max(0,+params.get('page')||0),1978,true,params.get('flip')!=null?Math.min(1,Math.max(0,parseFloat(params.get('flip'))||0)):null);
 else if(params.get('open')==='journal1957')openReader3D('journal',Math.max(0,+params.get('page')||0),1957,true,params.get('flip')!=null?Math.min(1,Math.max(0,parseFloat(params.get('flip'))||0)):null);
 else if(params.get('open')==='journal2013')openReader3D('journal',Math.max(0,+params.get('page')||0),2013,true,params.get('flip')!=null?Math.min(1,Math.max(0,parseFloat(params.get('flip'))||0)):null);
 else if(params.get('open')==='journal2017')openReader3D('journal',Math.max(0,+params.get('page')||0),2017,true,params.get('flip')!=null?Math.min(1,Math.max(0,parseFloat(params.get('flip'))||0)):null);

@@ -3655,7 +3655,7 @@ function updateUI(){
  const highlight=(hist[hist.length-1]||(school.bullets||[]).slice(-1)[0]||'').trim();
  $('#infoGuide').textContent=
   '本室展品：'+variants.length+' 塊介紹板（'+variants.map(v=>v.title).join('、')+'）\n'
-  +'中央人台 · 書桌校刊'+(school.slug==='pooito'?'（1938–2023 共 13 冊，1938 五十週年全 332 頁、1950 五週年全 42 頁、1955 十週年全 66 頁、1958 十三週年全 102 頁、1963 十八週年全 120 頁、1978 九十週年全 157 頁、1957 創刊號全 24 頁、2013 125週年全 103 頁、2017 129週年全 89 頁、2018 130週年全 144 頁、2019 131週年全 84 頁、2020 132週年全 63 頁、2023 135週年全 123 頁）':'')+' · 相簿'+(school.slug==='pooito'?' · 右牆巨型校章':'')+'\n'
+  +'中央人台 · 書桌校刊 · 相簿'+(school.slug==='pooito'?' · 右牆巨型校章':'')+'\n'
   +(highlight?'歷史一瞥：'+(highlight.length>72?highlight.slice(0,72)+'…':highlight):'');
  if(window.__schoolDD)window.__schoolDD.set(school.slug);
  const url=new URL(location.href);url.searchParams.set('school',school.slug);history.replaceState(null,'',url);

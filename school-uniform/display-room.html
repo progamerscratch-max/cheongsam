@@ -1060,11 +1060,14 @@ function buildDeskItems(){
    that bends (curl lags toward the fore-edge, corners lift) instead
    of rotating as a rigid plane. Photos are printed on cream pages
    with white margins and captions, two pages per spread.
-   Click the album (or 翻閱相簿）: camera glides to the desk, the front
-   cover folds open around the spine; click right/left page, use the
-   bar or arrow keys to flip; 合上 folds the cover shut again. */
+   Click the album (or 翻閱相簿）: camera glides to the desk and the
+   book stays shut on its front cover — it does not auto-open to the
+   first inner spread. The reader flips （打開/next, click the cover,
+   ArrowRight) to fold the cover open around the spine; click
+   right/left page, use the bar or arrow keys to flip, 上一頁 from
+   the first spread returns to the cover; 合上 leaves the reader. */
 const ALB={W:.54,D:.72,stack:.056};
-const albState={mode:'closed',spread:0,anim:null,flipDir:0,frozen:false,kind:'album',volumeYear:null,
+const albState={mode:'closed',spread:0,anim:null,flipDir:0,frozen:false,kind:'album',volumeYear:null,atCover:true,
  contents:[],texCache:new Map(),savedCam:null,savedTgt:null};
 let albumGroup=null,albInner=null,albCoverPivot=null,albLeftStack=null,albRightStack=null,
  albLeftPage=null,albRightPage=null,albLeafF=null,albLeafB=null,albSpine=null,
@@ -1077,12 +1080,14 @@ function albContents(){
  return c;}
 function albSpreads(){return Math.max(1,albState.contents.length/2);}
 /* Journal reader contents: same folding 3D book as the album.
-   Pooi To 1957 = all 24 page images; Pooi To covers = 13 covers +
-   endpaper; other schools = their journal text spreads as pages. */
+   Pooi To 1957: PDF page 1 is the staying front cover, so inner
+   contents are pages 2-24 (spreads 2-3, 4-5, ..., 24-blank; no
+   duplicate cover inside); Pooi To covers = 13 covers + endpaper;
+   other schools = their journal text spreads as pages. */
 function journalContents(volumeYear=null){
  const c=[];
  if(school.slug==='pooito'&&volumeYear===1957){
-  POOITO_1957_PAGES.forEach(src=>c.push({type:'jimg',src,fit:'stretch'}));
+  POOITO_1957_PAGES.slice(1).forEach(src=>c.push({type:'jimg',src,fit:'stretch'}));
  }else if(school.slug==='pooito'){
   POOITO_JOURNALS.forEach(j=>c.push({type:'jimg',src:j.img,fit:'contain'}));
   c.push({type:'jend'});
@@ -1382,8 +1387,12 @@ function albApplySpread(spread,coverOpen){
  albLeftPage.material=albPageMat(spread*2);
  albRightPage.material=albPageMat(spread*2+1);
  const bar=$('#albumBar');
- if(bar){$('#albPageNo').textContent=(spread+1)+' / '+albSpreads();
-  $('#albPrev').disabled=spread<=0;$('#albNext').disabled=spread>=albSpreads()-1;}}
+ if(bar){const atCover=albState.atCover;
+  $('#albPageNo').textContent=atCover?'封面':(spread+1)+' / '+albSpreads();
+  $('#albPrev').disabled=atCover;
+  $('#albPrev').textContent=(!atCover&&spread<=0)?'← 封面':'← 上一頁';
+  $('#albNext').disabled=!atCover&&spread>=albSpreads()-1;
+  $('#albNext').textContent=atCover?'打開 →':'下一頁 →';}}
 function albSetCover(open01){
  const e=open01*open01*(3-2*open01);
  /* spine roll sinks and flattens into the centre gutter as the book
@@ -1402,7 +1411,7 @@ function albCamTarget(){
 function albTween(dur,onUpdate,onDone){
  albState.anim={t0:performance.now(),dur,onUpdate,onDone};}
 const easeIO=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
-function albSetKind(kind,volumeYear){
+function albSetKind(kind,volumeYear,coverIndex=null){
  albState.kind=kind;albState.volumeYear=volumeYear;
  const journal=kind!=='album';
  albState.contents=journal?journalContents(volumeYear):albContents();
@@ -1412,7 +1421,7 @@ function albSetKind(kind,volumeYear){
  if(journal){
   albumGroup.position.set(.02,.848,.1);albumGroup.rotation.y=-.05;
   albumGroup.scale.setScalar(1.16);
-  const src=school.slug==='pooito'?(volumeYear===1957?POOITO_1957_PAGES[0]:POOITO_JOURNALS[POOITO_JOURNALS.length-1].img):null;
+  const src=school.slug==='pooito'?(volumeYear===1957?POOITO_1957_PAGES[0]:(POOITO_JOURNALS[coverIndex??0]||POOITO_JOURNALS[0]).img):null;
   const tex=canvasTex(512,683,(c,W,H)=>{
    c.fillStyle='#31456e';c.fillRect(0,0,W,H);
    c.strokeStyle='#c9a45c';c.lineWidth=6;c.strokeRect(26,26,W-52,H-52);
@@ -1437,21 +1446,29 @@ function albSetKind(kind,volumeYear){
  $('#albClose').textContent=journal?'合上校刊 ✕':'合上相簿 ✕';
  $('#albumBar').setAttribute('aria-label',journal?'校刊翻頁':'相簿翻頁');
  markSceneDirty();}
-function openReader3D(kind,startSpread=0,volumeYear=null,instant=false,freezeFlip=null){
- if(!albumGroup||albState.mode==='open'||albState.mode==='opening')return;
- albSetKind(kind,volumeYear);
+function openReader3D(kind,startSpread=0,volumeYear=null,instant=false,freezeFlip=null,coverIndex=null){
+ if(!albumGroup||albState.mode==='open'||albState.mode==='opening'||albState.mode==='flipping')return;
+ albSetKind(kind,volumeYear,coverIndex);
  albState.mode='opening';
  albState.spread=Math.max(0,Math.min(albSpreads()-1,startSpread));
+ /* stay on the front cover: opening the reader only glides the
+    camera to the desk, the cover does not auto-fold to the first
+    inner spread. The reader flips to open it. (freezeFlip is a
+    screenshot deep-link that needs an open, mid-flip book.) */
+ albState.atCover=freezeFlip==null;
  $('#albumBar').classList.add('open');
  albState.savedCam=camera.position.clone();albState.savedTgt=controls.target.clone();
  const tgt=albCamTarget();tgt.y+=.05;
  tgt.x-=.14;const camPos=tgt.clone().add(new THREE.Vector3(.05,1.42,1.66));
  const c0=camera.position.clone(),t0v=controls.target.clone();
  const step=k=>{camera.position.lerpVectors(c0,camPos,easeIO(k));
-  controls.target.lerpVectors(t0v,tgt,easeIO(k));albSetCover(k);};
- if(instant){step(1);albState.mode='open';albApplySpread(albState.spread,1);markSceneDirty();
+  controls.target.lerpVectors(t0v,tgt,easeIO(k));
+  albSetCover(albState.atCover?0:k);};
+ if(instant){step(1);albState.mode='open';
+  albApplySpread(albState.spread,albState.atCover?0:1);markSceneDirty();
   if(freezeFlip!=null)flipAlbum(1,freezeFlip);return;}
- albTween(1500,step,()=>{albState.mode='open';albApplySpread(albState.spread,1);});}
+ albTween(1200,step,()=>{albState.mode='open';
+  albApplySpread(albState.spread,albState.atCover?0:1);});}
 function openAlbum3D(instant){openReader3D('album',0,null,instant);}
 function closeAlbum3D(instant){
  if(!albumGroup||albState.mode==='closed'||albState.mode==='closing')return;
@@ -1459,14 +1476,30 @@ function closeAlbum3D(instant){
  const c0=camera.position.clone(),t0v=controls.target.clone();
  const c1=albState.savedCam||CAM0,t1=albState.savedTgt||TGT0;
  const step=k=>{camera.position.lerpVectors(c0,c1,easeIO(k));
-  controls.target.lerpVectors(t0v,t1,easeIO(k));albSetCover(1-k);};
- const done=()=>{albState.mode='closed';albState.spread=0;albSetCover(0);
+  controls.target.lerpVectors(t0v,t1,easeIO(k));
+  albSetCover(albState.atCover?0:1-k);};
+ const done=()=>{albState.mode='closed';albState.spread=0;albState.atCover=true;albSetCover(0);
   $('#albumBar').classList.remove('open');
   if(albState.kind!=='album')albSetKind('album',null);albApplySpread(0,0);};
  if(instant){step(1);done();markSceneDirty();return;}
  albTween(1300,step,done);}
 function flipAlbum(dir,freezeAt){
  if(albState.mode!=='open')return;
+ if(albState.atCover){
+  if(dir<0)return;
+  /* flip from the cover: fold it open to the current spread */
+  albState.atCover=false;albState.mode='flipping';albState.flipDir=1;
+  const step=k=>albSetCover(easeIO(k));
+  if(freezeAt!=null){step(freezeAt);albState.frozen=true;markSceneDirty();return;}
+  albTween(950,step,()=>{albState.mode='open';albApplySpread(albState.spread,1);});
+  albApplySpread(albState.spread,0);return;}
+ if(dir<0&&albState.spread<=0){
+  /* flip back past the first spread: fold shut onto the cover */
+  albState.atCover=true;albState.mode='flipping';albState.flipDir=-1;
+  const step=k=>albSetCover(1-easeIO(k));
+  if(freezeAt!=null){step(freezeAt);albState.frozen=true;markSceneDirty();return;}
+  albTween(950,step,()=>{albState.mode='open';albApplySpread(albState.spread,0);});
+  albApplySpread(albState.spread,1);return;}
  const from=albState.spread,to=from+dir;
  if(to<0||to>=albSpreads())return;
  albState.mode='flipping';albState.flipDir=dir;
@@ -3530,11 +3563,12 @@ const POOITO_1957_PAGES=["data:image/webp;base64,UklGRqhiAABXRUJQVlA4IJxiAADQsQK
 const JOURNAL_DRIVE='https://drive.google.com/file/d/1dtyAMLQPqd0Lhb1IbcsH6IDJd_j9V7Gm/view?usp=sharing';
 function journalPages(volumeYear=null){
  if(school.slug==='pooito'&&volumeYear===1957){
-  /* Full 1957 book: all 24 pages, both pages of every spread are
-     page images (12 spreads), widths follow each page's ratio. */
+  /* Full 1957 book: PDF page 1 is the cover, inner spreads start
+     at page 2 (2-3, 4-5, ..., 24-blank; 12 spreads), widths
+     follow each page's ratio. */
   const fig=n=>`<figure><img src="${POOITO_1957_PAGES[n-1]}" alt="1957 香港培道校刊創刊號第 ${n} 頁"></figure>`;
   const p=[];
-  for(let i=1;i<=POOITO_1957_PAGES.length;i+=2)p.push({img:true,l:fig(i),r:fig(i+1)});
+  for(let i=2;i<=POOITO_1957_PAGES.length;i+=2)p.push({img:true,l:fig(i),r:i+1<=POOITO_1957_PAGES.length?fig(i+1):'<div class="endpaper"></div>'});
   return p;
  }
  if(school.slug==='pooito'){
@@ -3567,11 +3601,12 @@ function albumPages(){
    l:`<figure style="margin:0"><img src="${im.src}" alt="${im.alt||im.caption}"><figcaption>${im.caption}</figcaption></figure>`,
    r:`<b>${im.caption}</b>\n\n${im.alt||''}\n\n<span style="color:#6d5a43">${school.name} · 相簿</span>`}));
 }
-function openBook(kind,startPage=0,volumeYear=null){
- /* 校刊 folds exactly like the 相簿: same 3D book, cover folds open,
-    curved pages, bending flip leaf (no flat overlay) */
+function openBook(kind,startPage=0,volumeYear=null,coverIndex=null){
+ /* 校刊 folds exactly like the 相簿: same 3D book, stays on its
+    cover until the reader flips it open, curved pages, bending
+    flip leaf (no flat overlay) */
  if(kind==='album'){openAlbum3D();return;}
- openReader3D('journal',startPage,volumeYear);
+ openReader3D('journal',startPage,volumeYear,false,null,coverIndex);
 }
 function renderPage(){
  const p=pages[pageIdx]||{l:'',r:''};
@@ -3617,7 +3652,7 @@ canvas.addEventListener('pointerup',e=>{
    let o=hits.length?hits[0].object:null,act=o&&o.userData.action;
    while(o&&o.parent&&act==null){o=o.parent;act=o.userData.action;}
    if(act==='album'){const lp=albumGroup.worldToLocal(hits[0].point.clone());
-     flipAlbum(lp.x>=0?1:-1);}
+     flipAlbum(albState.atCover?1:(lp.x>=0?1:-1));}
    else closeAlbum3D();
    return;}
  if(!hits.length)return;
@@ -3628,12 +3663,12 @@ canvas.addEventListener('pointerup',e=>{
  if(action==='album'){
    if(albState.mode==='open'){
      const lp=albumGroup.worldToLocal(hits[0].point.clone());
-     flipAlbum(lp.x>=0?1:-1);}
+     flipAlbum(albState.atCover?1:(lp.x>=0?1:-1));}
    else if(albState.mode==='closed')openAlbum3D();}
  else if(action==='hugebadge'){
    camera.position.set(.55,2.15,-.6);controls.target.set(4.45,2.15,-.6);}
  else if(action==='journal'&&journalIndex!=null&&POOITO_JOURNALS[journalIndex]&&POOITO_JOURNALS[journalIndex].y===1957)openBook(action,0,1957);
- else if(action==='journal')openBook(action,journalIndex==null?0:Math.floor(journalIndex/2));
+ else if(action==='journal')openBook(action,journalIndex==null?0:Math.floor(journalIndex/2),null,journalIndex);
  else if(action==='uniform')openBook('journal');
  else if(action==='board'){
    const wp=new THREE.Vector3();o.getWorldPosition(wp);
@@ -3699,7 +3734,7 @@ function moveBlocked(e){
  if(t&&t.closest&&t.closest('input,textarea,select,[contenteditable]'))return true;
  if(document.querySelector('.dd.open'))return true;
  if($('#overlay').classList.contains('open'))return true;
- if(albState.mode==='open'||albState.mode==='flipping')return true;
+ if(albState.mode==='open'||albState.mode==='flipping'||albState.mode==='opening'||albState.mode==='closing')return true;
  return false;}
 addEventListener('keydown',e=>{
  const dir=MOVE_CODES[e.code];if(!dir||moveBlocked(e))return;
@@ -3798,8 +3833,10 @@ let _lastRenderT=0,_lastRenderVer=-1,_lastRenderAspect=0,_lastRenderPos=null,_la
 animate();
 // screenshot / deep-link helpers: ?school=pooito&open=album&view=side
 if(params.get('open')==='album'){openAlbum3D(true);
- if(params.get('albumPage')){albState.spread=Math.min(albSpreads()-1,Math.max(0,+params.get('albumPage')||0));albApplySpread(albState.spread,1);}
- if(params.get('albumFlip')!=null)flipAlbum(1,Math.min(1,Math.max(0,parseFloat(params.get('albumFlip'))||0)));}
+ if(params.get('albumPage')){albState.spread=Math.min(albSpreads()-1,Math.max(0,+params.get('albumPage')||0));
+  albApplySpread(albState.spread,albState.atCover?0:1);}
+ if(params.get('albumFlip')!=null){albState.atCover=false;albSetCover(1);
+  flipAlbum(1,Math.min(1,Math.max(0,parseFloat(params.get('albumFlip'))||0)));}}
 else if(params.get('open')==='journal1957')openReader3D('journal',Math.max(0,+params.get('page')||0),1957,true,params.get('flip')!=null?Math.min(1,Math.max(0,parseFloat(params.get('flip'))||0)):null);
 else if(params.get('open')==='journal')openReader3D('journal',Math.max(0,+params.get('page')||0),null,true,params.get('flip')!=null?Math.min(1,Math.max(0,parseFloat(params.get('flip'))||0)):null);
 else if(params.get('open'))openBook('journal');

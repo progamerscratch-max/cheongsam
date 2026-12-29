@@ -1204,12 +1204,22 @@ function albPageMat(idx){
 const ALB_GUTTER_Y=.034;
 let albCurve=0; /* 0 closed (flat under cover) -> 1 open (full curve) */
 function albSmooth(a,b,x){const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);}
-function albPageY(u,thick,edge=0){
+function albPageY(u,thick,edge=0,flat=0){
+ /* flat 0..1: while a leaf is folding over this side, the page
+    behind it is still pressed into the page block, so its dome is
+    flattened and dropped instead of bulging up into the leaf
+    (下一頁凸起透出: at a thick stack the full dome stood up to
+    ~3.5mm proud of the early/late leaf and the next page's photo/
+    text showed through it). flat follows the leaf's proximity to
+    this side (cos^2 in flipAlbum), so the revealed page domes back
+    up as the leaf clears it; at rest flat=0, profile unchanged. */
  const top=.016+thick;
- const valley=ALB_GUTTER_Y+(top+.014-ALB_GUTTER_Y)*albSmooth(0,.30,u);
- const dome=top+.027*Math.pow(Math.sin(Math.PI*Math.min(1,Math.max(0,(u-.035)/.965))),1.12)-.004*u;
+ const valley=ALB_GUTTER_Y+(top+.014-ALB_GUTTER_Y)*albSmooth(0,.30,u)*(1-.45*flat)
+  -.004*flat*albSmooth(0,.30,u);
+ const dome=top+(.027*Math.pow(Math.sin(Math.PI*Math.min(1,Math.max(0,(u-.035)/.965))),1.12)-.004*u)*(1-.62*flat)
+  -.004*flat;
  const w=albSmooth(.015,.36,u);
- const curved=valley*(1-w)+dome*w+.007*Math.pow(edge,3)*(.2+.8*u);
+ const curved=valley*(1-w)+dome*w+.007*Math.pow(edge,3)*(.2+.8*u)*(1-.6*flat);
  return (top-.002)+(curved-(top-.002))*albCurve;}
 function albPageX(side,u){return side*(u*ALB.W-.014*Math.sin(Math.PI*u));}
 function albStaticGeo(side){
@@ -1223,11 +1233,11 @@ function albStaticGeo(side){
  g.setAttribute('position',new THREE.BufferAttribute(pos,3));
  g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
  g.setIndex(idx);g.userData={SX,SZ,side};return g;}
-function albUpdateStaticPage(mesh,thick){
+function albUpdateStaticPage(mesh,thick,flat=0){
  const {SX,SZ,side}=mesh.geometry.userData,p=mesh.geometry.attributes.position;
  for(let j=0;j<=SZ;j++)for(let i=0;i<=SX;i++){
   const u=i/SX,v=j/SZ,edge=Math.abs(v*2-1);
-  p.setXYZ(j*(SX+1)+i,albPageX(side,u),albPageY(u,thick,edge),(v-.5)*ALB.D);}
+  p.setXYZ(j*(SX+1)+i,albPageX(side,u),albPageY(u,thick,edge,flat),(v-.5)*ALB.D);}
  p.needsUpdate=true;mesh.geometry.computeVertexNormals();
  mesh.geometry.computeBoundingSphere();}
 /* flipping leaf grid; positions rewritten each frame with curl */
@@ -1257,6 +1267,13 @@ function albLeafPose(theta,tRight,tLeft){
   x+=Math.cos(phi)*ds;y+=Math.sin(phi)*ds;}
  const side=theta<=Math.PI/2?1:-1,tT=side>0?tRight:tLeft;
  const wEnd=Math.pow(Math.abs(Math.cos(theta)),4),lift=Math.sin(theta);
+ /* separation lift: the leaf peels with an air gap over the page
+    behind instead of lying coincident on its dome (coincident
+    surfaces z-fight and the next page shows through). Fast onset
+    (sin^.4) so even the first degrees clear, growing toward the
+    fore-edge whose curl-lagged tip droops lowest; zero at both
+    endpoints, where the leaf swaps with the static page. */
+ const sep=.009*Math.pow(Math.max(0,lift),.4);
  for(const [mesh,off] of[[albLeafF,.0013],[albLeafB,-.0013]]){
   if(!mesh)continue;
   const p=mesh.geometry.attributes.position;
@@ -1272,7 +1289,8 @@ function albLeafPose(theta,tRight,tLeft){
    nx=nx*(1-wEnd)+(tnx/tnl)*wEnd;ny=ny*(1-wEnd)+(tny/tnl)*wEnd;
    const nl=Math.hypot(nx,ny)||1;nx/=nl;ny/=nl;
    const bx=cx*(1-wEnd)+albPageX(side,u)*wEnd;
-   const by=(cy+.04*lift*u*u*Math.pow(edge,3))*(1-wEnd)+albPageY(u,tT,edge)*wEnd;
+   const by=(cy+.04*lift*u*u*Math.pow(edge,3))*(1-wEnd)+albPageY(u,tT,edge)*wEnd
+    +sep*(.25+.75*Math.pow(u,.7));
    p.setXYZ(j*(SX+1)+i,bx+nx*off,by+ny*off,
     (v-.5)*ALB.D*(1-.04*lift*u*u*(1-wEnd)));}
   p.needsUpdate=true;mesh.geometry.computeVertexNormals();
@@ -1308,12 +1326,12 @@ function albStackGeo(side){
  g.setIndex(idx);
  g.addGroup(0,topIdxCount,0);g.addGroup(topIdxCount,idx.length-topIdxCount,1);
  g.userData={SX,SZ,side,walls};return g;}
-function albUpdateStack(mesh,thick){
+function albUpdateStack(mesh,thick,flat=0){
  const {SX,SZ,side,walls}=mesh.geometry.userData;
  const p=mesh.geometry.attributes.position,uv=mesh.geometry.attributes.uv;
  const pt=(u,v)=>{
   const edge=Math.abs(v*2-1);
-  return[albPageX(side,u)-side*.004*u,albPageY(u,thick,edge)-.0035,(v-.5)*(ALB.D-.01)];};
+  return[albPageX(side,u)-side*.004*u,albPageY(u,thick,edge,flat)-.0035,(v-.5)*(ALB.D-.01)];};
  for(let j=0;j<=SZ;j++)for(let i=0;i<=SX;i++){
   const [x,y,z]=pt(i/SX,j/SZ);p.setXYZ(j*(SX+1)+i,x,y,z);}
  const topN=(SX+1)*(SZ+1);
@@ -1606,9 +1624,13 @@ function flipAlbum(dir,freezeAt){
      leaf is leaving, the origin page on the side it lands on */
   const th={left:thFrom.left+(thTo.left-thFrom.left)*k,
             right:thFrom.right+(thTo.right-thFrom.right)*k};
-  albUpdateStack(albLeftStack,th.left);albUpdateStack(albRightStack,th.right);
-  albUpdateStaticPage(albLeftPage,th.left);
-  albUpdateStaticPage(albRightPage,th.right);
+  /* page behind the leaf stays pressed flat in the block while the
+     leaf is over its side, doming back up as the leaf clears it */
+  const flatL=Math.pow(Math.max(0,-Math.cos(theta)),2);
+  const flatR=Math.pow(Math.max(0,Math.cos(theta)),2);
+  albUpdateStack(albLeftStack,th.left,flatL);albUpdateStack(albRightStack,th.right,flatR);
+  albUpdateStaticPage(albLeftPage,th.left,flatL);
+  albUpdateStaticPage(albRightPage,th.right,flatR);
   albLeftPage.material=albPageMat((dir>0?from:to)*2);
   albRightPage.material=albPageMat((dir>0?to:from)*2+1);};
  if(freezeAt!=null){step(freezeAt);albState.frozen=true;markSceneDirty();return;}

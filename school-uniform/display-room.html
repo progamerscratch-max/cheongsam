@@ -3023,6 +3023,8 @@ function frogMesh(S,colorOverride){
 }
 function simAccessories(sim,cloth,pipeMat){
  const{S,yy}=sim,g=new THREE.Group();
+ const schoolFrogCol=S.placket==='slantWhiteFrogBackZip'?'#f4f4ee':
+  S.placket==='slantNavyFrogBackZip'?'#16265c':null;
  const pipeOn=S.pipingEdge!=='none';
  const pipeR=.00042*S.pipingW*(S.pipingEdge==='thick'?1:.5);
  /* neckline yoke bridging collar base ring to garment top edge */
@@ -3075,10 +3077,32 @@ function simAccessories(sim,cloth,pipeMat){
   if(S.collarPiping&&pipeOn&&pipeMat){
    const pts=[];for(let c=0;c<cols;c++){const i=c*3+2;pts.push([pos[i*3],pos[i*3+1],pos[i*3+2]]);}
    const t=simTube(pts,pipeR*.9,pipeMat,true);if(t)g.add(t);}}
+ /* throat filler (new Pooi To summer/winter): cloth panel filling the
+    front notch between collar base and garment top edge, so no lining /
+    stand torso shows through under the throat frog. Top edge tucks under
+    the collar band, bottom edge overlaps the garment chest. */
+ if(schoolFrogCol){const colsF=28,rowsF=8,neckR=S.neck/100/(2*Math.PI);
+  const posF=[],uvF=[],idxF=[];
+  for(let rI=0;rI<=rowsF;rI++){const t=rI/rowsF;
+   for(let c=0;c<=colsF;c++){const th=-.46+.92*c/colsF;
+    const rC=neckR*1.04+.004;
+    const top=[rC*1.14*Math.sin(th),yy.neck-.046,rC*.9*Math.cos(th)];
+    const bot=sim.surf(th,yy.shoulder-.075,.0035);
+    const bulge=Math.sin(t*Math.PI)*.004;
+    posF.push(top[0]+(bot[0]-top[0])*t+Math.sin(th)*bulge,
+     top[1]+(bot[1]-top[1])*t,
+     top[2]+(bot[2]-top[2])*t+Math.cos(th)*bulge);
+    uvF.push(c/colsF*.42,t*.2);}}
+  for(let rI=0;rI<rowsF;rI++)for(let c=0;c<colsF;c++){
+   const a=rI*(colsF+1)+c,b=a+1,d=a+colsF+1,e=d+1;idxF.push(a,b,d,b,e,d);}
+  const gF=new THREE.BufferGeometry();
+  gF.setAttribute('position',new THREE.Float32BufferAttribute(posF,3));
+  gF.setAttribute('uv',new THREE.Float32BufferAttribute(uvF,2));
+  gF.setIndex(idxF);gF.computeVertexNormals();
+  const filler=new THREE.Mesh(gF,cloth);filler.castShadow=true;
+  filler.renderOrder=2;g.add(filler);}
  /* placket piping / seam */
  const path=placketPath(sim),rows=+S.pipingRows;
- const schoolFrogCol=S.placket==='slantWhiteFrogBackZip'?'#f4f4ee':
-  S.placket==='slantNavyFrogBackZip'?'#16265c':null;
  if(path.length&&rows>0&&pipeOn&&pipeMat){
   for(let r=0;r<rows;r++){const off=(r-(rows-1)/2)*.045+(S.pipingOffset||0);
    const spline=new THREE.CatmullRomCurve3(path.map(([t,y])=>new THREE.Vector3(t,y,0)));
@@ -3387,11 +3411,11 @@ function buildFigure({color,seasonLabel,withBody=true,scale=1,params=null}){
   g.add(cyl(.052,.052,.02,M.brass,0,yy.neck+.09,0,24));
   const finial=new THREE.Mesh(new THREE.SphereGeometry(.024,18,12),M.brass);
   finial.position.y=yy.neck+.125;finial.castShadow=true;g.add(finial);
-  g.add(cyl(.02,.02,.62,M.iron,0,.31,-.01,14));
-  for(let i=0;i<3;i++){const a=i/3*Math.PI*2+.5;
-   const leg=cyl(.013,.013,.42,M.iron,Math.sin(a)*.16,.09,Math.cos(a)*.16-.01,10);
-   leg.rotation.set(Math.cos(a)*.72,0,-Math.sin(a)*.72);g.add(leg);}
-  g.add(cyl(.34,.38,.045,M.woodDark,0,.025,-.01,40));
+  /* centre pole into a round floor base only — no tripod stick legs.
+     Stand groups sit at y=.06 scale .92, so base bottom local -.0605
+     lands on the floor (world y~.004) instead of hovering. */
+  g.add(cyl(.02,.02,.68,M.iron,0,.28,-.01,14));
+  g.add(cyl(.34,.38,.045,M.woodDark,0,-.038,-.01,40));
  }
  /* badge at chest centre below collar (BPS historical: none on form;
     香港真光書院 badge sits at the collar centre) */
@@ -3683,18 +3707,18 @@ function buildScene(){
  const addLabel=(text,x,z)=>{
    const labelTex=canvasTex(640,128,(c,W,H)=>{c.fillStyle='#241a12';c.fillRect(0,0,W,H);c.strokeStyle='#c9a45c';c.lineWidth=4;c.strokeRect(8,8,W-16,H-16);c.fillStyle='#e8cf96';c.textAlign='center';c.font='700 52px "Noto Serif TC",serif';c.fillText(text,W/2,84);});
    const label=new THREE.Mesh(new THREE.BoxGeometry(.78,.155,.03),[M.woodDark,M.woodDark,M.woodDark,M.woodDark,new THREE.MeshStandardMaterial({map:labelTex,roughness:.6}),M.woodDark]);
-   label.position.set(x,.32,z);label.rotation.x=-.28;figureGroup.add(label);};
+   /* floor plaque, not floating: low plinth on the floor, label bottom
+      edge resting on the plinth top (y .035 + tilted half-height .079) */
+   figureGroup.add(box(.86,.035,.14,M.woodDark,x,.0175,z+.01));
+   label.position.set(x,.114,z);label.rotation.x=-.28;figureGroup.add(label);};
  if(school.slug==='pooito'){
   /* All four user designs in the room, left-to-right in the same
      order as the introduction boards: 舊款夏季 / 舊款冬季 /
-     新款夏季 / 新款冬季. Mannequin (second slot) wears 舊款冬季,
-     three stands carry the rest. */
-  const mannequin=buildFigure({withBody:true,params:POOITO_DESIGNS.winterOld});
-  mannequin.position.set(-.8,0,-1.05);mannequin.rotation.y=.32;figureGroup.add(mannequin);
-  figureGroup.add(contactShadow(-.8,-1.05,.85,.75));
-  addLabel(POOITO_DESIGNS.winterOld.label,-.8,-.55);
+     新款夏季 / 新款冬季. All four on the same dress-form display
+     stands (no full mannequin figure for the second one either). */
   const stands=[
    {d:POOITO_DESIGNS.summerOld,x:-2.55,rot:.5},
+   {d:POOITO_DESIGNS.winterOld,x:-.8,rot:.32},
    {d:POOITO_DESIGNS.summerNew,x:.85,rot:-.18},
    {d:POOITO_DESIGNS.winterNew,x:2.45,rot:-.42}];
   for(const st of stands){
@@ -3739,7 +3763,7 @@ function updateUI(){
  const highlight=(hist[hist.length-1]||(school.bullets||[]).slice(-1)[0]||'').trim();
  $('#infoGuide').textContent=
   '本室展品：'+variants.length+' 塊介紹板（'+variants.map(v=>v.title).join('、')+'）\n'
-  +'中央人台 · 書桌校刊 · 相簿'+(school.slug==='pooito'?' · 右牆巨型校章':'')+'\n'
+  +(school.slug==='pooito'?'四套展示長衫 · 書桌校刊 · 相簿 · 右牆巨型校章':'中央人台 · 書桌校刊 · 相簿')+'\n'
   +(highlight?'歷史一瞥：'+(highlight.length>72?highlight.slice(0,72)+'…':highlight):'');
  if(window.__schoolDD)window.__schoolDD.set(school.slug);
  const url=new URL(location.href);url.searchParams.set('school',school.slug);history.replaceState(null,'',url);
@@ -4035,7 +4059,7 @@ function updateMove(now){
  next.z=Math.max(-2.2,Math.min(5.6,next.z));
  /* push out of furniture / figures (horizontal circles + desk box) */
  const circles=school.slug==='pooito'
-  ?[[-.8,-1.05,.5],[-2.55,-1.25,.5],[.85,-1.25,.5],[2.45,-1.25,.5]]
+  ?[[-2.55,-1.25,.5],[-.8,-1.25,.5],[.85,-1.25,.5],[2.45,-1.25,.5]]
   :[[-.8,-1.05,.5],[-2.5,-1.25,.5],[1.65,-1.25,.5]];
  if(next.y<2)for(const[cx,cz,r]of circles){
   const dx=next.x-cx,dz=next.z-cz,d2=dx*dx+dz*dz;

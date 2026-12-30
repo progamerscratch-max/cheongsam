@@ -303,8 +303,8 @@ footer a{color:var(--gold)}
 <option value="slant">斜襟 Slant</option><option value="square">方襟 Square</option><option value="round">圓襟 Round</option>
 <option value="straight">直襟 Straight</option><option value="double">雙襟 Double</option><option value="pipa">琵琶襟 Pipa</option>
 <option value="ruyi">如意襟 Ruyi</option><option value="none">無襟 None（背拉鏈）</option>
-<option value="slantWhiteFrogBackZip">企領斜襟三粒白色花鈕裝飾（頸喉一粒、斜襟上兩粒）、背部拉鏈</option>
-<option value="slantNavyFrogBackZip">企領斜襟三粒深藍色花鈕裝飾（頸喉一粒、斜襟上兩粒）、背部拉鏈</option>
+<option value="slantWhiteFrogBackZip">企領斜襟三粒白色花鈕裝飾（頸喉一粒、斜襟上兩粒）、白色背部拉鏈</option>
+<option value="slantNavyFrogBackZip">企領斜襟三粒深藍色花鈕裝飾、深藍色背部拉鏈</option>
 <option value="squareBrownFrog">企領方襟、棕色花鈕（頸喉一粒、方襟一粒）</option></select></label>
 <label>緄邊行數 Piping rows<select data-k="pipingRows"><option value="0">無緄</option><option value="1" selected>單緄</option><option value="2">雙緄</option><option value="3">三緄</option></select></label>
 <label>緄邊寬度 Piping width <span class="val" data-val="pipingW"></span><input type="range" data-k="pipingW" min="2" max="14" value="6"></label>
@@ -530,7 +530,7 @@ hem:{straight:'平直',arc:'圓弧',wave:'波浪'},slitSides:{both:'雙側',left
 slitShape:{curved:'弧形撇衩',straight:'直線'},
 collar:{standard:'標準立領',round:'圓領',square:'方領',yuanbao:'元寶領',low:'低領',high:'高領',v:'V領',drop:'水滴領',none:'無領'},
 sleeve:{cross:'十字袖',long:'長袖',short:'短袖',threequarter:'七分袖',sleeveless:'無袖',cap:'蓋袖',flare:'喇叭袖',puff:'泡泡袖'},
-placket:{slant:'斜襟',square:'方襟',round:'圓襟',straight:'直襟',double:'雙襟',pipa:'琵琶襟',ruyi:'如意襟',none:'無襟（背拉鏈）',slantWhiteFrogBackZip:'企領斜襟三粒白色花鈕裝飾（頸喉一粒、斜襟上兩粒）、背部拉鏈',slantNavyFrogBackZip:'企領斜襟三粒深藍色花鈕裝飾（頸喉一粒、斜襟上兩粒）、背部拉鏈',squareBrownFrog:'企領方襟、棕色花鈕（頸喉一粒、方襟一粒）'},
+placket:{slant:'斜襟',square:'方襟',round:'圓襟',straight:'直襟',double:'雙襟',pipa:'琵琶襟',ruyi:'如意襟',none:'無襟（背拉鏈）',slantWhiteFrogBackZip:'企領斜襟三粒白色花鈕裝飾（頸喉一粒、斜襟上兩粒）、白色背部拉鏈',slantNavyFrogBackZip:'企領斜襟三粒深藍色花鈕裝飾、深藍色背部拉鏈',squareBrownFrog:'企領方襟、棕色花鈕（頸喉一粒、方襟一粒）'},
 closure:{frog:'傳統花鈕（盤扣）',hiddenFrog:'隱藏花鈕',metal:'金屬暗扣＋腰側隱形拉鏈',backZip:'正面無扣（背部拉鏈）',backButtons:'正面無扣（背部鈕扣）'},
 frogStyle:{bar:'一字扣',leaf:'枝葉型',endless:'盤長結',huiwen:'回紋／方形',ruyi:'如意結',gourd:'葫蘆',butterfly:'蝴蝶',plum:'梅花',shou:'壽字',doublejoy:'雙喜'},
 frogMaterial:{cord:'布繩盤結',satin:'緞面繩',metal:'金屬',jade:'玉石珠',pearl:'珍珠'},
@@ -5172,25 +5172,39 @@ function buildAccessories(){disposeGroup(accessories);const yy=Y();
    pull.scale.set(.72,1.25,1);accessories.add(pull);}}
  if((S.placket==='slantWhiteFrogBackZip'||S.placket==='slantNavyFrogBackZip')||
     (!schoolFrogCol&&(S.closure==='backZip'||(S.placket==='none'&&S.closure!=='metal'&&S.closure!=='hiddenFrog')))){
-  const zipMat=new THREE.MeshStandardMaterial({color:0x444444,roughness:.4,metalness:.6});
+  /* School slant styles: zip tape/teeth/slider/pull match the frog
+     colour — white zip / deep-navy zip (slight shade steps so teeth
+     read against tape, and white still shows on a white garment). */
+  const schoolZip=S.placket==='slantWhiteFrogBackZip'?'white':
+   S.placket==='slantNavyFrogBackZip'?'navy':null;
+  const zipMat=new THREE.MeshStandardMaterial(schoolZip==='white'?
+   {color:0xe9e9e4,roughness:.6,metalness:.05}:
+   schoolZip==='navy'?{color:0x101f4e,roughness:.6,metalness:.05}:
+   {color:0x444444,roughness:.4,metalness:.6});
   const pts=[];for(let i=0;i<=10;i++)pts.push(surf(Math.PI,yy.neck-.02-i*(yy.neck-yy.hip)/10,.006));
-  const t=tube(pts,.004,zipMat);if(t)accessories.add(t);
+  const t=tube(pts,schoolZip?.0045:.004,zipMat);if(t)accessories.add(t);
+  if(schoolZip)for(const dth of[-.048,.048]){/* zip tape bands either side */
+   const tp=[];for(let i=0;i<=10;i++)
+    tp.push(surf(Math.PI+dth,yy.neck-.02-i*(yy.neck-yy.hip)/10,.0035));
+   const band=tube(tp,.0038,zipMat);if(band)accessories.add(band);}
   if(S.placket==='slantWhiteFrogBackZip'||S.placket==='slantNavyFrogBackZip'){
    /* visible slider + pull at centre-back collar, teeth down the back */
-   const teethMat=new THREE.MeshStandardMaterial({color:0x9a9da4,metalness:.85,roughness:.38});
+   const teethMat=new THREE.MeshStandardMaterial(schoolZip==='white'?
+    {color:0xffffff,metalness:.12,roughness:.42}:
+    {color:0x243b7d,metalness:.25,roughness:.42});
    for(let i=0;i<30;i++){const y=yy.neck-.035-i*(yy.neck-yy.hip-.02)/30;
-    const sn=surfNormal(Math.PI+(i%2?.010:-.010),y,.004);
-    const tooth=new THREE.Mesh(new THREE.BoxGeometry(.0038,.0042,.002),teethMat);
+    const sn=surfNormal(Math.PI+(i%2?.014:-.014),y,.004);
+    const tooth=new THREE.Mesh(new THREE.BoxGeometry(.005,.005,.0025),teethMat);
     tooth.position.set(sn.p[0]+sn.n[0]*.002,sn.p[1]+sn.n[1]*.002,sn.p[2]+sn.n[2]*.002);
     tooth.lookAt(tooth.position.x+sn.n[0],tooth.position.y+sn.n[1],tooth.position.z+sn.n[2]);
     accessories.add(tooth);}
    const snT=surfNormal(Math.PI,yy.neck-.018,.006);
-   const slider=new THREE.Mesh(new THREE.BoxGeometry(.008,.012,.004),teethMat);
+   const slider=new THREE.Mesh(new THREE.BoxGeometry(.010,.015,.005),teethMat);
    slider.position.set(snT.p[0]+snT.n[0]*.003,snT.p[1]+snT.n[1]*.003,snT.p[2]+snT.n[2]*.003);
    slider.lookAt(slider.position.x+snT.n[0],slider.position.y+snT.n[1],slider.position.z+snT.n[2]);
    accessories.add(slider);
    const snP=surfNormal(Math.PI,yy.neck-.045,.006);
-   const pull=new THREE.Mesh(new THREE.TorusGeometry(.0065,.0017,8,20),teethMat);
+   const pull=new THREE.Mesh(new THREE.TorusGeometry(.008,.0022,8,20),teethMat);
    pull.position.set(snP.p[0]+snP.n[0]*.005,snP.p[1]+snP.n[1]*.005,snP.p[2]+snP.n[2]*.005);
    pull.lookAt(pull.position.x+snP.n[0],pull.position.y+snP.n[1],pull.position.z+snP.n[2]);
    pull.scale.set(.72,1.3,1);accessories.add(pull);}}
@@ -5434,8 +5448,10 @@ function rebuild(){S.safetyShorts=S.underwear==='safety';const fab=FABRICS[S.fab
  accessories.visible=!S.underPreview;sleeveGroup.visible=!S.underPreview;
  if(burstGroup)updateBurstOverlay();updateBurstUI();
  $('#fabricNote').textContent=fab.note;
- $('#closureNote').textContent=(S.placket==='slantWhiteFrogBackZip'||S.placket==='slantNavyFrogBackZip')?
-  '企領斜襟：三粒花鈕為裝飾（頸喉一粒、斜襟上兩粒），以背部拉鏈扣合。':
+ $('#closureNote').textContent=S.placket==='slantWhiteFrogBackZip'?
+  '企領斜襟：三粒白色花鈕為裝飾（頸喉一粒、斜襟上兩粒），以白色背部拉鏈扣合。':
+  S.placket==='slantNavyFrogBackZip'?
+  '企領斜襟：三粒深藍色花鈕為裝飾，以深藍色背部拉鏈扣合。':
   S.placket==='squareBrownFrog'?'企領方襟：棕色花鈕頸喉一粒、方襟一粒。':
   {frog:'傳統花鈕兼具扣合與裝飾，手工盤結。',
   hiddenFrog:'隱藏花鈕縫製在領口或襟體內側的暗折、滾邊或雙層布料之間，正面只見緄邊線條。',

@@ -2652,7 +2652,7 @@ const SIM_PRESETS={
 /* Pooi To four user designs (2026-12-30 JSONs, exact relevant state;
    winter sleeve stays 'short' as in the files). */
 const POOITO_DESIGNS={
- summerOld:{label:'舊款夏季長衫',name:'Pooi To - Summer Old',type:'changshan',fit:'tight',length:84,hem:'straight',ease:14,
+ summerOld:{label:'舊款夏季長衫',throatFill:true,name:'Pooi To - Summer Old',type:'changshan',fit:'tight',length:84,hem:'straight',ease:14,
   height:163,bust:86,waist:68,hip:92,shoulder:38,neck:34,slit:20,slitSides:'both',slitShape:'curved',
   slitReinforce:false,slitPiping:false,fabric:'school',baseColor:'#ffffff',sheen:12,lining:true,liningColor:'#ffffff',
   collar:'drop',collarH:4.5,collarStiff:70,collarPiping:false,sleeve:'short',sleeveLen:2,sleeveW:98,cuffPiping:false,
@@ -2666,7 +2666,7 @@ const POOITO_DESIGNS={
   placket:'slantWhiteFrogBackZip',pipingRows:0,pipingW:6,pipingColor:'#ffffff',pipingEdge:'thin',
   closure:'backZip',frogStyle:'bar',frogCount:5,frogSize:100,frogColor:'#8fc7f2',frogSide:'right',
   shoe:'high',shoeColor:'#1c1a1a',face:'none',pose:'stand'},
- winterOld:{label:'舊款冬季長衫',name:'Pooi To - Winter Old',type:'changshan',fit:'tight',length:86,hem:'straight',ease:14,
+ winterOld:{label:'舊款冬季長衫',throatFill:true,name:'Pooi To - Winter Old',type:'changshan',fit:'tight',length:86,hem:'straight',ease:14,
   height:163,bust:86,waist:68,hip:92,shoulder:38,neck:34,slit:22,slitSides:'both',slitShape:'curved',
   slitReinforce:false,slitPiping:false,fabric:'school',baseColor:'#360d82',sheen:12,lining:true,liningColor:'#ffffff',
   collar:'drop',collarH:5,collarStiff:70,collarPiping:false,sleeve:'short',sleeveLen:2,sleeveW:98,cuffPiping:false,
@@ -3077,11 +3077,13 @@ function simAccessories(sim,cloth,pipeMat){
   if(S.collarPiping&&pipeOn&&pipeMat){
    const pts=[];for(let c=0;c<cols;c++){const i=c*3+2;pts.push([pos[i*3],pos[i*3+1],pos[i*3+2]]);}
    const t=simTube(pts,pipeR*.9,pipeMat,true);if(t)g.add(t);}}
- /* throat filler (new Pooi To summer/winter): cloth panel filling the
-    front notch between collar base and garment top edge, so no lining /
+ /* throat filler (Pooi To new + old summer/winter): cloth panel filling
+    the front notch between collar base and garment top edge, so no lining /
     stand torso shows through under the throat frog. Top edge tucks under
-    the collar band, bottom edge overlaps the garment chest. */
- if(schoolFrogCol){const colsF=28,rowsF=8,neckR=S.neck/100/(2*Math.PI);
+    the collar band, bottom edge overlaps the garment chest. Old drop-collar
+    designs get the same filler: fabric fills the notch behind the dropped
+    collar band (band shape unchanged, no frogs added). */
+ if(schoolFrogCol||S.throatFill){const colsF=28,rowsF=8,neckR=S.neck/100/(2*Math.PI);
   const posF=[],uvF=[],idxF=[];
   for(let rI=0;rI<=rowsF;rI++){const t=rI/rowsF;
    for(let c=0;c<=colsF;c++){const th=-.46+.92*c/colsF;

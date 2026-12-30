@@ -2649,6 +2649,38 @@ const SIM_PRESETS={
   closure:'hiddenFrog',frogStyle:'bar',frogCount:5,frogSize:100,frogColor:'#8fc7f2',frogSide:'right',
   shoe:'high',shoeColor:'#1c1a1a',face:'none',pose:'stand'},
 };
+/* Pooi To four user designs (2026-12-30 JSONs, exact relevant state;
+   winter sleeve stays 'short' as in the files). */
+const POOITO_DESIGNS={
+ summerOld:{label:'舊款夏季長衫',name:'Pooi To - Summer Old',type:'changshan',fit:'tight',length:84,hem:'straight',ease:14,
+  height:163,bust:86,waist:68,hip:92,shoulder:38,neck:34,slit:20,slitSides:'both',slitShape:'curved',
+  slitReinforce:false,slitPiping:false,fabric:'school',baseColor:'#ffffff',sheen:12,lining:true,liningColor:'#ffffff',
+  collar:'drop',collarH:4.5,collarStiff:70,collarPiping:false,sleeve:'short',sleeveLen:2,sleeveW:98,cuffPiping:false,
+  placket:'slant',pipingRows:0,pipingW:6,pipingColor:'#ffffff',pipingEdge:'thin',
+  closure:'hiddenFrog',frogStyle:'bar',frogCount:5,frogSize:100,frogColor:'#8fc7f2',frogSide:'right',
+  shoe:'high',shoeColor:'#1c1a1a',face:'none',pose:'stand'},
+ summerNew:{label:'新款夏季長衫',name:'Pooi To - Summer New',type:'changshan',fit:'tight',length:84,hem:'straight',ease:14,
+  height:163,bust:86,waist:68,hip:92,shoulder:38,neck:34,slit:20,slitSides:'both',slitShape:'curved',
+  slitReinforce:false,slitPiping:false,fabric:'school',baseColor:'#ffffff',sheen:12,lining:true,liningColor:'#ffffff',
+  collar:'standard',collarH:4.5,collarStiff:70,collarPiping:false,sleeve:'short',sleeveLen:2,sleeveW:98,cuffPiping:false,
+  placket:'slantWhiteFrogBackZip',pipingRows:0,pipingW:6,pipingColor:'#ffffff',pipingEdge:'thin',
+  closure:'backZip',frogStyle:'bar',frogCount:5,frogSize:100,frogColor:'#8fc7f2',frogSide:'right',
+  shoe:'high',shoeColor:'#1c1a1a',face:'none',pose:'stand'},
+ winterOld:{label:'舊款冬季長衫',name:'Pooi To - Winter Old',type:'changshan',fit:'tight',length:86,hem:'straight',ease:14,
+  height:163,bust:86,waist:68,hip:92,shoulder:38,neck:34,slit:22,slitSides:'both',slitShape:'curved',
+  slitReinforce:false,slitPiping:false,fabric:'school',baseColor:'#360d82',sheen:12,lining:true,liningColor:'#ffffff',
+  collar:'drop',collarH:5,collarStiff:70,collarPiping:false,sleeve:'short',sleeveLen:2,sleeveW:98,cuffPiping:false,
+  placket:'slant',pipingRows:0,pipingW:6,pipingColor:'#ffffff',pipingEdge:'thin',
+  closure:'hiddenFrog',frogStyle:'bar',frogCount:5,frogSize:100,frogColor:'#8fc7f2',frogSide:'right',
+  shoe:'high',shoeColor:'#1c1a1a',face:'none',pose:'stand'},
+ winterNew:{label:'新款冬季長衫',name:'Pooi To - Winter New',type:'changshan',fit:'tight',length:86,hem:'straight',ease:14,
+  height:163,bust:86,waist:68,hip:92,shoulder:38,neck:34,slit:22,slitSides:'both',slitShape:'curved',
+  slitReinforce:false,slitPiping:false,fabric:'school',baseColor:'#360d82',sheen:12,lining:true,liningColor:'#ffffff',
+  collar:'standard',collarH:5,collarStiff:70,collarPiping:false,sleeve:'short',sleeveLen:2,sleeveW:98,cuffPiping:false,
+  placket:'slantNavyFrogBackZip',pipingRows:0,pipingW:6,pipingColor:'#ffffff',pipingEdge:'thin',
+  closure:'hiddenFrog',frogStyle:'bar',frogCount:5,frogSize:100,frogColor:'#8fc7f2',frogSide:'right',
+  shoe:'high',shoeColor:'#1c1a1a',face:'none',pose:'stand'},
+};
 function simPresetFor(seasonLabel){
  if(['hktlc','tlms','ktls','tlgc'].includes(school.slug))return SIM_PRESETS.school;
  if(school.slug==='pooito')return /冬/.test(seasonLabel)?SIM_PRESETS['pooito-winter']:SIM_PRESETS['pooito-summer'];
@@ -2979,9 +3011,9 @@ function placketPath(sim){
   :[[0,n],[.24,n-.025],[.52,b+.07],[.82,b],[1.12,w+.05],[1.38,w-.10]];
  return base.map(([t,y])=>[sg*t,y]);
 }
-function frogMesh(S){
+function frogMesh(S,colorOverride){
  const g=new THREE.Group(),s=S.frogSize/100*.60;
- const mat=new THREE.MeshStandardMaterial({color:S.frogColor,roughness:.75});
+ const mat=new THREE.MeshStandardMaterial({color:colorOverride||S.frogColor,roughness:.62});
  const add=(geo,x=0,y=0,z=0,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1)=>{const m=new THREE.Mesh(geo,mat);
   m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.scale.set(sx,sy,sz);m.castShadow=true;g.add(m);return m;};
  const tor=(r,t)=>new THREE.TorusGeometry(r,t*1.35,9,28);
@@ -3045,6 +3077,8 @@ function simAccessories(sim,cloth,pipeMat){
    const t=simTube(pts,pipeR*.9,pipeMat,true);if(t)g.add(t);}}
  /* placket piping / seam */
  const path=placketPath(sim),rows=+S.pipingRows;
+ const schoolFrogCol=S.placket==='slantWhiteFrogBackZip'?'#f4f4ee':
+  S.placket==='slantNavyFrogBackZip'?'#16265c':null;
  if(path.length&&rows>0&&pipeOn&&pipeMat){
   for(let r=0;r<rows;r++){const off=(r-(rows-1)/2)*.045+(S.pipingOffset||0);
    const spline=new THREE.CatmullRomCurve3(path.map(([t,y])=>new THREE.Vector3(t,y,0)));
@@ -3052,7 +3086,7 @@ function simAccessories(sim,cloth,pipeMat){
     const sn=sim.surfNormal(p.x+off*(p.x>=0?1:-1),p.y,.002);
     return sn.p.map((vv,i)=>vv+sn.n[i]*(.0045+r*.0018));});
    const t=simTube(pts,pipeR,pipeMat);if(t)g.add(t);}}
- else if(path.length&&S.closure==='frog'){
+ else if(path.length&&(S.closure==='frog'||schoolFrogCol)){
   /* frog closure with no piping: a fine seam line under the frogs */
   const seamMat=new THREE.MeshStandardMaterial({color:new THREE.Color(S.baseColor).multiplyScalar(.72),roughness:.85});
   const spline=new THREE.CatmullRomCurve3(path.map(([t,y])=>new THREE.Vector3(t,y,0)));
@@ -3097,19 +3131,49 @@ function simAccessories(sim,cloth,pipeMat){
    pts.unshift(...edgePts(-1).reverse());pts.push(...edgePts(1));
    const t=simTube(pts,pipeR*.78,pipeMat);if(t)g.add(t);}}
  /* frogs: collar + along placket (simulator placement) */
- if(S.closure==='frog'&&path.length){
+ if((S.closure==='frog'||schoolFrogCol)&&path.length){
   const place=(theta,y,off=.007,ang=0)=>{
-   const{p,n}=sim.surfNormal(theta,y,off),f=frogMesh(S);
+   const{p,n}=sim.surfNormal(theta,y,off),f=frogMesh(S,schoolFrogCol);
+   if(schoolFrogCol)f.scale.multiplyScalar(1.28);
    f.position.set(...p);f.lookAt(p[0]+n[0],p[1]+n[1],p[2]+n[2]);
    if(ang)f.rotateZ(ang);g.add(f);};
-  place(0,yy.neck-.052,.008);
+  place(0,yy.neck-.052,.009); /* 頸喉一粒 */
   const curve=new THREE.CatmullRomCurve3(path.map(([t,y])=>new THREE.Vector3(t,y,0)));
-  const n=Math.max(1,S.frogCount-1);
-  for(let i=0;i<n;i++){const f=.16+i/Math.max(1,n)*.72;
-   const p=curve.getPoint(f),tan=curve.getTangent(f);
-   place(p.x,p.y,.007,Math.atan2(tan.y,tan.x*.16)+Math.PI/2);}
-  if(school.slug==='bps') /* 側襟一排: row down the side seam */
-   for(let i=0;i<4;i++)place(-1.38,yy.waist-.02-i*.075,.007,Math.PI/2);}
+  if(schoolFrogCol){ /* 斜襟上兩粒, exactly three decorative frogs */
+   for(const f of[.24,.46]){const p=curve.getPoint(f),tan=curve.getTangent(f);
+    place(p.x,p.y,.0075,Math.atan2(tan.y,tan.x*.16)+Math.PI/2);}
+  }else{
+   const n=Math.max(1,S.frogCount-1);
+   for(let i=0;i<n;i++){const f=.16+i/Math.max(1,n)*.72;
+    const p=curve.getPoint(f),tan=curve.getTangent(f);
+    place(p.x,p.y,.007,Math.atan2(tan.y,tan.x*.16)+Math.PI/2);}
+   if(school.slug==='bps') /* 側襟一排: row down the side seam */
+    for(let i=0;i<4;i++)place(-1.38,yy.waist-.02-i*.075,.007,Math.PI/2);}}
+ /* coloured back zip for the two new Pooi To slant systems:
+    white zip / deep-navy zip, tape bands + teeth + slider/pull */
+ if(schoolFrogCol){
+  const white=S.placket==='slantWhiteFrogBackZip';
+  const tapeMat=new THREE.MeshStandardMaterial({color:white?0xe9e9e4:0x101f4e,roughness:.6,metalness:.05});
+  const teethMat=new THREE.MeshStandardMaterial({color:white?0xffffff:0x243b7d,roughness:.42,metalness:white?.12:.25});
+  for(const dth of[-.048,0,.048]){
+   const pts=[];for(let i=0;i<=10;i++)
+    pts.push(sim.surf(Math.PI+dth,yy.neck-.02-i*(yy.neck-yy.hip)/10,dth? .0035:.006));
+   const t=simTube(pts,dth?.0038:.0045,tapeMat);if(t)g.add(t);}
+  for(let i=0;i<30;i++){const y=yy.neck-.035-i*(yy.neck-yy.hip-.02)/30;
+   const sn=sim.surfNormal(Math.PI+(i%2?.014:-.014),y,.004);
+   const tooth=new THREE.Mesh(new THREE.BoxGeometry(.005,.005,.0025),teethMat);
+   tooth.position.set(sn.p[0]+sn.n[0]*.002,sn.p[1]+sn.n[1]*.002,sn.p[2]+sn.n[2]*.002);
+   tooth.lookAt(tooth.position.x+sn.n[0],tooth.position.y+sn.n[1],tooth.position.z+sn.n[2]);
+   tooth.castShadow=true;g.add(tooth);}
+  const snS=sim.surfNormal(Math.PI,yy.neck-.045,.006);
+  const slider=new THREE.Mesh(new THREE.BoxGeometry(.016,.024,.007),teethMat);
+  slider.position.set(snS.p[0]+snS.n[0]*.004,snS.p[1]+snS.n[1]*.004,snS.p[2]+snS.n[2]*.004);
+  slider.lookAt(slider.position.x+snS.n[0],slider.position.y+snS.n[1],slider.position.z+snS.n[2]);
+  slider.castShadow=true;g.add(slider);
+  const pull=new THREE.Mesh(new THREE.TorusGeometry(.007,.0018,8,20),teethMat);
+  pull.position.set(snS.p[0]+snS.n[0]*.006,snS.p[1]-.022,snS.p[2]+snS.n[2]*.006);
+  pull.lookAt(pull.position.x+snS.n[0],pull.position.y+snS.n[1],pull.position.z+snS.n[2]);
+  pull.scale.set(.72,1.25,1);pull.castShadow=true;g.add(pull);}
  return g;
 }
 /* body: torso inside garment profile + neck + head/hair (face none)
@@ -3284,9 +3348,9 @@ function cornerAO(w,x,z,rotY){
 }
 cornerAO(10,0,-2.63,0);cornerAO(8,-4.5,0,Math.PI/2);cornerAO(8,4.5,0,-Math.PI/2);
 
-function buildFigure({color,seasonLabel,withBody=true,scale=1}){
+function buildFigure({color,seasonLabel,withBody=true,scale=1,params=null}){
  const g=new THREE.Group();
- const S=uniformParams(color,seasonLabel);
+ const S=params?{...params}:uniformParams(color,seasonLabel);
  const sim=makeSim(S),j=sim.joints(),yy=sim.yy;
  const cloth=fabricMat(S.baseColor,.88,(S.sheen||12)/100);
  const pipeMat=(S.pipingRows>0||S.collarPiping||S.slitPiping||S.cuffPiping)
@@ -3335,7 +3399,7 @@ function buildFigure({color,seasonLabel,withBody=true,scale=1}){
   const b=makeBadge(.082);
   const by=school.slug==='hktlc'?yy.neck-.075:yy.bust+.085;
   const{p,n}=sim.surfNormal(0,by,.006);
-  const boff=school.slug==='pooito'?.0012:.004;
+  const boff=school.slug==='pooito'?.006:.004; /* stands: badge must clear chest curve */
   b.position.set(p[0]+n[0]*boff,p[1]+n[1]*boff,p[2]+n[2]*boff);
   b.lookAt(p[0]+n[0],p[1]+n[1],p[2]+n[2]);
   g.add(b);
@@ -3616,22 +3680,44 @@ function seasonLabel(){const sw=school.swatches[seasonIdx]||school.swatches[0];r
 function buildScene(){
  scene.remove(figureGroup);figureGroup=new THREE.Group();scene.add(figureGroup);pickables=[];
  const sw=school.swatches[seasonIdx]||school.swatches[0]||{color:'#7fa8d8',label:'夏季'};
- const mannequin=buildFigure({color:sw.color,seasonLabel:sw.label,withBody:true});
- mannequin.position.set(-.8,0,-1.05);mannequin.rotation.y=.32;figureGroup.add(mannequin);
- figureGroup.add(contactShadow(-.8,-1.05,.85,.75));
+ const addLabel=(text,x,z)=>{
+   const labelTex=canvasTex(640,128,(c,W,H)=>{c.fillStyle='#241a12';c.fillRect(0,0,W,H);c.strokeStyle='#c9a45c';c.lineWidth=4;c.strokeRect(8,8,W-16,H-16);c.fillStyle='#e8cf96';c.textAlign='center';c.font='700 52px "Noto Serif TC",serif';c.fillText(text,W/2,84);});
+   const label=new THREE.Mesh(new THREE.BoxGeometry(.78,.155,.03),[M.woodDark,M.woodDark,M.woodDark,M.woodDark,new THREE.MeshStandardMaterial({map:labelTex,roughness:.6}),M.woodDark]);
+   label.position.set(x,.32,z);label.rotation.x=-.28;figureGroup.add(label);};
+ if(school.slug==='pooito'){
+  /* All four user designs in the room, left-to-right in the same
+     order as the introduction boards: 舊款夏季 / 舊款冬季 /
+     新款夏季 / 新款冬季. Mannequin (second slot) wears 舊款冬季,
+     three stands carry the rest. */
+  const mannequin=buildFigure({withBody:true,params:POOITO_DESIGNS.winterOld});
+  mannequin.position.set(-.8,0,-1.05);mannequin.rotation.y=.32;figureGroup.add(mannequin);
+  figureGroup.add(contactShadow(-.8,-1.05,.85,.75));
+  addLabel(POOITO_DESIGNS.winterOld.label,-.8,-.55);
+  const stands=[
+   {d:POOITO_DESIGNS.summerOld,x:-2.55,rot:.5},
+   {d:POOITO_DESIGNS.summerNew,x:.85,rot:-.18},
+   {d:POOITO_DESIGNS.winterNew,x:2.45,rot:-.42}];
+  for(const st of stands){
+   const f=buildFigure({withBody:false,scale:.92,params:st.d});
+   f.position.set(st.x,.06,-1.25);f.rotation.y=st.rot;figureGroup.add(f);
+   figureGroup.add(contactShadow(st.x,-1.25,.8,.7));
+   addLabel(st.d.label,st.x,-.83);}
+ }else{
+  const mannequin=buildFigure({color:sw.color,seasonLabel:sw.label,withBody:true});
+  mannequin.position.set(-.8,0,-1.05);mannequin.rotation.y=.32;figureGroup.add(mannequin);
+  figureGroup.add(contactShadow(-.8,-1.05,.85,.75));
+  // display uniforms (one per swatch) on stands
+  const disp=school.swatches.length?school.swatches:[sw];
+  disp.forEach((s,i)=>{
+    const f=buildFigure({color:s.color,seasonLabel:s.label,withBody:false,scale:.92});
+    const x=disp.length===1?1.65:(i===0?-2.5:1.65);
+    const z=disp.length===1?-1.15:-1.25;
+    f.position.set(x,.06,z);f.rotation.y=i===0?.5:-.42;figureGroup.add(f);
+    figureGroup.add(contactShadow(x,z,.8,.7));
+    addLabel(s.label,x,z+.42);
+  });
+ }
  figureGroup.add(contactShadow(.95,1.5,2.4,1.25));
- // display uniforms (one per swatch) on stands
- const disp=school.swatches.length?school.swatches:[sw];
- disp.forEach((s,i)=>{
-   const f=buildFigure({color:s.color,seasonLabel:s.label,withBody:false,scale:.92});
-   const x=disp.length===1?1.65:(i===0?-2.5:1.65);
-   const z=disp.length===1?-1.15:-1.25;
-   f.position.set(x,.06,z);f.rotation.y=i===0?.5:-.42;figureGroup.add(f);
-   figureGroup.add(contactShadow(x,z,.8,.7));
-   const labelTex=canvasTex(512,128,(c,W,H)=>{c.fillStyle='#241a12';c.fillRect(0,0,W,H);c.strokeStyle='#c9a45c';c.lineWidth=4;c.strokeRect(8,8,W-16,H-16);c.fillStyle='#e8cf96';c.textAlign='center';c.font='700 52px "Noto Serif TC",serif';c.fillText(s.label,W/2,84);});
-   const label=new THREE.Mesh(new THREE.BoxGeometry(.62,.155,.03),[M.woodDark,M.woodDark,M.woodDark,M.woodDark,new THREE.MeshStandardMaterial({map:labelTex,roughness:.6}),M.woodDark]);
-   label.position.set(x,.32,z+.42);label.rotation.x=-.28;figureGroup.add(label);
- });
  buildDeskItems();buildWall();
  figureGroup.traverse(o=>{if(o.isMesh)pickables.push(o);});
  deskExtras.traverse(o=>{if(o.isMesh)pickables.push(o);});
@@ -3948,7 +4034,9 @@ function updateMove(now){
  next.y=Math.max(.35,Math.min(3.8,next.y));
  next.z=Math.max(-2.2,Math.min(5.6,next.z));
  /* push out of furniture / figures (horizontal circles + desk box) */
- const circles=[[-.8,-1.05,.5],[-2.5,-1.25,.5],[1.65,-1.25,.5]];
+ const circles=school.slug==='pooito'
+  ?[[-.8,-1.05,.5],[-2.55,-1.25,.5],[.85,-1.25,.5],[2.45,-1.25,.5]]
+  :[[-.8,-1.05,.5],[-2.5,-1.25,.5],[1.65,-1.25,.5]];
  if(next.y<2)for(const[cx,cz,r]of circles){
   const dx=next.x-cx,dz=next.z-cz,d2=dx*dx+dz*dz;
   if(d2<r*r&&d2>1e-8){const d=Math.sqrt(d2);

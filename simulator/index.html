@@ -302,7 +302,10 @@ footer a{color:var(--gold)}
 <label>襟型 Placket type<select data-k="placket">
 <option value="slant">斜襟 Slant</option><option value="square">方襟 Square</option><option value="round">圓襟 Round</option>
 <option value="straight">直襟 Straight</option><option value="double">雙襟 Double</option><option value="pipa">琵琶襟 Pipa</option>
-<option value="ruyi">如意襟 Ruyi</option><option value="none">無襟 None（背拉鏈）</option></select></label>
+<option value="ruyi">如意襟 Ruyi</option><option value="none">無襟 None（背拉鏈）</option>
+<option value="slantWhiteFrogBackZip">企領斜襟三粒白色花鈕裝飾（頸喉一粒、斜襟上兩粒）、背部拉鏈</option>
+<option value="slantNavyFrogBackZip">企領斜襟三粒深藍色花鈕裝飾（頸喉一粒、斜襟上兩粒）、背部拉鏈</option>
+<option value="squareBrownFrog">企領方襟、棕色花鈕（頸喉一粒、方襟一粒）</option></select></label>
 <label>緄邊行數 Piping rows<select data-k="pipingRows"><option value="0">無緄</option><option value="1" selected>單緄</option><option value="2">雙緄</option><option value="3">三緄</option></select></label>
 <label>緄邊寬度 Piping width <span class="val" data-val="pipingW"></span><input type="range" data-k="pipingW" min="2" max="14" value="6"></label>
 <label>緄邊顏色 Piping colour<input type="color" data-k="pipingColor" value="#c9a45c"></label>
@@ -527,7 +530,7 @@ hem:{straight:'平直',arc:'圓弧',wave:'波浪'},slitSides:{both:'雙側',left
 slitShape:{curved:'弧形撇衩',straight:'直線'},
 collar:{standard:'標準立領',round:'圓領',square:'方領',yuanbao:'元寶領',low:'低領',high:'高領',v:'V領',drop:'水滴領',none:'無領'},
 sleeve:{cross:'十字袖',long:'長袖',short:'短袖',threequarter:'七分袖',sleeveless:'無袖',cap:'蓋袖',flare:'喇叭袖',puff:'泡泡袖'},
-placket:{slant:'斜襟',square:'方襟',round:'圓襟',straight:'直襟',double:'雙襟',pipa:'琵琶襟',ruyi:'如意襟',none:'無襟（背拉鏈）'},
+placket:{slant:'斜襟',square:'方襟',round:'圓襟',straight:'直襟',double:'雙襟',pipa:'琵琶襟',ruyi:'如意襟',none:'無襟（背拉鏈）',slantWhiteFrogBackZip:'企領斜襟三粒白色花鈕裝飾（頸喉一粒、斜襟上兩粒）、背部拉鏈',slantNavyFrogBackZip:'企領斜襟三粒深藍色花鈕裝飾（頸喉一粒、斜襟上兩粒）、背部拉鏈',squareBrownFrog:'企領方襟、棕色花鈕（頸喉一粒、方襟一粒）'},
 closure:{frog:'傳統花鈕（盤扣）',hiddenFrog:'隱藏花鈕',metal:'金屬暗扣＋腰側隱形拉鏈',backZip:'正面無扣（背部拉鏈）',backButtons:'正面無扣（背部鈕扣）'},
 frogStyle:{bar:'一字扣',leaf:'枝葉型',endless:'盤長結',huiwen:'回紋／方形',ruyi:'如意結',gourd:'葫蘆',butterfly:'蝴蝶',plum:'梅花',shou:'壽字',doublejoy:'雙喜'},
 frogMaterial:{cord:'布繩盤結',satin:'緞面繩',metal:'金屬',jade:'玉石珠',pearl:'珍珠'},
@@ -4531,8 +4534,9 @@ function pipingRuns(pts,radius,mat,closed=false,keepMask=null,keepAll=false){
 function frogSideSign(){return S.frogSide==='left'?1:-1;}
 function placketPath(){const yy=Y(),n=yy.neck-.048,b=yy.bust,w=yy.waist,h=yy.hip,sg=frogSideSign();
  const base=(()=>{switch(S.placket){
- case 'slant':return[[0,n],[.24,n-.025],[.52,b+.07],[.82,b],[1.12,w+.05],[1.38,w-.10]];
+ case 'slant':case 'slantWhiteFrogBackZip':case 'slantNavyFrogBackZip':return[[0,n],[.24,n-.025],[.52,b+.07],[.82,b],[1.12,w+.05],[1.38,w-.10]];
  case 'square':return[[0,n],[.42,n-.008],[.56,n-.03],[.58,b+.03],[.72,b-.05],[1.10,w+.01],[1.34,w-.06]];
+ case 'squareBrownFrog':return[[0,n],[.28,n-.014],[.48,n-.062],[.60,b+.038],[.74,b-.035],[1.08,w+.01],[1.32,w-.06]];
  case 'round':return[[0,n],[.30,n-.04],[.55,b+.05],[.72,b-.05],[1.05,w+.02],[1.30,w-.07]];
  case 'straight':return[[.14,n],[.14,b],[.14,w],[.14,h]];
  case 'double':return[[0,n],[.18,n-.03],[.40,b+.06],[.58,b-.01],[.74,w+.05],[.88,w-.05]];
@@ -4548,17 +4552,17 @@ function placketPath(){const yy=Y(),n=yy.neck-.048,b=yy.bust,w=yy.waist,h=yy.hip
 /* Collar-frog height: at the neck base normally, just below the
    V point for a V-neck (a frog floating in the opening otherwise). */
 function collarFrogY(dy=.048){return S.collar==='v'?vPointY()-.022:Y().neck-dy;}
-function frogMesh(){const g=new THREE.Group(),s=S.frogSize/100*.60; /* real 盤扣 ~4-5cm across; the old scale read as pretzels/rings on the chest */
- const mats={cord:new THREE.MeshStandardMaterial({color:S.frogColor,roughness:.75}),
-  satin:new THREE.MeshStandardMaterial({color:S.frogColor,roughness:.3}),
-  metal:new THREE.MeshStandardMaterial({color:S.frogColor,roughness:.25,metalness:.9}),
-  jade:new THREE.MeshPhysicalMaterial({color:S.frogColor,roughness:.2,clearcoat:.7}),
-  pearl:new THREE.MeshPhysicalMaterial({color:S.frogColor,roughness:.25,iridescence:.6})};
+function frogMesh(colorOverride,styleOverride){const g=new THREE.Group(),s=S.frogSize/100*.60;const frogCol=colorOverride||S.frogColor;const frogStyle=styleOverride||(colorOverride?'bar':S.frogStyle); /* real 盤扣 ~4-5cm across; the old scale read as pretzels/rings on the chest */
+ const mats={cord:new THREE.MeshStandardMaterial({color:frogCol,roughness:.75}),
+  satin:new THREE.MeshStandardMaterial({color:frogCol,roughness:.3}),
+  metal:new THREE.MeshStandardMaterial({color:frogCol,roughness:.25,metalness:.9}),
+  jade:new THREE.MeshPhysicalMaterial({color:frogCol,roughness:.2,clearcoat:.7}),
+  pearl:new THREE.MeshPhysicalMaterial({color:frogCol,roughness:.25,iridescence:.6})};
  const mat=mats[S.frogMaterial]||mats.cord;
  const add=(geo,x=0,y=0,z=0,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1)=>{const m=new THREE.Mesh(geo,mat);
   m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.scale.set(sx,sy,sz);m.castShadow=true;g.add(m);return m;};
  const tor=(r,t,arc)=>new THREE.TorusGeometry(r,t*1.35,9,28,arc||Math.PI*2); /* cord, not wire */
- switch(S.frogStyle){
+ switch(frogStyle){
  case 'leaf':add(new THREE.SphereGeometry(.016,16,12),-.021,0,0,0,0,.7,1.7,.55,.4);
   add(new THREE.SphereGeometry(.016,16,12),.021,.007,0,0,0,-.7,1.7,.55,.4);add(tor(.009,.0034),0,0,.005);break;
  case 'endless':add(new THREE.TorusKnotGeometry(.0155,.0044,64,8,2,3));break;
@@ -4573,7 +4577,40 @@ function frogMesh(){const g=new THREE.Group(),s=S.frogSize/100*.60; /* real 盤�
   add(new THREE.SphereGeometry(.007,14,10),0,0,.006);break;
  case 'shou':case 'doublejoy':add(new THREE.BoxGeometry(.036,.036,.009));
   add(tor(.010,.0034),0,0,.007);add(new THREE.BoxGeometry(.024,.005,.010),0,.010,.005);
-  if(S.frogStyle==='doublejoy')add(new THREE.BoxGeometry(.005,.024,.010),0,0,.005);break;
+  if(frogStyle==='doublejoy')add(new THREE.BoxGeometry(.005,.024,.010),0,0,.005);break;
+ case 'braidedLeaf':{ /* 盤花鈕: two pointed leaf wings of braided cord
+     either side of a centre knot, as in the BPS reference photo */
+  const cord=(parent,pts,r,closed=true)=>{const cu=new THREE.CatmullRomCurve3(
+    pts.map(q=>new THREE.Vector3(...q)),closed,'catmullrom',.1);
+   const m=new THREE.Mesh(new THREE.TubeGeometry(cu,72,r,10,closed),mat);
+   m.castShadow=true;parent.add(m);return m;};
+  for(const sg of[-1,1]){const wing=new THREE.Group();
+   wing.rotation.y=sg*.24; /* tips bend back to hug the curved chest/collar */
+   g.add(wing);
+   const sh=new THREE.Shape(); /* solid pointed-leaf base under the cords */
+   sh.moveTo(sg*.003,0);
+   sh.quadraticCurveTo(sg*.019,.0095,sg*.047,0);
+   sh.quadraticCurveTo(sg*.019,-.0095,sg*.003,0);
+   const leaf=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,
+    {depth:.0035,bevelEnabled:true,bevelThickness:.0016,bevelSize:.0016,
+     bevelSegments:2,curveSegments:24}),mat);
+   leaf.material=mat.clone(); /* darker leaf base under the cords */
+   if(leaf.material.color)leaf.material.color.multiplyScalar(.68);
+   leaf.castShadow=true;wing.add(leaf);
+   for(const[sc,zz,rr]of[[1,.0052,.0028],[.76,.0062,.0024],[.52,.0070,.0020]]){
+    const pts=[];for(let i=0;i<28;i++){const a=i/28*Math.PI*2;
+     const lx=Math.cos(a),ly=Math.sin(a);
+     const bx=.025+Math.sign(lx)*.022*Math.pow(Math.abs(lx),.7);
+     const by=Math.sign(ly)*.0088*Math.pow(Math.abs(ly),1.35);
+     pts.push([sg*(.025+(bx-.025)*sc),by*sc,zz]);}
+    cord(wing,pts,rr);} /* nested cord loops = woven leaf */
+   for(let i=0;i<4;i++){const cx=sg*(.012+i*.0085); /* braid cross-strokes */
+    cord(wing,[[cx-sg*.0035,-.0046,.0076],[cx,.0005,.0086],[cx+sg*.0035,.0046,.0076]],.0018,false);
+    cord(wing,[[cx-sg*.0035,.0046,.0073],[cx,-.0005,.0083],[cx+sg*.0035,-.0046,.0073]],.0016,false);}}
+  add(tor(.0062,.0030),0,0,.007); /* centre knot ring + ball */
+  add(new THREE.SphereGeometry(.0052,16,12),0,0,.008,0,0,0,1,1,.75);
+  add(tor(.0040,.0020),0,.0085,.006); /* small loop above the knot */
+  break;}
  default:add(new THREE.CapsuleGeometry(.0062,.034,4,10),0,0,0,0,0,Math.PI/2);
   add(tor(.009,.0034),-.028,0,0);add(new THREE.SphereGeometry(.0072,16,12),.028,0,.003);}
  g.scale.setScalar(s);return g;}
@@ -4585,7 +4622,7 @@ function surfNormal(theta,y,off=0){const p=surf(theta,y,off);
  /* Orient outward (away from body axis / posed cloth interior). */
  if(n[0]*Math.sin(theta)+n[2]*Math.cos(theta)<0)n=n.map(v=>-v);
  return{p,n};}
-function placeFrog(theta,y,off=.005,ang=0,scale=1){const{p,n}=surfNormal(theta,y,off),f=frogMesh();f.scale.multiplyScalar(scale);
+function placeFrog(theta,y,off=.005,ang=0,scale=1,colorOverride,styleOverride){const{p,n}=surfNormal(theta,y,off),f=frogMesh(colorOverride,styleOverride);f.scale.multiplyScalar(scale);
  f.position.set(...p);f.lookAt(p[0]+n[0],p[1]+n[1],p[2]+n[2]);
  if(ang)f.rotateZ(ang);accessories.add(f);}
 
@@ -5001,7 +5038,31 @@ function buildAccessories(){disposeGroup(accessories);const yy=Y();
    tri.lookAt(p[0]+n[0],p[1]+n[1],p[2]+n[2]);
    accessories.add(tri);}}
  /* closures + frogs */
- const showFrogs=S.closure==='frog';
+ /* School 領襟 systems: fixed decorative frogs (colour/positions in
+    the option name); the two slant styles close with a back zip, so
+    front frogs are decoration only. Other closure settings do not
+    add a second system on top. */
+ const schoolFrogCol=S.placket==='slantWhiteFrogBackZip'?'#ffffff':
+  S.placket==='slantNavyFrogBackZip'?'#16265c':
+  S.placket==='squareBrownFrog'?'#a96a4e':null;
+ if(schoolFrogCol&&path.length){
+  const curve=new THREE.CatmullRomCurve3(path.map(([t,y])=>new THREE.Vector3(t,y,0)));
+  const frogOnPath=f=>{const p=curve.getPoint(f),tan=curve.getTangent(f);
+   placeFrog(p.x,p.y,.0075,Math.atan2(tan.y,tan.x*.16)+Math.PI/2,1.12,schoolFrogCol);};
+  if(S.placket==='squareBrownFrog'){
+   /* Reference photo: two braided-leaf frogs only — throat frog
+      horizontal centred at the collar base, narrower than the collar,
+      second frog diagonal across the curved 方襟 line on the upper
+      chest, wings either side of the line, centre knot on it. */
+   placeFrog(0,collarFrogY(.040),.004,0,1.40,schoolFrogCol,'braidedLeaf');
+   placeFrog(frogSideSign()*.54,yy.neck-.145,.004,frogSideSign()*.55,1.30,
+    schoolFrogCol,'braidedLeaf');
+  }else{
+  placeFrog(0,collarFrogY(.052),.009,0,1.12,schoolFrogCol); /* 頸喉一粒 */
+  for(const f of[.24,.46])frogOnPath(f); /* 斜襟上兩粒 */
+  }
+ }
+ const showFrogs=!schoolFrogCol&&S.closure==='frog';
  if(showFrogs){
   if(S.frogPos==='placket'||S.frogPos==='all'){
    if(path.length&&S.placket==='double'){
@@ -5038,7 +5099,7 @@ function buildAccessories(){disposeGroup(accessories);const yy=Y();
        (was at theta=side above the top with horizontal orientation,
        floating detached from the draped cloth in sitting pose). */
     placeFrog(side-Math.sign(side)*slitHalfAt(0)*.45,hemY()+slitEff()/100+.004,.004);}
- if(S.closure==='hiddenFrog'||S.closure==='metal'){
+ if(!schoolFrogCol&&(S.closure==='hiddenFrog'||S.closure==='metal')){
   /* Remade hidden closures: NO buttons/frogs on the outer surface.
      The clean 斜襟 seam line is the only front feature; the fasteners
      sit on the UNDERSIDE of the placket edge (small flattened snap
@@ -5109,11 +5170,31 @@ function buildAccessories(){disposeGroup(accessories);const yy=Y();
    pull.position.set(snP.p[0]+snP.n[0]*.004,snP.p[1]+snP.n[1]*.004,snP.p[2]+snP.n[2]*.004);
    pull.lookAt(pull.position.x+snP.n[0],pull.position.y+snP.n[1],pull.position.z+snP.n[2]);
    pull.scale.set(.72,1.25,1);accessories.add(pull);}}
- if(S.closure==='backZip'||(S.placket==='none'&&S.closure!=='metal'&&S.closure!=='hiddenFrog')){
+ if((S.placket==='slantWhiteFrogBackZip'||S.placket==='slantNavyFrogBackZip')||
+    (!schoolFrogCol&&(S.closure==='backZip'||(S.placket==='none'&&S.closure!=='metal'&&S.closure!=='hiddenFrog')))){
   const zipMat=new THREE.MeshStandardMaterial({color:0x444444,roughness:.4,metalness:.6});
   const pts=[];for(let i=0;i<=10;i++)pts.push(surf(Math.PI,yy.neck-.02-i*(yy.neck-yy.hip)/10,.006));
-  const t=tube(pts,.004,zipMat);if(t)accessories.add(t);}
- if(S.closure==='backButtons'){const bm=new THREE.MeshStandardMaterial({color:S.frogColor,roughness:.35});
+  const t=tube(pts,.004,zipMat);if(t)accessories.add(t);
+  if(S.placket==='slantWhiteFrogBackZip'||S.placket==='slantNavyFrogBackZip'){
+   /* visible slider + pull at centre-back collar, teeth down the back */
+   const teethMat=new THREE.MeshStandardMaterial({color:0x9a9da4,metalness:.85,roughness:.38});
+   for(let i=0;i<30;i++){const y=yy.neck-.035-i*(yy.neck-yy.hip-.02)/30;
+    const sn=surfNormal(Math.PI+(i%2?.010:-.010),y,.004);
+    const tooth=new THREE.Mesh(new THREE.BoxGeometry(.0038,.0042,.002),teethMat);
+    tooth.position.set(sn.p[0]+sn.n[0]*.002,sn.p[1]+sn.n[1]*.002,sn.p[2]+sn.n[2]*.002);
+    tooth.lookAt(tooth.position.x+sn.n[0],tooth.position.y+sn.n[1],tooth.position.z+sn.n[2]);
+    accessories.add(tooth);}
+   const snT=surfNormal(Math.PI,yy.neck-.018,.006);
+   const slider=new THREE.Mesh(new THREE.BoxGeometry(.008,.012,.004),teethMat);
+   slider.position.set(snT.p[0]+snT.n[0]*.003,snT.p[1]+snT.n[1]*.003,snT.p[2]+snT.n[2]*.003);
+   slider.lookAt(slider.position.x+snT.n[0],slider.position.y+snT.n[1],slider.position.z+snT.n[2]);
+   accessories.add(slider);
+   const snP=surfNormal(Math.PI,yy.neck-.045,.006);
+   const pull=new THREE.Mesh(new THREE.TorusGeometry(.0065,.0017,8,20),teethMat);
+   pull.position.set(snP.p[0]+snP.n[0]*.005,snP.p[1]+snP.n[1]*.005,snP.p[2]+snP.n[2]*.005);
+   pull.lookAt(pull.position.x+snP.n[0],pull.position.y+snP.n[1],pull.position.z+snP.n[2]);
+   pull.scale.set(.72,1.3,1);accessories.add(pull);}}
+ if(!schoolFrogCol&&S.closure==='backButtons'){const bm=new THREE.MeshStandardMaterial({color:S.frogColor,roughness:.35});
   for(let i=0;i<9;i++){const b=new THREE.Mesh(new THREE.SphereGeometry(.011,16,12),bm);
    b.position.set(...surf(Math.PI,yy.neck-.03-i*.075,.012));accessories.add(b);}}
  /* belt, pockets, embroidery */
@@ -5353,7 +5434,10 @@ function rebuild(){S.safetyShorts=S.underwear==='safety';const fab=FABRICS[S.fab
  accessories.visible=!S.underPreview;sleeveGroup.visible=!S.underPreview;
  if(burstGroup)updateBurstOverlay();updateBurstUI();
  $('#fabricNote').textContent=fab.note;
- $('#closureNote').textContent={frog:'傳統花鈕兼具扣合與裝飾，手工盤結。',
+ $('#closureNote').textContent=(S.placket==='slantWhiteFrogBackZip'||S.placket==='slantNavyFrogBackZip')?
+  '企領斜襟：三粒花鈕為裝飾（頸喉一粒、斜襟上兩粒），以背部拉鏈扣合。':
+  S.placket==='squareBrownFrog'?'企領方襟：棕色花鈕頸喉一粒、方襟一粒。':
+  {frog:'傳統花鈕兼具扣合與裝飾，手工盤結。',
   hiddenFrog:'隱藏花鈕縫製在領口或襟體內側的暗折、滾邊或雙層布料之間，正面只見緄邊線條。',
   metal:'領口及斜襟內部以暗金屬子母扣扣合（正面只見乾淨斜襟線，無外露鈕），腰側另設隱形拉鏈（細齒＋小拉牌），穿脫方便。',
   backZip:'正面無扣無襟線，背部隱形拉鏈開合。',
@@ -5377,6 +5461,7 @@ $$('[data-k]').forEach(el=>{el.addEventListener('input',()=>{const k=el.dataset.
   else S[k]=el.value;
   if(k==='fabric'){const f=FABRICS[S.fabric];S.sheen=f.sheen;S.stiffness=f.stiff;S.elasticity=f.elas;syncInputs();}
   if(k==='closure'&&(S.closure==='metal'||S.closure==='hiddenFrog')&&S.placket==='none'){S.placket='slant';syncInputs();}
+  if(k==='placket'&&['slantWhiteFrogBackZip','slantNavyFrogBackZip','squareBrownFrog'].includes(S.placket)){S.collar='standard';syncInputs();}
   syncValsOnly();rebuild();});});
 function syncValsOnly(){$$('[data-val]').forEach(el=>{const k=el.dataset.val;
   el.textContent=k==='length'||k==='slit'||k==='sleeveLen'?S[k]+' cm':

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>校服陳列室 Display Room｜長衫旗袍博物館</title>
+<title>校服陳列室 Display Room｜長衫旗袍文化館</title>
 <meta name="theme-color" content="#171310">
 <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
 <link rel="stylesheet" href="../assets/museum.css">
@@ -1006,7 +1006,7 @@ function bookMesh(title,sub,coverColor,w=.52,h=.07,d=.72,coverImg=null,simple=fa
    const lines=title.length>7?[title.slice(0,Math.ceil(title.length/2)),title.slice(Math.ceil(title.length/2))]:[title];
    lines.forEach((l,i)=>c.fillText(l,W/2,250+i*72));
    c.font='40px "Noto Serif TC",serif';c.fillText(sub,W/2,250+lines.length*72+56);
-   c.font='26px serif';c.fillStyle='#c9b8a3';c.fillText('長衫旗袍博物館',W/2,H-84);
+   c.font='26px serif';c.fillStyle='#c9b8a3';c.fillText('長衫旗袍文化館',W/2,H-84);
  });
  const mats=[M.paper,M.paper,new THREE.MeshStandardMaterial({map:coverTex,normalMap:leatherMaps.normalMap,normalScale:new THREE.Vector2(.45,.45),roughnessMap:leatherMaps.roughnessMap,roughness:.68}),M.paper,M.paper,M.paper];
  const book=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mats);book.castShadow=true;book.receiveShadow=true;g.add(book);
@@ -1143,7 +1143,7 @@ function albPageTex(idx){
    lines.forEach((l,i)=>c.fillText(l,W/2,240+i*60));
    c.fillStyle='#6d4c22';c.font='700 58px "Noto Serif TC",serif';c.fillText('相　簿',W/2,240+lines.length*60+70);
    c.font='28px serif';c.fillStyle='#6d5a43';c.fillText('Photo Album',W/2,240+lines.length*60+118);
-   c.font='24px "Noto Serif TC",serif';c.fillText('長衫旗袍博物館',W/2,H-70);
+   c.font='24px "Noto Serif TC",serif';c.fillText('長衫旗袍文化館',W/2,H-70);
   }else if(item.type==='photo'){
    const mx=44,my=44,mw=W-mx*2,mh=H-190;
    c.fillStyle='#fffdf6';c.fillRect(mx-8,my-8,mw+16,mh+16);
@@ -1374,7 +1374,7 @@ function makeAlbum(){
   const nm=school.name,lines=nm.length>7?[nm.slice(0,Math.ceil(nm.length/2)),nm.slice(Math.ceil(nm.length/2))]:[nm];
   lines.forEach((l,i)=>c.fillText(l,W/2,250+i*72));
   c.font='42px "Noto Serif TC",serif';c.fillText('相簿 · Photo Album',W/2,250+lines.length*72+60);
-  c.font='26px serif';c.fillStyle='#c9b8a3';c.fillText('長衫旗袍博物館',W/2,H-84);});
+  c.font='26px serif';c.fillStyle='#c9b8a3';c.fillText('長衫旗袍文化館',W/2,H-84);});
  const endpaper=canvasTex(256,341,(c,W,H)=>{
   c.fillStyle='#e9dcc0';c.fillRect(0,0,W,H);
   c.strokeStyle='#c9a45c';c.lineWidth=3;c.strokeRect(14,14,W-28,H-28);
@@ -1473,7 +1473,7 @@ function albSetKind(kind,volumeYear,coverIndex=null){
    lines.forEach((l,i)=>c.fillText(l,W/2,250+i*72));
    c.font='42px "Noto Serif TC",serif';
    c.fillText(volumeYear===1938?'校刊 · 1938 五十週年':volumeYear===1950?'校刊 · 1950 五週年':volumeYear===1955?'校刊 · 1955 十週年':volumeYear===1958?'校刊 · 1958 十三週年':volumeYear===1963?'校刊 · 1963 十八週年':volumeYear===1978?'校刊 · 1978 九十週年':volumeYear===1957?'校刊 · 1957 創刊號':volumeYear===2013?'校刊 · 2013 125週年':volumeYear===2017?'校刊 · 2017 129週年':volumeYear===2018?'校刊 · 2018 130週年':volumeYear===2019?'校刊 · 2019 131週年':volumeYear===2020?'校刊 · 2020 132週年':volumeYear===2023?'校刊 · 2023 135週年':'校刊 · School Journal',W/2,250+lines.length*72+60);
-   c.font='26px serif';c.fillStyle='#c9b8a3';c.fillText('長衫旗袍博物館',W/2,H-84);
+   c.font='26px serif';c.fillStyle='#c9b8a3';c.fillText('長衫旗袍文化館',W/2,H-84);
    if(src){const im=new Image();im.onload=()=>{c.drawImage(im,0,0,W,H);tex.needsUpdate=true;markSceneDirty();};im.src=src;}});
   albCoverMat.map=tex;albLeatherMat.color.set(0x31456e);
  }else{
@@ -3767,7 +3767,7 @@ function buildScene(){
  markSceneDirty(); // new school: one shadow + reflection refresh
 }
 function updateUI(){
- document.title=school.name+' 陳列室 Display Room｜長衫旗袍博物館';
+ document.title=school.name+' 陳列室 Display Room｜長衫旗袍文化館';
  $('#roomTitle').textContent=school.name+' 陳列室';
  $('#roomSub').textContent=school.en+' · Display Room';
  $('#infoName').textContent=school.name;

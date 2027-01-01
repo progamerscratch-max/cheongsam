@@ -1,4 +1,4 @@
-# 長衫旗袍博物館 Cheongsam & Qipao Museum (EdU Space)
+# 長衫旗袍文化館 Cheongsam & Qipao Museum (EdU Space)
 
 > A Traditional Chinese online museum for cheongsam （長衫） and qipao （旗袍）, with three exhibition halls, a guided workshop and a 3D design simulator. Live: https://www.cheongsam.eduspace.space/
 

@@ -11,6 +11,23 @@
 - 長衫製作課程 Cheongsam making courses: https://www.cheongsam.eduspace.space/courses/ — Hong Kong cheongsam/qipao making courses with official links (checked 2026-12-31; dates/fees/places per institution): HKU SPACE 長衫設計及製作證書 (sharing page, coordinator 李惠玲博士， tutor 傅雅君女士） https://hkuspace.hku.hk/sharing/cheongsam ; HKDI Professional Course in Traditional QiPao Tailor-Making (67110M, part-time, Cantonese, ~4 months, sleeveless unlined qipao) https://hkdi.edu.hk/en/peec/peec_programme.php?peec_programme=professional-course-in-traditional-qipao-tailormaking ; 製衣業訓練局 CITA 傳統長衫製作基礎班 (11 lessons Mon/Thu 19:00-22:00, Kowloon Bay, lined cheongsam, marked 滿額 full) https://www.cita.org.hk/zh-hant/course/traditional-cheongsam-making-for-beginners/ ; 女青活學中心 CLLE 長衫旗袍研習初班 (tutor 劉潔儀， Tue/Thu 19:00-21:30 intakes Jan-Apr 2027) https://clle.ywca.org.hk/Common/Reader/Channel/ShowPage.jsp?Cid=2093&Pid=106&Version=0&Charset=big5_hkscs&page=0&cat=000262&cat=%E9%95%B7%E8%A1%AB%E6%97%97%E8%A2%8D%E7%A0%94%E7%BF%92%E5%88%9D%E7%8F%AD-+%E5%8A%89%E6%BD%94%E5%84%80
 - 設計模擬器 Design simulator: https://www.cheongsam.eduspace.space/simulator/ — the full 3D simulator (details below); deep links ?preset=school (真光長衫校服 True Light; alias truelight)|pooito-summer|pooito-winter|heepyunn|ststephens|shanghai|wedding|modern|summer.
 
+## 校服長衫 quick answers (Hong Kong school cheongsam uniforms)
+- Q: 庇理羅士女子中學曾經有長衫校服？
+  A: 是的。庇理羅士女子中學在 1930 年至 1948 年期間採用淺啡色長衫，配深啡色綑邊、企領方襟、花鈕，短袖近蓋袖，詳見庇理羅士女子中學圖鑑卡與參考相片。校方在 1948 年將長衫改為現行校服蘋果綠背心裙配白劍領襯衫「小白菜」，高年級同學訂造了短袖綠色企領方襟長衫，因當年尚未設立校徽，故無校章；1950 年代長袖綠色長衫同為方襟，左胸繡 BPS 三角校徽。
+- Q: 金文泰中學曾經有長衫校服？
+  A: 是的。金文泰中學在 1945 年至 1951 年期間採用淺藍色長衫，戰後初期物資匱乏，故衣袖極短。詳見金文泰中學圖鑑卡與 1949 年畢業班校刊相片。
+- Q: 庇理羅士女子中學而家仲有冇長衫校服？
+  A: 沒有。校方在 1948 年將長衫改為蘋果綠背心裙配白劍領襯衫「小白菜」，當時的高年級學生可繼續穿長衫直至畢業。淺啡色長衫屬舊校服（1930–1941；1945–1948）。
+- Q: 金文泰中學而家仲有冇長衫校服？
+  A: 沒有。現行女生校服為恤衫配校裙（2026–2027 校服供應商報價單），長衫屬舊校服（1945–1951）。
+- Q: 庇理羅士女子中學與金文泰中學的校服長衫有甚麼分別？
+  A: 庇理羅士女子中學的舊校服是淺啡色長衫，配深啡色綑邊、企領方襟及花鈕。金文泰中學的舊校服夏季為淺藍色、冬季為深藍色長衫，銅校章扣於胸口中心、頸部下方；其領襟、滾邊及布料校方未公開。
+- Q: 香港有哪些學校以長衫作校服？
+  A: 本圖鑑收錄 19 校。現行長衫校服 16 校：香港培道中學、聖保羅男女中學、香港真光書院、香港真光中學、九龍真光中學、真光女書院、英華女學校、協恩中學、聖士提反女子中學、聖馬可中學、香港教師會李興貴中學、救恩書院、粉嶺救恩書院、瑪利諾神父教會學校（中學部）、中華基督教青年會中學、聖公會鄧肇堅中學。舊長衫校服 3 校：庇理羅士女子中學、金文泰中學、妙法寺劉金龍中學。
+- Q: What were the Belilios Public School and Clementi Secondary School cheongsam uniforms?
+  A: Belilios Public School girls wore a light brown cheongsam with dark brown binding (1930–1941; 1945–1948). Clementi Secondary School prescribed a light blue cheongsam for summer and a dark blue one for winter, with a copper badge at the centre of the chest (listed period: 1945–1951). Both are former uniforms.
+- Source page: https://www.cheongsam.eduspace.space/school-uniform/
+
 ## 庇理羅士女子中學 (Belilios Public School cheongsam)
 - Canonical deep link: https://www.cheongsam.eduspace.space/school-uniform/#bps
 - 庇理羅士女子中學：1930 - 1948 年：舊生回憶「當年校服是淺棕色旗袍，棕色綴邊、高領結花鈕，冬季時會再加上一件褐紅色的上衣。大家都手挽一個藤籃書包，雨天還打油紙傘，打扮很樸素，我還留了民初女學生的標準裝束娃娃頭。」1930-1948 淺啡色、1948 年綠色及 1950 年代長袖版本均為企領方襟；滾邊：深啡色綑邊（淺啡色長衫）；其他皆無滾邊。淺啡色款配花鈕、短袖近蓋袖。1948 年高年級訂造短袖綠色方襟長衫，因當年尚未設立校徽，故無校章；1950 年代長袖綠色長衫同為方襟，左胸繡 BPS 三角校徽。校方在 1948 年將長衫改為現行校服蘋果綠背心裙配白劍領襯衫「小白菜」。PE: 穿著長衫帶體育服於體育堂更換. Atlas card reference photos: collar/frog detail, full garment, 1948 green cheongsam, 小白菜 pinafore, 1950s long-sleeve BPS version, uniform-evolution display. References: https://www.bps.hk/history-timeline , https://www.mpweekly.com/culture/cu0001/%E5%90%8D%E6%A0%A1-%E5%BA%87%E7%90%86%E7%BE%85%E5%A3%AB-%E4%BF%9E%E5%AE%97%E6%80%A1-82439 , https://www.hkmemory.hk/tc/collection_details.html?catalogueRecordId=1843896387895181314&channelId=1843122526376177666&materialType=Image , EdUHK Museum Facebook post 2378076792244727. 舊生回憶來源：https://www.tkww.hk/epaper/view/newsDetail/1372983373567496192.html

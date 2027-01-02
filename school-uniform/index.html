@@ -899,17 +899,12 @@ if(tw){tw.addEventListener('wheel',function(e){
  var slugs=['bps','clementi','pooito','spcc','hktlc','tlms','ktls','tlgc','yingwa','heepyunn','ssgc','stmark','leehengkwei','laukamlung','kauyan','fanlingkauyan','maryknoll','ymca','tsk'];
  document.querySelectorAll('.schoolCard').forEach(function(card,i){
   var slug=slugs[i];if(!slug)return;
-  card.style.cursor='pointer';card.title='點擊進入陳列室';
   var btn=document.createElement('button');btn.type='button';btn.textContent='進入陳列室 Display Room →';
   btn.style.cssText='margin:.7rem auto 0;display:block;border:1px solid var(--gold);background:var(--red);color:#fff;border-radius:999px;padding:.45rem 1.1rem;cursor:pointer;font-family:inherit';
   btn.addEventListener('click',function(e){e.stopPropagation();location.href='display-room.html?school='+slug;});
   var body=card.querySelector('.schoolBody');if(body)body.appendChild(btn);
-  card.addEventListener('click',function(e){
-   if(e.target.closest('a,button,input,select,textarea'))return;
-   if(window.innerWidth>720&&e.target.closest('.schoolBody')&&!e.target.closest('.schoolArt'))return;
-   if(String(getSelection()))return;
-   location.href='display-room.html?school='+slug;
-  });
+  var art=card.querySelector('.schoolArt');
+  if(art){art.style.cursor='pointer';art.title='點擊進入陳列室';art.addEventListener('click',function(e){if(e.target.closest('a,button,input,select,textarea'))return;location.href='display-room.html?school='+slug;});}
  });
 })();
 </script>

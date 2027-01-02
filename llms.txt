@@ -2,6 +2,29 @@
 
 > A Traditional Chinese online museum for cheongsam （長衫） and qipao （旗袍）, with three exhibition halls, a guided workshop and a 3D design simulator. Live: https://www.cheongsam.eduspace.space/
 
+## 各校長衫圖鑑 19 校一覽 (School Cheongsam Atlas — all 19 schools)
+Source: https://www.cheongsam.eduspace.space/school-uniform/ ; plain-text version: https://www.cheongsam.eduspace.space/school-uniform/atlas.txt
+現行 16 校、舊校服 3 校（庇理羅士女子中學、金文泰中學、妙法寺劉金龍中學）。
+1. 庇理羅士女子中學 (Belilios Public School) — 舊校服（1930–1941；1945–1948）：淺啡色長衫，深啡色綑邊，企領方襟、棕色花鈕。 https://www.cheongsam.eduspace.space/school-uniform/#bps
+2. 金文泰中學 (Clementi Secondary School) — 舊校服（1945–1951）：夏季淺藍、冬季深藍長衫，銅校章扣於胸口中心。 https://www.cheongsam.eduspace.space/school-uniform/#clementi
+3. 香港培道中學 (Pooi To Middle School) — 現行：夏季白色短袖、冬季深藍色長袖長衫，三粒花鈕裝飾、背部拉鏈。 https://www.cheongsam.eduspace.space/school-uniform/#pooito
+4. 聖保羅男女中學 (St. Paul's Co-educational College) — 現行：夏季藍色長衫配深藍色滾邊，冬季深藍色同色綑邊。 https://www.cheongsam.eduspace.space/school-uniform/#spcc
+5. 香港真光書院 (Hong Kong True Light College) — 現行：淺藍色長衫，無滾邊，企領斜襟、側面拉鏈、側襟暗扣（撳鈕）。 https://www.cheongsam.eduspace.space/school-uniform/#hktlc
+6. 香港真光中學 (The True Light School of Hong Kong) — 現行：淺藍色長衫，夏短袖、冬長袖，無滾邊。 https://www.cheongsam.eduspace.space/school-uniform/#tlms
+7. 九龍真光中學 (Kowloon True Light School) — 現行：淺藍色長衫，無滾邊，企領斜襟、側面拉鏈、側襟暗扣（撳鈕）。 https://www.cheongsam.eduspace.space/school-uniform/#ktls
+8. 真光女書院 (True Light Girls' College) — 現行：淺藍色長衫，無滾邊，企領斜襟、側面拉鏈、側襟暗扣（撳鈕）。 https://www.cheongsam.eduspace.space/school-uniform/#tlgc
+9. 英華女學校 (Ying Wa Girls' School) — 現行：藍色長衫，深藍色離邊捆邊，夏短袖、冬長袖。 https://www.cheongsam.eduspace.space/school-uniform/#yingwa
+10. 協恩中學 (Heep Yunn School) — 現行：藍色短袖長衫，全年同色，無滾邊。 https://www.cheongsam.eduspace.space/school-uniform/#heepyunn
+11. 聖士提反女子中學 (St. Stephen's Girls' College) — 現行：寶藍色長衫，深藍色滾邊，企領斜襟、側面拉鏈、側襟暗扣（撳鈕）。 https://www.cheongsam.eduspace.space/school-uniform/#ssgc
+12. 聖馬可中學 (St. Mark's School) — 現行：夏季淺藍短袖、冬季深藍長袖長衫，同色綑邊。 https://www.cheongsam.eduspace.space/school-uniform/#stmark
+13. 香港教師會李興貴中學 (HK Teachers' Association Lee Heng Kwei Secondary School) — 現行：夏季藍色短袖、冬季深藍色長袖長衫，同色綑邊。 https://www.cheongsam.eduspace.space/school-uniform/#leehengkwei
+14. 妙法寺劉金龍中學 (Madam Lau Kam Lung Secondary School of Miu Fat Buddhist Monastery) — 舊校服：藍色長衫，夏短袖、冬長袖，無滾邊，企領斜襟、側面拉鏈、側襟暗扣（撳鈕）。 https://www.cheongsam.eduspace.space/school-uniform/#laukamlung
+15. 救恩書院 (Kau Yan College) — 現行：夏季藍色長衫配寶藍色滾邊，冬季深藍色無滾邊，背部拉鏈。 https://www.cheongsam.eduspace.space/school-uniform/#kauyan
+16. 粉嶺救恩書院 (Fanling Kau Yan College) — 現行：夏季藍色、冬季深藍色長衫，墨綠色綑邊，背部拉鏈。 https://www.cheongsam.eduspace.space/school-uniform/#fanlingkauyan
+17. 瑪利諾神父教會學校（中學部） (Maryknoll Fathers' School) — 現行：夏季淺藍色長衫配白色滾邊，冬季深藍色配淺藍色滾邊。 https://www.cheongsam.eduspace.space/school-uniform/#maryknoll
+18. 中華基督教青年會中學 (Chinese Y.M.C.A. Secondary School) — 現行：夏季淺藍色、冬季深藍色長衫，深藍色綑邊、雙側開衩。 https://www.cheongsam.eduspace.space/school-uniform/#ymca
+19. 聖公會鄧肇堅中學 (S.K.H. Tang Shiu Kin Secondary School) — 現行：夏季藍色短袖、冬季深藍色長袖長衫，無開衩、無滾邊。 https://www.cheongsam.eduspace.space/school-uniform/#tsk
+
 ## Site structure
 - Museum home: https://www.cheongsam.eduspace.space/ — hall entrances, 長衫 vs 旗袍 comparison, highlights, timeline. Old single-page anchors redirect to the new pages.
 - 長衫 Cheongsam hall: https://www.cheongsam.eduspace.space/changshan/ — characteristics/history, Western three-dimensional tailoring 中西合璧西式立體剪裁 (#westernTailoring), making methods, collar workflow 量身、刮漿、熨拔定型到立體領口縫製 (#collarWorkflow), elegant sitting (#sitting), care.
@@ -66,7 +89,7 @@
 ## Deployment
 Static GitHub Pages site, canonical https://www.cheongsam.eduspace.space/ (cheongsam.eduspace.space 301-redirects there via a Cloudflare Redirect Rule on the proxied bare host; www.cheongsam CNAME is DNS-only to progamerscratch-max.github.io, CNAME file in repo root). See README.md for deployment, Gemini key safety, and NeDO notes.
 爆衩模擬：9 種動作（橫向開合、一字碼、張開腿坐開、高抬腿、深蹲、上樓梯、盤腿、側弓步、踢腿），可設定頻率、幅度、力度、次數、下壓程度／張開角度／抬腿高度、衩口相對大腿最粗處位置、大腿粗度、布料強度與衩頭縫法；啟發式應變模型輸出每下及累計爆衩概率（模擬估算，非統計概率），含熱力圖、損傷階段與不同布料撕裂動畫。
-- Site files: manifest.json (PWA manifest, zh-Hant, standalone), robots.txt (allow all + sitemap), sitemap.xml (8 canonical www pages, lastmod 2027-01-01), llms.txt (this file).
+- Site files: manifest.json (PWA manifest, zh-Hant, standalone), robots.txt (allow all + sitemap), sitemap.xml (9 canonical www URLs incl. school-uniform/atlas.txt, lastmod 2027-01-02), llms.txt (this file).
 
 ## Disclaimer 免責聲明
 School atlas information is compiled best-effort from public sources, school handbooks and historical records; accuracy is not guaranteed and specifications may change — refer to each school's official announcements. Corrections welcome. Photographs are reproduced for historical/educational documentation only and may not have the consent of the people pictured or rights holders; faces are blurred where shown. Rights holders or pictured persons may contact us for removal. Full text: https://www.cheongsam.eduspace.space/school-uniform/#disclaimer
